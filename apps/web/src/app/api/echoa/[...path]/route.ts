@@ -1,0 +1,74 @@
+import { NextRequest } from "next/server";
+
+type RouteContext = { params: Promise<{ path: string[] }> };
+
+const GET_ROUTES = new Set(["auth/csrf", "me", "dashboard"]);
+const POST_ROUTES = new Set([
+  "auth/register",
+  "auth/login",
+  "auth/logout",
+  "auth/refresh",
+  "auth/resendConfirmationEmail",
+  "auth/forgotPassword",
+  "auth/resetPassword",
+]);
+
+function isAllowed(path: string, method: string) {
+  if (method === "GET") return GET_ROUTES.has(path);
+  if (method === "POST") {
+    return POST_ROUTES.has(path)
+      || /^dashboard\/activities\/[0-9a-f-]{36}\/start$/i.test(path);
+  }
+  return false;
+}
+
+function echoaCookies(rawCookie: string | null) {
+  if (!rawCookie) return "";
+  return rawCookie.split(";").map((cookie) => cookie.trim()).filter((cookie) =>
+    cookie.startsWith("echoa.auth=") || cookie.startsWith(".AspNetCore.Antiforgery."),
+  ).join("; ");
+}
+
+async function proxy(request: NextRequest, context: RouteContext) {
+  const { path } = await context.params;
+  const route = path.join("/");
+  if (!isAllowed(route, request.method)) return new Response(null, { status: 404 });
+
+  const apiBaseUrl = process.env.ECHOA_API_URL;
+  if (!apiBaseUrl) return Response.json({ error: "api_not_configured" }, { status: 503 });
+
+  const destination = new URL(`/api/v1/${route}${request.nextUrl.search}`, apiBaseUrl);
+  const headers = new Headers();
+  const cookie = echoaCookies(request.headers.get("cookie"));
+  const csrfToken = request.headers.get("X-CSRF-TOKEN");
+  const contentType = request.headers.get("content-type");
+  if (cookie) headers.set("cookie", cookie);
+  if (csrfToken) headers.set("X-CSRF-TOKEN", csrfToken);
+  if (contentType) headers.set("content-type", contentType);
+
+  try {
+    const upstream = await fetch(destination, {
+      method: request.method,
+      headers,
+      body: request.method === "POST" ? await request.arrayBuffer() : undefined,
+      cache: "no-store",
+      redirect: "manual",
+    });
+    const responseHeaders = new Headers();
+    const responseType = upstream.headers.get("content-type");
+    const cacheControl = upstream.headers.get("cache-control");
+    const location = upstream.headers.get("location");
+    if (responseType) responseHeaders.set("content-type", responseType);
+    if (cacheControl) responseHeaders.set("cache-control", cacheControl);
+    if (location) responseHeaders.set("location", location);
+    for (const setCookie of upstream.headers.getSetCookie()) {
+      responseHeaders.append("set-cookie", setCookie);
+    }
+    return new Response(upstream.body, { status: upstream.status, headers: responseHeaders });
+  } catch {
+    return Response.json({ error: "api_unavailable" }, { status: 503 });
+  }
+}
+
+export const GET = proxy;
+export const POST = proxy;

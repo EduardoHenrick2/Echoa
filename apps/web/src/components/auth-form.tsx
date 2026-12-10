@@ -1,0 +1,97 @@
+"use client";
+
+import { FormEvent, useState } from "react";
+import Link from "next/link";
+import { AudioLines, ArrowLeft, LoaderCircle } from "lucide-react";
+
+type FormMode = "login" | "register" | "reset";
+
+const labels: Record<FormMode, string> = {
+  login: "Entrar",
+  register: "Criar conta",
+  reset: "Enviar instruções",
+};
+
+export default function AuthForm() {
+  const [mode, setMode] = useState<FormMode>("login");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [message, setMessage] = useState("");
+  const [isBusy, setIsBusy] = useState(false);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setIsBusy(true);
+    setMessage("");
+    try {
+      const tokenResponse = await fetch("/api/echoa/auth/csrf", { cache: "no-store" });
+      if (!tokenResponse.ok) throw new Error("A autenticação está indisponível agora.");
+      const { requestToken } = (await tokenResponse.json()) as { requestToken: string };
+      const endpoint = mode === "login"
+        ? "/api/echoa/auth/login?useCookies=true"
+        : mode === "register"
+          ? "/api/echoa/auth/register"
+          : "/api/echoa/auth/forgotPassword";
+      const body = mode === "reset" ? { email } : { email, password };
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: { "content-type": "application/json", "X-CSRF-TOKEN": requestToken },
+        body: JSON.stringify(body),
+      });
+
+      if (!response.ok) {
+        setMessage(mode === "login"
+          ? "Não foi possível entrar. Confira seus dados e se o e-mail está confirmado."
+          : mode === "register"
+            ? "Não foi possível criar a conta. Confira o e-mail e use uma senha com ao menos 12 caracteres, incluindo letras maiúsculas, minúsculas e números."
+            : "Se houver uma conta para esse e-mail, as instruções serão enviadas.");
+        return;
+      }
+
+      if (mode === "login") {
+        window.location.replace("/");
+        return;
+      }
+
+      setMessage(mode === "register"
+        ? "Seus dados foram recebidos. Em desenvolvimento, o link de confirmação fica na caixa local em %TEMP%\\echoa-dev-mail."
+        : "Se houver uma conta para esse e-mail, as instruções serão enviadas.");
+    } catch {
+      setMessage("Não foi possível conectar à Echoa. Confira se a API local está em execução.");
+    } finally {
+      setIsBusy(false);
+    }
+  }
+
+  return (
+    <main className="auth-shell">
+      <section className="auth-card" aria-labelledby="auth-title">
+        <Link className="auth-back" href="/" aria-label="Voltar para o início"><ArrowLeft size={17} /> Voltar</Link>
+        <div className="auth-brand"><span className="brand-mark"><b>E</b><AudioLines size={20} /></span><span>Echoa</span></div>
+        <p className="eyebrow">SUA JORNADA NO INGLÊS</p>
+        <h1 id="auth-title">{mode === "login" ? "Que bom ter você de volta" : mode === "register" ? "Comece sua jornada" : "Recupere o acesso"}</h1>
+        <p className="auth-description">{mode === "login" ? "Entre para continuar aprendendo no seu ritmo." : mode === "register" ? "Crie sua conta e monte seu plano de estudos." : "Vamos enviar instruções para o e-mail cadastrado."}</p>
+
+        <form onSubmit={submit}>
+          <label htmlFor="email">E-mail</label>
+          <input id="email" type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} />
+          {mode !== "reset" && <>
+            <label htmlFor="password">Senha</label>
+            <input id="password" type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} minLength={12} required value={password} onChange={(event) => setPassword(event.target.value)} />
+          </>}
+          <button className="primary-button auth-submit" type="submit" disabled={isBusy}>
+            {isBusy ? <LoaderCircle className="spinner" size={17} /> : labels[mode]}
+          </button>
+        </form>
+
+        <div className="auth-options">
+          {mode === "login" ? <>
+            <button type="button" onClick={() => { setMode("register"); setMessage(""); }}>Criar conta</button>
+            <button type="button" onClick={() => { setMode("reset"); setMessage(""); }}>Esqueci minha senha</button>
+          </> : <button type="button" onClick={() => { setMode("login"); setMessage(""); }}>Voltar ao login</button>}
+        </div>
+        <p className="auth-message" role="status" aria-live="polite">{message}</p>
+      </section>
+    </main>
+  );
+}

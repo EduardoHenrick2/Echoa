@@ -58,7 +58,10 @@ if (app.Environment.IsDevelopment())
     app.UseCors("web-development");
 }
 
-app.UseHttpsRedirection();
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+}
 app.UseAuthentication();
 app.Use(async (context, next) =>
 {
