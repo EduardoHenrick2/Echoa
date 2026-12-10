@@ -22,17 +22,17 @@ The product prompt authorizes the full build and orders work in phases. Keep thi
 
 - [ ] Add initial Identity schema and EF migration; fresh database and upgrade tests. (Migration and idempotent SQL generation pass; database apply/upgrade test awaits a running PostgreSQL instance.)
 - [ ] Implement protected profile/preferences endpoints and resource ownership tests. (`GET /api/v1/me` exists; profile updates and database-backed ownership tests remain.)
-- [ ] Add registration, login/logout, confirmation and recovery flows with development mail sink; gate public production email on approved provider. (ASP.NET Identity endpoints and local temp mail sink exist in Development; database-backed flow tests and production delivery remain.)
+- [ ] Add registration, login/logout, confirmation and recovery flows with development mail sink; gate public production email on approved provider. (Development Identity UI and same-origin proxy exist; API endpoints remain Development-only. Database-backed flow tests and production delivery remain.)
 
 ## Phase 4 — Design system and frontend shell
 
-- [ ] Implement responsive tokens, reusable accessible components, navigation and page shells from the approved references. (Initial responsive Dashboard shell is implemented; remaining routes/components and accessibility review are open.)
+- [ ] Implement responsive tokens, reusable accessible components, navigation and page shells from the approved references. (Responsive Dashboard and login/register/reset screen exist; remaining routes/components and accessibility review are open.)
 - [ ] Create clean transparent brand assets preserving the approved E/wave logo; no screenshot crops as production assets.
 - [ ] Check mobile/tablet/desktop behavior, contrast, focus, reduced motion and light/dark decision.
 
 ## Phase 5 — Dashboard and learning journey
 
-- [ ] Implement data-backed greeting, daily plan, next activity, journey, separate proficiency/game metrics, six skill summaries and Echoa insight. (API reads persisted daily-plan items, distinct overall proficiency and six skill estimates; web UI remains a demonstration preview and is not yet connected.)
+- [ ] Implement data-backed greeting, daily plan, next activity, journey, separate proficiency/game metrics, six skill summaries and Echoa insight. (Web reads authenticated API data server-side; the demo fixture is isolated to Development. Journey/game data and live PostgreSQL/auth verification remain.)
 - [ ] Seed clearly identified demo learner/content fixtures; no demo scores presented as production assessments.
 
 ## Phases 6–7 — Competencies, activities, vocabulary
@@ -71,4 +71,4 @@ The product prompt authorizes the full build and orders work in phases. Keep thi
 
 ## Immediate next task
 
-Add EF Core 10/PostgreSQL 18 persistence and migration baseline, then wire the Dashboard to a clearly identified local demo fixture. Local .NET 10.0.405 SDK is pinned in `global.json` and installed under the task's ignored `work/.tools` directory. Docker Engine remains unavailable or unverified, so validate container startup separately before claiming PostgreSQL runtime checks.
+Bring up PostgreSQL 18 with Docker, apply migrations and exercise demo login plus the authenticated Dashboard. Local .NET 10.0.405 SDK is pinned in `global.json` and installed under the task's ignored `work/.tools` directory. Docker Engine remains unavailable or unverified, so validate container startup before claiming PostgreSQL runtime checks.
