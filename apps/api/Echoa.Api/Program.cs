@@ -2,6 +2,7 @@ using Echoa.Api;
 using Echoa.Infrastructure.Persistence;
 using Echoa.Infrastructure.Email;
 using Echoa.Domain.Learning;
+using Echoa.Application.Tutor;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -13,6 +14,7 @@ builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 builder.Services.AddDbContext<EchoaDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("Echoa")));
+builder.Services.AddSingleton<ITutorTextProvider, SyntheticTutorTextProvider>();
 builder.Services.AddScoped<DevelopmentDemoSeeder>();
 builder.Services.AddIdentityApiEndpoints<EchoaUser>(options =>
 {
@@ -322,6 +324,25 @@ app.MapPost("/api/v1/vocabulary/cards/{cardId:guid}/review", async (
     }
     return Results.Ok(new { record.CardId, record.Grade, record.DueDate, record.IntervalDays, replayed = false });
 }).RequireAuthorization().WithName("ReviewVocabularyCard").WithTags("Vocabulary");
+
+app.MapPost("/api/v1/tutor/reply", async (
+    TutorRequest request,
+    ClaimsPrincipal principal,
+    UserManager<EchoaUser> users,
+    ITutorTextProvider tutor) =>
+{
+    var user = await users.GetUserAsync(principal);
+    if (user is null) return Results.NotFound();
+    try
+    {
+        var reply = tutor.Reply(user.LearningLanguage, request.Message);
+        return Results.Ok(reply);
+    }
+    catch (ArgumentException)
+    {
+        return Results.BadRequest(new { error = "message_must_contain_1_to_1000_characters" });
+    }
+}).RequireAuthorization().WithName("ReplyWithLocalTutor").WithTags("Tutor");
 
 if (app.Environment.IsDevelopment() && app.Configuration.GetValue<bool>("Echoa:SeedDemoData"))
 {

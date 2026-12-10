@@ -119,7 +119,7 @@ export default function DashboardView({ data }: { data: DashboardData }) {
       </header>
 
       <aside className="sidebar" aria-label="Navegação principal">
-        <nav>{navigation.map(({ label, icon: Icon }) => label === "Vocabulário" ? <Link key={label} href="/vocabulario" aria-current={activeNav === label ? "page" : undefined} className={`nav-item ${activeNav === label ? "selected" : ""}`}><Icon size={22} strokeWidth={2.1} /><span>{label}</span></Link> : <button key={label} aria-current={activeNav === label ? "page" : undefined} className={`nav-item ${activeNav === label ? "selected" : ""}`} onClick={() => setActiveNav(label)}><Icon size={22} strokeWidth={2.1} /><span>{label}</span>{activeNav === label && <span className="nav-current" />}</button>)}</nav>
+        <nav>{navigation.map(({ label, icon: Icon }) => label === "Vocabulário" || label === "Tutor IA" ? <Link key={label} href={label === "Vocabulário" ? "/vocabulario" : "/tutor"} aria-current={activeNav === label ? "page" : undefined} className={`nav-item ${activeNav === label ? "selected" : ""}`}><Icon size={22} strokeWidth={2.1} /><span>{label}</span></Link> : <button key={label} aria-current={activeNav === label ? "page" : undefined} className={`nav-item ${activeNav === label ? "selected" : ""}`} onClick={() => setActiveNav(label)}><Icon size={22} strokeWidth={2.1} /><span>{label}</span>{activeNav === label && <span className="nav-current" />}</button>)}</nav>
         <div className="sidebar-art" aria-hidden="true"><span>◢</span><span>◢</span><span>▰</span></div>
       </aside>
 
@@ -136,7 +136,7 @@ export default function DashboardView({ data }: { data: DashboardData }) {
                 <div className="plan-footer"><span><Check size={14}/> {completedCount} de {planItems.length} atividades concluídas</span><div className="mini-progress"><i style={{width: planItems.length ? `${(completedCount / planItems.length) * 100}%` : "0%"}} /></div></div>
               </section>
 
-              <section className="panel insight-panel"><div className="panel-title"><span className="title-icon wave-icon"><AudioLines size={22} /></span><h2>Insight da Echoa</h2><span className="insight-spark"><Sparkles size={15}/></span></div><div className="insight-body"><EchoMascot /><div className="speech-bubble"><span className="bubble-label">{data.isDemo ? "UMA DICA PRA VOCÊ" : "SUGESTÃO DE PRÁTICA"}</span><p>{data.isDemo ? <>Gabriel, seu <b>listening</b> subiu essa semana. Bora praticar o passado hoje?</> : <>Vamos reforçar <b>{weakestSkill?.skill ?? "suas competências"}</b> na próxima atividade?</>}</p><span className="bubble-tail" /></div></div><button className="primary-button">Conversar agora <ArrowRight size={17}/></button></section>
+              <section className="panel insight-panel"><div className="panel-title"><span className="title-icon wave-icon"><AudioLines size={22} /></span><h2>Insight da Echoa</h2><span className="insight-spark"><Sparkles size={15}/></span></div><div className="insight-body"><EchoMascot /><div className="speech-bubble"><span className="bubble-label">{data.isDemo ? "UMA DICA PRA VOCÊ" : "SUGESTÃO DE PRÁTICA"}</span><p>{data.isDemo ? <>Gabriel, seu <b>listening</b> subiu essa semana. Bora praticar o passado hoje?</> : <>Vamos reforçar <b>{weakestSkill?.skill ?? "suas competências"}</b> na próxima atividade?</>}</p><span className="bubble-tail" /></div></div><Link className="primary-button" href="/tutor">Conversar agora <ArrowRight size={17}/></Link></section>
             </div>
           </div>
 

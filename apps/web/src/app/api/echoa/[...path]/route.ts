@@ -11,6 +11,7 @@ const POST_ROUTES = new Set([
   "auth/resendConfirmationEmail",
   "auth/forgotPassword",
   "auth/resetPassword",
+  "tutor/reply",
 ]);
 
 function isAllowed(path: string, method: string) {
