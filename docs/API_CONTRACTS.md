@@ -17,6 +17,7 @@
 | `GET /api/v1/me` | Current account/profile summary. | Authenticated learner; implemented. |
 | `GET /api/v1/dashboard` | Today's persisted plan and six persisted skill estimates for the authenticated learner. | Authenticated learner, own data; implemented. No CEFR score is inferred from the 0–10 estimate scale. |
 | `POST /api/v1/dashboard/activities/{activityId}/start` | Start an available daily-plan activity owned by the authenticated learner. | Authenticated owner; implemented with antiforgery for cookie requests. |
+| `POST /api/v1/dashboard/activities/{activityId}/complete` | Complete an in-progress daily-plan activity owned by the authenticated learner. | Authenticated owner; implemented with antiforgery for cookie requests. |
 | `GET /api/v1/activities` | Available activity definitions filtered by language/skill. | Authenticated learner; published content only. |
 | `POST /api/v1/activities/{activityId}/attempts` | Start attempt with a server-issued idempotency key. | Authenticated learner. |
 | `POST /api/v1/attempts/{attemptId}/answers` | Submit an answer and return deterministic feedback. | Authenticated owner; bounded payload/rate. |

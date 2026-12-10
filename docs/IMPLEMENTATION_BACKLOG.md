@@ -37,7 +37,7 @@ The product prompt authorizes the full build and orders work in phases. Keep thi
 
 ## Phases 6–7 — Competencies, activities, vocabulary
 
-- [ ] Implement Listening, Speaking, Reading, Writing, Grammar and Vocabulary activity contracts and attempt lifecycle.
+- [ ] Implement Listening, Speaking, Reading, Writing, Grammar and Vocabulary activity contracts and attempt lifecycle. (Daily-plan activities can now start and complete; assessment attempts and answers remain.)
 - [ ] Persist answers/evidence idempotently and implement deterministic feedback for local content.
 - [ ] Implement a documented spaced-review scheduler with deterministic unit tests and due queue.
 
