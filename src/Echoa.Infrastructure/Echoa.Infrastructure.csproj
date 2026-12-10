@@ -1,6 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <ProjectReference Include="..\Echoa.Application\Echoa.Application.csproj" />
     <ProjectReference Include="..\Echoa.Domain\Echoa.Domain.csproj" />
   </ItemGroup>
