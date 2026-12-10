@@ -25,7 +25,7 @@ Each implementation commit was checked with `git diff --check` before push.
 - EF: Identity, demo marker, skills, overall proficiency, daily-plan, vocabulary/review-history, activity-attempt and evidence migrations generated; model snapshot reports no pending changes and idempotent SQL generation succeeded (22,857 bytes). No live database apply/upgrade has been run.
 - Domain: 19 tests passed for skill/proficiency bounds, daily-plan transitions, activity attempt/evidence invariants, vocabulary validation and deterministic review intervals. Application: nine tests passed for activity scoring and the local tutor's bounded input, fixed response, language fallback and non-echo behavior.
 - Compose: `docker compose config --quiet` passed. Docker daemon and container startup are unavailable/unverified.
-- CI workflow for Node 24 and .NET 10. Last completed run before this activity-attempt change was GitHub Actions run `48670495572`, which passed both jobs; the activity-attempt slice requires its per-commit CI run on push.
+- CI for Node 24 and .NET 10: activity-attempt implementation passed both jobs in GitHub Actions run `48673374824`, including tests and migration SQL generation. CI runs on every branch push.
 - `npm ci` reports peer-range warnings because ESLint 10 is current while several ESLint plugins nested under `eslint-config-next@16.5.1` still declare support only through ESLint 9. ESLint typecheck/lint/build all pass; keep this compatibility watch visible.
 
 ## Required validation as the application appears
