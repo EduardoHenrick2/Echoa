@@ -1,0 +1,11 @@
+**/bin/
+**/obj/
+**/.vs/
+**/.idea/
+**/TestResults/
+.env
+.env.*
+!.env.example
+.next/
+node_modules/
+coverage/
