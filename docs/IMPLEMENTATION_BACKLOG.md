@@ -37,8 +37,8 @@ The product prompt authorizes the full build and orders work in phases. Keep thi
 
 ## Phases 6–7 — Competencies, activities, vocabulary
 
-- [ ] Implement Listening, Speaking, Reading, Writing, Grammar and Vocabulary activity contracts and attempt lifecycle. (Daily-plan activities can now start and complete; assessment attempts and answers remain.)
-- [ ] Persist answers/evidence idempotently and implement deterministic feedback for local content.
+- [ ] Implement Listening, Speaking, Reading, Writing, Grammar and Vocabulary activity contracts and attempt lifecycle. (Original text-based Grammar/Reading/Vocabulary catalog, idempotent attempts, one-answer lifecycle and `/licoes` UI implemented; Listening, Speaking and open-ended Writing still need assessment methods.)
+- [ ] Persist answers/evidence idempotently and implement deterministic feedback for local content. (Only correctness and timing are persisted; raw answer text is discarded. Completion appends evidence transactionally; proficiency updates remain separate.)
 - [ ] Implement a documented spaced-review scheduler with deterministic unit tests and due queue. (Vocabulary cards, bounded due queue, idempotent recall submission, v1 scheduler, and `/vocabulario` UI implemented; real database validation awaits PostgreSQL.)
 
 ## Phase 8 — Music

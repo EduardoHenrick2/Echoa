@@ -8,7 +8,7 @@
 - List routes use bounded pagination and stable ordering. Use request IDs and idempotency keys for result submission.
 - OpenAPI is generated from the API and checked into or published from CI once the API scaffold exists.
 
-## Initial vertical slice (planned)
+## Initial vertical slice
 
 | Method and route | Purpose | Access |
 |---|---|---|
@@ -16,20 +16,19 @@
 | `GET /api/v1/health/ready` | Readiness including PostgreSQL connectivity. | Internal/operational surface; do not disclose connection data. Implemented; returns generic 503 while DB is unavailable. |
 | `GET /api/v1/me` | Current account/profile summary. | Authenticated learner; implemented. |
 | `GET /api/v1/dashboard` | Today's persisted plan and six persisted skill estimates for the authenticated learner. | Authenticated learner, own data; implemented. No CEFR score is inferred from the 0–10 estimate scale. |
-| `POST /api/v1/dashboard/activities/{activityId}/start` | Start an available daily-plan activity owned by the authenticated learner. | Authenticated owner; implemented with antiforgery for cookie requests. |
-| `POST /api/v1/dashboard/activities/{activityId}/complete` | Complete an in-progress daily-plan activity owned by the authenticated learner. | Authenticated owner; implemented with antiforgery for cookie requests. |
 | `POST /api/v1/vocabulary/cards` | Add a term and learner-provided meaning in the learner's configured language. New cards are due today. | Authenticated learner; own data; duplicate normalized term returns 409. |
 | `GET /api/v1/vocabulary/reviews?dueBefore=YYYY-MM-DD&limit=50` | Return the learner's due cards through an inclusive date; limit is 1–100. | Authenticated learner; own data; defaults to today and 50. |
 | `POST /api/v1/vocabulary/cards/{cardId}/review` | Submit recall grade 0–5 and schedule the next review. Requires `Idempotency-Key` (1–100 ASCII letters/digits/`._:-`). | Authenticated owner; same key+payload replays the original result; reused key with a different card/grade returns 409. |
 | `POST /api/v1/tutor/reply` | Return a bounded local synthetic tutoring hint for the current message. | Authenticated learner; 1–1,000 characters; no history, persistence, raw-message logging or external provider. |
-| `GET /api/v1/activities` | Available activity definitions filtered by language/skill. | Authenticated learner; published content only. |
-| `POST /api/v1/activities/{activityId}/attempts` | Start attempt with a server-issued idempotency key. | Authenticated learner. |
-| `POST /api/v1/attempts/{attemptId}/answers` | Submit an answer and return deterministic feedback. | Authenticated owner; bounded payload/rate. |
-| `POST /api/v1/attempts/{attemptId}/complete` | Finalize score and append learning evidence transactionally. | Authenticated owner; idempotent. |
-| `GET /api/v1/vocabulary/reviews?dueBefore=...` | Due review items. | Authenticated learner, own items only. |
-| `POST /api/v1/vocabulary/{itemId}/reviews` | Record recall grade and calculate next due date. | Authenticated owner; idempotent. |
+| `GET /api/v1/activities` | List published, original text activities for the learner's language; correct answers are not returned. | Authenticated learner; currently Grammar, Reading and Vocabulary only. |
+| `GET /api/v1/activities/{activityCode}` | Retrieve one activity's prompt. | Authenticated learner; correct answers are not returned. |
+| `POST /api/v1/activities/{activityCode}/attempts` | Start or replay an attempt. Requires `Idempotency-Key`; optional owned `dailyPlanItemId` starts/resumes its linked item. | Authenticated learner; same key/payload returns the existing attempt. |
+| `PUT /api/v1/attempts/{attemptId}/answer` | Submit one bounded answer and receive deterministic feedback. Repeated submissions return the original result. | Authenticated owner; stores only correctness and timestamp, not answer text. |
+| `POST /api/v1/attempts/{attemptId}/complete` | Finalize score, append evidence and complete a linked plan item in one `SaveChanges` transaction. | Authenticated owner; repeated completion replays the evidence result. |
 
 Music, AI tutor, admin, and Rastro routes remain contracts to implement after authorization, rights, provider and product requirements are settled.
+
+The text activity catalog is authored in code at version `v1`; it has no external or copyrighted content. The first deterministic scorer compares normalized answers to accepted strings. Each attempt permits one answer; completing it records a 0 or 1 evidence score with activity skill, difficulty and scoring version. Activity completion does not directly change skill/proficiency estimates. Listening, Speaking and open-ended Writing attempts need modality-specific assessment before they are published.
 
 ### Spaced review scheduler (v1)
 

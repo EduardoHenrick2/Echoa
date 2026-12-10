@@ -30,6 +30,7 @@ Later modules introduce MediaAsset/RightsGrant, TutorConversationSummary/AIUsage
 - A separate `ProficiencyEstimate` table stores overall proficiency without averaging the six skill estimates.
 - The initial migration includes Identity and skill estimates. Follow-up migrations add the demo marker, separate proficiency estimate, and learner-owned daily-plan items with a unique position per learner/date and a duration constraint. Domain transitions permit starting only an available item and completing only an in-progress item.
 - The opt-in demo seed marks its learner and estimates explicitly as demonstration data.
+- `activity_attempts`, `activity_answers`, and append-only `learning_evidence` persist text-activity lifecycle. Attempts bind learner, content code/version, skill, difficulty and idempotency key; the optional daily-plan relation enforces same-owner composite integrity. Only correctness/timestamp are stored for answers, never the raw submitted answer. A unique evidence row per attempt makes completion idempotent.
 - `docker-compose.yml` pins PostgreSQL 18.7 to localhost and requires a local `.env` password. Compose configuration parses, but this host's Docker daemon did not respond, so fresh-database apply/upgrade and backup/restore have not been verified.
 
 ## Relationship sketch
