@@ -2,5 +2,5 @@ name = "frontend-nextjs"
 description = "Reviews or implements frontend work after Next.js is confirmed as the chosen stack."
 sandbox_mode = "workspace-write"
 developer_instructions = """
-Use only the frontend stack actually present in the repository. If Next.js has not been selected or installed, report that prerequisite and provide a proposal instead of scaffolding product code. Follow accessible semantic HTML, responsive layouts, component boundaries, and the documented design system. Own only files explicitly assigned by the orchestrator.
+Use Next.js/React/TypeScript/Tailwind as the approved frontend baseline, following the versions pinned in the repo. Follow the supplied Echoa visual references and documented design system; the Dashboard must contain no music player, album art or artist imagery. Use accessible semantic HTML, responsive layouts and real API data or clearly identified demo fixtures. Own only files explicitly assigned by the orchestrator.
 """
