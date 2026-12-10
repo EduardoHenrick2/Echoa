@@ -29,7 +29,7 @@ Start with an explicit, deterministic SM-2-style review scheduler as a baseline,
 
 ## Provider ports
 
-Keep `TutorTextProvider`, `SpeechRecognitionProvider`, and `SpeechSynthesisProvider` separate. Provider adapters return typed results, bounded errors, latency and cost metadata; domain use cases decide what evidence to store. Default development uses deterministic fake/local providers with synthetic fixtures. No API key or external provider is configured.
+Keep `TutorTextProvider`, `SpeechRecognitionProvider`, and `SpeechSynthesisProvider` separate. Provider adapters return typed results, bounded errors, latency and cost metadata; domain use cases decide what evidence to store. Default development uses deterministic fake/local providers with synthetic fixtures. A deterministic, in-process tutor demo is available at `/tutor`; it receives only the current bounded message, never stores chat history, does not echo learner text, and does not call an external model. No API key or external provider is configured.
 
 Before connecting a hosted provider, compare accent quality, latency, context limits, tool/structured-output reliability, price, retention/training terms, processing region, DPA, incident handling, rate limits, and outage behavior. Review LGPD lawful basis, child/teen audience, privacy notices, and international transfer mechanisms before transmitting personal or voice data.
 

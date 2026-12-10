@@ -49,7 +49,7 @@ The product prompt authorizes the full build and orders work in phases. Keep thi
 
 ## Phase 9 — AI tutor; Phase 10 — adaptive proficiency
 
-- [ ] Implement tutor contract and synthetic fake, history context minimization, safety rules and telemetry redaction.
+- [ ] Implement tutor contract and synthetic fake, history context minimization, safety rules and telemetry redaction. (Local deterministic contract, size bound, one-message context, no persistence/provider, and explicit demo UI implemented; safety evaluation against a broader synthetic set remains.)
 - [ ] Implement evidence aggregation, uncertainty/confidence, bounded decimal updates and independently test them.
 - [ ] Approve age/minor, privacy, retention, international transfer and provider/cost policy before external LLM or speech data flow.
 

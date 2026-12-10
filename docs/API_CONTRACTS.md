@@ -21,6 +21,7 @@
 | `POST /api/v1/vocabulary/cards` | Add a term and learner-provided meaning in the learner's configured language. New cards are due today. | Authenticated learner; own data; duplicate normalized term returns 409. |
 | `GET /api/v1/vocabulary/reviews?dueBefore=YYYY-MM-DD&limit=50` | Return the learner's due cards through an inclusive date; limit is 1–100. | Authenticated learner; own data; defaults to today and 50. |
 | `POST /api/v1/vocabulary/cards/{cardId}/review` | Submit recall grade 0–5 and schedule the next review. Requires `Idempotency-Key` (1–100 ASCII letters/digits/`._:-`). | Authenticated owner; same key+payload replays the original result; reused key with a different card/grade returns 409. |
+| `POST /api/v1/tutor/reply` | Return a bounded local synthetic tutoring hint for the current message. | Authenticated learner; 1–1,000 characters; no history, persistence, raw-message logging or external provider. |
 | `GET /api/v1/activities` | Available activity definitions filtered by language/skill. | Authenticated learner; published content only. |
 | `POST /api/v1/activities/{activityId}/attempts` | Start attempt with a server-issued idempotency key. | Authenticated learner. |
 | `POST /api/v1/attempts/{attemptId}/answers` | Submit an answer and return deterministic feedback. | Authenticated owner; bounded payload/rate. |
