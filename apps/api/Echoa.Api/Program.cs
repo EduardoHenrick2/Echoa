@@ -4,6 +4,7 @@ using Echoa.Infrastructure.Email;
 using Echoa.Domain.Learning;
 using Echoa.Application.Tutor;
 using Echoa.Application.Activities;
+using Echoa.Application.Music;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -17,6 +18,7 @@ builder.Services.AddDbContext<EchoaDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("Echoa")));
 builder.Services.AddSingleton<ITutorTextProvider, SyntheticTutorTextProvider>();
 builder.Services.AddSingleton<LearningActivityCatalog>();
+builder.Services.AddSingleton<OriginalMusicCatalog>();
 builder.Services.AddScoped<DevelopmentDemoSeeder>();
 builder.Services.AddIdentityApiEndpoints<EchoaUser>(options =>
 {
@@ -351,6 +353,37 @@ app.MapGet("/api/v1/activities/{activityCode}", async (
         activity.Title, activity.Introduction, activity.Question, activity.AudioText
     });
 }).RequireAuthorization().WithName("GetActivity").WithTags("Activities");
+
+app.MapGet("/api/v1/music/catalog", async (
+    ClaimsPrincipal principal, UserManager<EchoaUser> users, OriginalMusicCatalog catalog) =>
+{
+    var user = await users.GetUserAsync(principal);
+    if (user is null) return Results.NotFound();
+    return Results.Ok(catalog.GetTracks(user.LearningLanguage).Select(track => new
+    {
+        track.Code, track.Title, track.Artist, track.Description, track.TempoBpm,
+        audio = "browser-generated-original-demo", rights = track.Rights
+    }));
+}).RequireAuthorization().WithName("GetMusicCatalog").WithTags("Music");
+
+app.MapGet("/api/v1/music/tracks/{trackCode}", async (
+    string trackCode, ClaimsPrincipal principal, UserManager<EchoaUser> users,
+    OriginalMusicCatalog catalog, LearningActivityCatalog activities) =>
+{
+    var user = await users.GetUserAsync(principal);
+    if (user is null) return Results.NotFound();
+    var track = catalog.Find(user.LearningLanguage, trackCode);
+    if (track is null) return Results.NotFound();
+    var activity = activities.Find(user.LearningLanguage, track.ActivityCode);
+    if (activity is null) return Results.Problem("Music exercise is not configured.", statusCode: StatusCodes.Status500InternalServerError);
+    return Results.Ok(new
+    {
+        track.Code, track.LanguageCode, track.Title, track.Artist, track.Description, track.TempoBpm,
+        track.ActivityCode, activity.Version, activity.Skill, activity.Difficulty,
+        exercise = new { activity.Question, track.GapWord, track.Choices },
+        track.Lyrics, track.Vocabulary, track.Rights
+    });
+}).RequireAuthorization().WithName("GetOriginalMusicTrack").WithTags("Music");
 
 app.MapPost("/api/v1/activities/{activityCode}/attempts", async (
     string activityCode, StartActivityAttemptRequest request, HttpRequest httpRequest,

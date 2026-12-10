@@ -51,11 +51,16 @@ public sealed class LearningActivityCatalog
             "Yesterday / Maya / bake / a cake", "Good sentence. ‘Bake’ becomes ‘baked’ for a finished event in the past.",
             "Use the past form ‘baked’: ‘Yesterday, Maya baked a cake.’", [
                 "Yesterday, Maya baked a cake.", "Yesterday Maya baked a cake.", "Maya baked a cake yesterday."
-            ])
+            ]),
+        new("music-morning-steps-01", "v1", "en", LearningSkill.Listening, 2,
+            "Music: Morning Steps", "Listen to the original Echoa demo track and complete one missing lyric word.",
+            "Morning ___ is on the window.", "Correct. ‘Light’ completes the original lyric.",
+            "The missing word is ‘light’: ‘Morning light is on the window.’", ["light"])
     ];
 
     public IReadOnlyList<LearningActivity> GetPublished(string languageCode) =>
-        Activities.Where(activity => activity.LanguageCode.Equals(languageCode, StringComparison.OrdinalIgnoreCase)).ToArray();
+        Activities.Where(activity => activity.LanguageCode.Equals(languageCode, StringComparison.OrdinalIgnoreCase)
+            && !activity.Code.StartsWith("music-", StringComparison.OrdinalIgnoreCase)).ToArray();
 
     public LearningActivity? Find(string languageCode, string code) =>
         Activities.SingleOrDefault(activity => activity.LanguageCode.Equals(languageCode, StringComparison.OrdinalIgnoreCase)

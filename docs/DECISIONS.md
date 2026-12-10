@@ -36,3 +36,10 @@ Record durable choices with date, status, context, decision, and consequences. P
 - **Context:** The product may process account details, learner records, text, voice and conversations. The target age, lawful basis, retention and provider terms are unknown.
 - **Decision:** Provide provider ports and synthetic/local development fakes. Do not send learner data to hosted AI, speech, email, analytics or storage services without a documented privacy review and specific authorization.
 - **Consequences:** Real tutor, speech, email, verification and recovery integrations remain gated; the domain can be developed and tested with local fakes.
+
+## 2026-12-10 — Original local-only music demonstration
+
+- **Status:** Accepted for the initial demo slice.
+- **Context:** The approved product requires a music-learning experience, while third-party catalogs, media rights and provider credentials remain unapproved.
+- **Decision:** Provide one original Echoa verse, a locally synthesized instrumental backing, browser/device spoken lyrics, a cloze attempt and contextual vocabulary. Store separate rights metadata for audio, lyrics, translation and AI processing. Do not call a third-party media catalog or use unlicensed lyrics.
+- **Consequences:** The demo proves the learning flow without implying a licensed catalog integration. Browser speech synthesis may rely on a voice supplied by the user's device/browser; terms and availability vary. Production playback providers and recorded media require a separate review.

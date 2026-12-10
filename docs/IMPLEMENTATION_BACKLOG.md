@@ -43,8 +43,8 @@ The product prompt authorizes the full build and orders work in phases. Keep thi
 
 ## Phase 8 — Music
 
-- [ ] Implement provider-neutral catalog/playback/timed-text/exercise adapters and rights metadata.
-- [ ] Start with original/demo material only. No scraping or copyrighted lyrics without separate rights.
+- [ ] Implement provider-neutral catalog/playback/timed-text/exercise adapters and rights metadata. (Authenticated original demo catalog/detail APIs, local synthesized backing, browser/device spoken original lyrics, line highlighting, a cloze attempt and contextual vocabulary are implemented; provider adapters and actual timed source media remain.)
+- [x] Start with original/demo material only. No scraping or copyrighted lyrics without separate rights. (Current catalog is original Echoa content; audio, lyrics, translation and AI-processing rights are declared separately.)
 - [ ] Review YouTube API compliance, quota and required credentials before enabling any real provider.
 
 ## Phase 9 — AI tutor; Phase 10 — adaptive proficiency
