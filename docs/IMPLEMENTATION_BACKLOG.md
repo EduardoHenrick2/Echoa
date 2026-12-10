@@ -39,7 +39,7 @@ The product prompt authorizes the full build and orders work in phases. Keep thi
 
 - [ ] Implement Listening, Speaking, Reading, Writing, Grammar and Vocabulary activity contracts and attempt lifecycle. (Daily-plan activities can now start and complete; assessment attempts and answers remain.)
 - [ ] Persist answers/evidence idempotently and implement deterministic feedback for local content.
-- [ ] Implement a documented spaced-review scheduler with deterministic unit tests and due queue.
+- [ ] Implement a documented spaced-review scheduler with deterministic unit tests and due queue. (Vocabulary cards, bounded due queue, idempotent recall submission, v1 scheduler, and `/vocabulario` UI implemented; real database validation awaits PostgreSQL.)
 
 ## Phase 8 — Music
 
@@ -71,4 +71,4 @@ The product prompt authorizes the full build and orders work in phases. Keep thi
 
 ## Immediate next task
 
-Bring up PostgreSQL 18 with Docker, apply migrations and exercise demo login plus the authenticated Dashboard. Local .NET 10.0.405 SDK is pinned in `global.json` and installed under the task's ignored `work/.tools` directory. Docker Engine remains unavailable or unverified, so validate container startup before claiming PostgreSQL runtime checks.
+Bring up PostgreSQL 18 with Docker, apply migrations and exercise demo login, the authenticated Dashboard, and persisted vocabulary review flow. Local .NET 10.0.405 SDK is pinned in `global.json` and installed under the task's ignored `work/.tools` directory. Docker Engine remains unavailable or unverified, so validate container startup before claiming PostgreSQL runtime checks.

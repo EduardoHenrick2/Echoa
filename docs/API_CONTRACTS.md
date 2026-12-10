@@ -18,6 +18,9 @@
 | `GET /api/v1/dashboard` | Today's persisted plan and six persisted skill estimates for the authenticated learner. | Authenticated learner, own data; implemented. No CEFR score is inferred from the 0–10 estimate scale. |
 | `POST /api/v1/dashboard/activities/{activityId}/start` | Start an available daily-plan activity owned by the authenticated learner. | Authenticated owner; implemented with antiforgery for cookie requests. |
 | `POST /api/v1/dashboard/activities/{activityId}/complete` | Complete an in-progress daily-plan activity owned by the authenticated learner. | Authenticated owner; implemented with antiforgery for cookie requests. |
+| `POST /api/v1/vocabulary/cards` | Add a term and learner-provided meaning in the learner's configured language. New cards are due today. | Authenticated learner; own data; duplicate normalized term returns 409. |
+| `GET /api/v1/vocabulary/reviews?dueBefore=YYYY-MM-DD&limit=50` | Return the learner's due cards through an inclusive date; limit is 1–100. | Authenticated learner; own data; defaults to today and 50. |
+| `POST /api/v1/vocabulary/cards/{cardId}/review` | Submit recall grade 0–5 and schedule the next review. Requires `Idempotency-Key` (1–100 ASCII letters/digits/`._:-`). | Authenticated owner; same key+payload replays the original result; reused key with a different card/grade returns 409. |
 | `GET /api/v1/activities` | Available activity definitions filtered by language/skill. | Authenticated learner; published content only. |
 | `POST /api/v1/activities/{activityId}/attempts` | Start attempt with a server-issued idempotency key. | Authenticated learner. |
 | `POST /api/v1/attempts/{attemptId}/answers` | Submit an answer and return deterministic feedback. | Authenticated owner; bounded payload/rate. |
@@ -25,7 +28,11 @@
 | `GET /api/v1/vocabulary/reviews?dueBefore=...` | Due review items. | Authenticated learner, own items only. |
 | `POST /api/v1/vocabulary/{itemId}/reviews` | Record recall grade and calculate next due date. | Authenticated owner; idempotent. |
 
-These are contracts to implement in phases, not claims that endpoints already exist. Music, AI tutor, admin, and Rastro routes need authorization, rights, provider and product requirements before they are exposed.
+Music, AI tutor, admin, and Rastro routes remain contracts to implement after authorization, rights, provider and product requirements are settled.
+
+### Spaced review scheduler (v1)
+
+Grades use a deterministic SM-2-inspired rule, with 0 meaning no recall and 5 meaning perfect recall. For grades 0–2, reset repetitions to zero and schedule one day later. For grades 3–5, schedule one day for the first successful recall, six days for the second, and thereafter round the previous interval multiplied by the ease factor (midpoint away from zero). After every grade, update ease as `max(1.3, ease + 0.1 - (5-grade) * (0.08 + (5-grade) * 0.02))`. Initial ease is 2.5. Cards cannot be reviewed before their due UTC date; intervals are capped at 3,650 days. Due dates are UTC calendar dates calculated from review time. Each successful review and its resulting schedule are saved in one database transaction; the unique per-learner idempotency key prevents a retry from scheduling twice, and a persisted revision field rejects concurrent stale updates. This first version has no adaptive difficulty or externally generated vocabulary.
 
 Identity routes under `/api/v1/auth` are currently Development-only. `GET /api/v1/auth/csrf` returns an antiforgery request token for the `X-CSRF-TOKEN` header. The Identity API provides register, login, logout/refresh, confirmation, resend-confirmation and password-reset endpoints.
 
