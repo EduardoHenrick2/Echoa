@@ -132,13 +132,15 @@ app.MapGet("/api/v1/dashboard", async (
     var estimates = await db.SkillEstimates.AsNoTracking()
         .Where(estimate => estimate.LearnerId == user.Id && estimate.LanguageCode == user.LearningLanguage)
         .ToListAsync(cancellationToken);
+    var proficiency = await db.ProficiencyEstimates.AsNoTracking()
+        .Where(estimate => estimate.LearnerId == user.Id && estimate.LanguageCode == user.LearningLanguage)
+        .OrderByDescending(estimate => estimate.UpdatedAt)
+        .Select(estimate => new { estimate.Value, estimate.Confidence, estimate.UpdatedAt })
+        .FirstOrDefaultAsync(cancellationToken);
     var items = await db.DailyPlanItems.AsNoTracking()
         .Where(item => item.LearnerId == user.Id && item.PlanDate == today)
         .OrderBy(item => item.Position)
         .ToListAsync(cancellationToken);
-    decimal? overall = estimates.Count == 0
-        ? null
-        : Math.Round(estimates.Average(estimate => estimate.Value), 1, MidpointRounding.AwayFromZero);
     var competencies = Enum.GetValues<LearningSkill>().Select(skill =>
     {
         var estimate = estimates.SingleOrDefault(item => item.Skill == skill);
@@ -150,7 +152,9 @@ app.MapGet("/api/v1/dashboard", async (
         isDemo = user.IsDemo,
         learner = new { user.DisplayName, user.PreferredUiLanguage, user.LearningLanguage },
         planDate = today.ToString("yyyy-MM-dd"),
-        fluencyScore = overall,
+        fluencyScore = proficiency?.Value,
+        fluencyConfidence = proficiency?.Confidence,
+        fluencyUpdatedAt = proficiency?.UpdatedAt,
         competencies,
         dailyPlan = items.Select(item => new
         {

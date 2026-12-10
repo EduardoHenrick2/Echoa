@@ -79,6 +79,49 @@ namespace Echoa.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Echoa.Domain.Learning.ProficiencyEstimate", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AlgorithmVersion")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<decimal>("Confidence")
+                        .HasPrecision(4, 3)
+                        .HasColumnType("numeric(4,3)");
+
+                    b.Property<string>("LanguageCode")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<Guid>("LearnerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<decimal>("Value")
+                        .HasPrecision(4, 2)
+                        .HasColumnType("numeric(4,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LearnerId", "LanguageCode", "AlgorithmVersion")
+                        .IsUnique();
+
+                    b.ToTable("proficiency_estimates", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_proficiency_estimates_confidence", "\"Confidence\" >= 0 AND \"Confidence\" <= 1");
+
+                            t.HasCheckConstraint("ck_proficiency_estimates_value", "\"Value\" >= 0 AND \"Value\" <= 10");
+                        });
+                });
+
             modelBuilder.Entity("Echoa.Domain.Learning.SkillEstimate", b =>
                 {
                     b.Property<Guid>("Id")
@@ -339,6 +382,15 @@ namespace Echoa.Infrastructure.Persistence.Migrations
                 });
 
             modelBuilder.Entity("Echoa.Domain.Learning.DailyPlanItem", b =>
+                {
+                    b.HasOne("Echoa.Infrastructure.Persistence.EchoaUser", null)
+                        .WithMany()
+                        .HasForeignKey("LearnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Echoa.Domain.Learning.ProficiencyEstimate", b =>
                 {
                     b.HasOne("Echoa.Infrastructure.Persistence.EchoaUser", null)
                         .WithMany()

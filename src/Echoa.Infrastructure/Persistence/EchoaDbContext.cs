@@ -9,6 +9,7 @@ public sealed class EchoaDbContext(DbContextOptions<EchoaDbContext> options)
     : IdentityDbContext<EchoaUser, IdentityRole<Guid>, Guid>(options)
 {
     public DbSet<SkillEstimate> SkillEstimates => Set<SkillEstimate>();
+    public DbSet<ProficiencyEstimate> ProficiencyEstimates => Set<ProficiencyEstimate>();
     public DbSet<DailyPlanItem> DailyPlanItems => Set<DailyPlanItem>();
 
     protected override void OnModelCreating(ModelBuilder builder)
@@ -51,6 +52,23 @@ public sealed class EchoaDbContext(DbContextOptions<EchoaDbContext> options)
             entity.HasIndex(item => new { item.LearnerId, item.PlanDate, item.Position }).IsUnique();
             entity.HasIndex(item => new { item.LearnerId, item.PlanDate, item.Status });
             entity.HasOne<EchoaUser>().WithMany().HasForeignKey(item => item.LearnerId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<ProficiencyEstimate>(entity =>
+        {
+            entity.ToTable("proficiency_estimates", table =>
+            {
+                table.HasCheckConstraint("ck_proficiency_estimates_value", "\"Value\" >= 0 AND \"Value\" <= 10");
+                table.HasCheckConstraint("ck_proficiency_estimates_confidence", "\"Confidence\" >= 0 AND \"Confidence\" <= 1");
+            });
+            entity.HasKey(estimate => estimate.Id);
+            entity.Property(estimate => estimate.LanguageCode).HasMaxLength(16).IsRequired();
+            entity.Property(estimate => estimate.Value).HasPrecision(4, 2);
+            entity.Property(estimate => estimate.Confidence).HasPrecision(4, 3);
+            entity.Property(estimate => estimate.AlgorithmVersion).HasMaxLength(32).IsRequired();
+            entity.Property(estimate => estimate.UpdatedAt).IsRequired();
+            entity.HasIndex(estimate => new { estimate.LearnerId, estimate.LanguageCode, estimate.AlgorithmVersion }).IsUnique();
+            entity.HasOne<EchoaUser>().WithMany().HasForeignKey(estimate => estimate.LearnerId).OnDelete(DeleteBehavior.Restrict);
         });
     }
 }

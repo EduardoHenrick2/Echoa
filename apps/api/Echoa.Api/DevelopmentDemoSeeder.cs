@@ -52,6 +52,14 @@ public sealed class DevelopmentDemoSeeder(
                 learner.Id, "en", example.Skill, example.Value, 0.55m, "demo-v1", DateTimeOffset.UtcNow)));
         }
 
+        var hasProficiency = await db.ProficiencyEstimates.AnyAsync(
+            estimate => estimate.LearnerId == learner.Id && estimate.LanguageCode == "en", cancellationToken);
+        if (!hasProficiency)
+        {
+            db.ProficiencyEstimates.Add(ProficiencyEstimate.Create(
+                learner.Id, "en", 5.1m, 0.42m, "demo-v1", DateTimeOffset.UtcNow));
+        }
+
         var hasPlan = await db.DailyPlanItems.AnyAsync(item => item.LearnerId == learner.Id && item.PlanDate == today, cancellationToken);
         if (!hasPlan)
         {
