@@ -21,3 +21,4 @@ button,a{font:inherit}button{color:inherit}.app-shell{min-height:100vh}.topbar{h
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
 .demo-badge{margin-left:5px;padding:3px 6px;border:1px solid #6f6485;border-radius:4px;color:#c0b1db;font-size:8px;letter-spacing:.9px}
 .brand-mark{position:relative;display:flex;align-items:center;justify-content:center}.brand-mark b{font-size:29px;line-height:1;color:var(--cyan);font-weight:900;text-shadow:0 0 9px #00e4e6aa}.brand-mark svg{position:absolute;right:-9px;top:7px;color:var(--cyan);opacity:.88}
+button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px;box-shadow:0 0 0 5px #10cdd466}

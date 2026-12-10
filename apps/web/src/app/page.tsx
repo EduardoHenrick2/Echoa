@@ -66,7 +66,7 @@ export default function Home() {
       </header>
 
       <aside className="sidebar" aria-label="Navegação principal">
-        <nav>{navigation.map(({ label, icon: Icon }) => <button key={label} className={`nav-item ${activeNav === label ? "selected" : ""}`} onClick={() => setActiveNav(label)}><Icon size={22} strokeWidth={2.1} /><span>{label}</span>{activeNav === label && <span className="nav-current" />}</button>)}</nav>
+        <nav>{navigation.map(({ label, icon: Icon }) => <button key={label} aria-current={activeNav === label ? "page" : undefined} className={`nav-item ${activeNav === label ? "selected" : ""}`} onClick={() => setActiveNav(label)}><Icon size={22} strokeWidth={2.1} /><span>{label}</span>{activeNav === label && <span className="nav-current" />}</button>)}</nav>
         <div className="sidebar-art" aria-hidden="true"><span>◢</span><span>◢</span><span>▰</span></div>
       </aside>
 
@@ -79,7 +79,7 @@ export default function Home() {
 
             <div className="lower-grid">
               <section className="panel plan-panel"><div className="panel-title"><span className="title-icon cyan"><CalendarDays size={20} /></span><h2>Plano de hoje</h2><span className="plan-total">≈ 50 min</span></div>
-                <div className="plan-list">{plan.map((task, index) => {const Icon=task.icon;return <button key={task.title} className={`plan-row ${activeTask===index?"task-active":""} ${index<activeTask?"task-done":""}`} onClick={()=>setActiveTask(index)}><span className="task-number">{index<activeTask?<Check size={13}/>:`0${index+1}`}</span><Icon className="task-icon" size={17}/><span className="task-copy"><strong>{task.title}</strong><span>· {task.detail}</span></span><span className="task-time">≈ {task.time}</span><span className="task-action">{activeTask===index?<Play size={14} fill="currentColor"/>:<ChevronRight size={16}/>}</span></button>})}</div>
+                <div className="plan-list">{plan.map((task, index) => {const Icon=task.icon;return <button key={task.title} aria-pressed={activeTask===index} className={`plan-row ${activeTask===index?"task-active":""} ${index<activeTask?"task-done":""}`} onClick={()=>setActiveTask(index)}><span className="task-number">{index<activeTask?<Check size={13}/>:`0${index+1}`}</span><Icon className="task-icon" size={17}/><span className="task-copy"><strong>{task.title}</strong><span>· {task.detail}</span></span><span className="task-time">≈ {task.time}</span><span className="task-action">{activeTask===index?<Play size={14} fill="currentColor"/>:<ChevronRight size={16}/>}</span></button>})}</div>
                 <div className="plan-footer"><span><Check size={14}/> 0 de 5 atividades concluídas</span><div className="mini-progress"><i /></div></div>
               </section>
 
