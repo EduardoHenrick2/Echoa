@@ -13,14 +13,14 @@ The product prompt authorizes the full build and orders work in phases. Keep thi
 
 - [x] Create Next.js/React/TypeScript/Tailwind app with stable pinned dependencies and UI quality scripts.
 - [x] Create ASP.NET Core API and Domain/Application/Infrastructure projects targeting .NET 10 LTS / EF Core 10 LTS.
-- [ ] Add PostgreSQL 18 local container configuration and verify Docker daemon or document local alternative.
-- [ ] Add health/readiness, configuration validation, structured safe logging and OpenAPI. (Liveness and development OpenAPI exist; readiness and safe logging configuration remain.)
+- [x] Add PostgreSQL 18 local container configuration. Docker Compose config parses; Docker daemon startup remains unverified on this host.
+- [ ] Add health/readiness, configuration validation, structured safe logging and OpenAPI. (Liveness and readiness endpoints and development OpenAPI exist; production logging/configuration validation remain.)
 - [ ] Add CI that runs only checks that exist, plus dependency/secret scanning.
 - [x] Run and record web/backend builds and baseline tests.
 
 ## Phase 3 — Persistence, authentication and users
 
-- [ ] Add initial Identity schema and EF migration; fresh database and upgrade tests.
+- [ ] Add initial Identity schema and EF migration; fresh database and upgrade tests. (Migration and idempotent SQL generation pass; database apply/upgrade test awaits a running PostgreSQL instance.)
 - [ ] Implement protected profile/preferences endpoints and resource ownership tests.
 - [ ] Add registration, login/logout, confirmation and recovery flows with development mail sink; gate public production email on approved provider.
 

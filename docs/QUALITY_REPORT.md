@@ -4,7 +4,7 @@ Audit date: 2026-12-10.
 
 ## Baseline
 
-The repository was empty when audited. There are no application sources, dependency manifests, CI workflows, test projects, or validation scripts. Build, typecheck, lint, unit/integration/E2E, responsive, accessibility, security, migration, and API contract results are **not applicable / not run**, not passing.
+The repository was empty when audited. The baseline had no application sources, dependency manifests, CI workflows, test projects, or validation scripts. Subsequent implementation checks are recorded below; integration against a running database, browser responsive inspection, and production security review remain open.
 
 ## Setup checks performed
 
@@ -12,7 +12,16 @@ The repository was empty when audited. There are no application sources, depende
 - Confirmed the initial README commit and setup branch push succeeded.
 - Whitespace (`git diff --check`) was run for the README commit.
 
-Each later setup commit will be checked for whitespace and reviewed before push. No product-quality claim can be made until code and acceptance criteria exist.
+Each implementation commit was checked with `git diff --check` before push.
+
+## Current implementation checks
+
+- Web: `npm run typecheck`, `npm run lint`, and `npm run build` passed after the Dashboard implementation.
+- Web production dependency audit: `npm audit --omit=dev --audit-level=moderate` reported zero vulnerabilities.
+- API: .NET 10 solution build passed with zero warnings/errors; four domain tests passed.
+- API smoke check: liveness returned HTTP 200; readiness returned generic HTTP 503 because PostgreSQL is unavailable.
+- EF: initial migration generated and idempotent migration SQL generated successfully (8,064 bytes). No live database apply/upgrade has been run.
+- Compose: `docker compose config --quiet` passed. Docker daemon and container startup are unavailable/unverified.
 
 ## Required validation as the application appears
 

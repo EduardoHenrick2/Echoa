@@ -12,8 +12,8 @@
 
 | Method and route | Purpose | Access |
 |---|---|---|
-| `GET /api/v1/health/live` | Process liveness only. | Public, no sensitive dependency details. |
-| `GET /api/v1/health/ready` | Readiness including PostgreSQL connectivity. | Internal/operational surface; do not disclose connection data. |
+| `GET /api/v1/health/live` | Process liveness only. | Public, no sensitive dependency details. Implemented. |
+| `GET /api/v1/health/ready` | Readiness including PostgreSQL connectivity. | Internal/operational surface; do not disclose connection data. Implemented; returns generic 503 while DB is unavailable. |
 | `GET /api/v1/me` | Current account/profile summary. | Authenticated learner. |
 | `GET /api/v1/dashboard` | Daily plan, journey summary, competency estimates and insight assembled from persisted data. | Authenticated learner, own data. |
 | `GET /api/v1/activities` | Available activity definitions filtered by language/skill. | Authenticated learner; published content only. |

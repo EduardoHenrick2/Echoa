@@ -21,6 +21,13 @@
 
 Later modules introduce MediaAsset/RightsGrant, TutorConversationSummary/AIUsage, Achievement/Award/XP ledger, IntegrationGrant/SyncAudit, and admin audit records only with concrete user flows. Do not create tables for all nouns in the prompt before their behavior and lifecycle are defined.
 
+## Implemented foundation (2026-12-10)
+
+- `EchoaDbContext` extends ASP.NET Identity with GUID keys and adds a `SkillEstimate` table.
+- Skill estimates constrain values to 0–10 and confidence to 0–1, with one row per learner/language/skill/algorithm version.
+- The initial migration includes Identity tables and skill estimates. An idempotent SQL script can be generated locally without connecting to PostgreSQL.
+- `docker-compose.yml` pins PostgreSQL 18.7 to localhost and requires a local `.env` password. Compose configuration parses, but this host's Docker daemon did not respond, so fresh-database apply/upgrade and backup/restore have not been verified.
+
 ## Relationship sketch
 
 ```mermaid
