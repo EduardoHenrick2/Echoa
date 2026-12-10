@@ -1,0 +1,19 @@
+services:
+  postgres:
+    image: postgres:18.7
+    environment:
+      POSTGRES_DB: echoa
+      POSTGRES_USER: echoa_dev
+      POSTGRES_PASSWORD: ${ECHOA_DB_PASSWORD:?Set ECHOA_DB_PASSWORD in the root .env file}
+    ports:
+      - "127.0.0.1:${ECHOA_DB_PORT:-5432}:5432"
+    volumes:
+      - echoa-postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U echoa_dev -d echoa"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  echoa-postgres-data:
