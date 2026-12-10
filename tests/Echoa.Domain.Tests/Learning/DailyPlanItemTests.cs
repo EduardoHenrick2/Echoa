@@ -37,4 +37,18 @@ public sealed class DailyPlanItemTests
             Guid.NewGuid(), "en", new DateOnly(2026, 12, 10), 0,
             "Reading", "Comprehension", 241, DailyPlanStatus.Available));
     }
+
+    [Fact]
+    public void Complete_PersistsCompletionTimeInUtc()
+    {
+        var item = DailyPlanItem.Create(Guid.NewGuid(), "en", new DateOnly(2026, 12, 10), 0,
+            "Conversation", "Simple Past", 10, DailyPlanStatus.Available);
+        var completedAt = new DateTimeOffset(2026, 12, 10, 15, 10, 0, TimeSpan.FromHours(-3));
+        item.Start(completedAt.AddMinutes(-10));
+
+        item.Complete(completedAt);
+
+        Assert.Equal(DailyPlanStatus.Completed, item.Status);
+        Assert.Equal(completedAt.ToUniversalTime(), item.CompletedAt);
+    }
 }

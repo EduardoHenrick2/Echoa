@@ -75,6 +75,7 @@ function EchoMascot() {
 export default function DashboardView({ data }: { data: DashboardData }) {
   const [activeNav, setActiveNav] = useState("Início");
   const [planItems, setPlanItems] = useState(data.dailyPlan);
+  const [busyTask, setBusyTask] = useState<string | null>(null);
   const initialActive = Math.max(0, planItems.findIndex((item) => item.status === "Available" || item.status === "InProgress"));
   const [activeTask, setActiveTask] = useState(initialActive);
   const completedCount = planItems.filter((item) => item.status === "Completed").length;
@@ -85,13 +86,16 @@ export default function DashboardView({ data }: { data: DashboardData }) {
   async function selectActivity(index: number) {
     setActiveTask(index);
     const item = planItems[index];
-    if (!item || item.status !== "Available" || item.id.startsWith("demo-")) return;
+    if (!item || item.id.startsWith("demo-")) return;
+    const action = item.status === "Available" ? "start" : item.status === "InProgress" ? "complete" : null;
+    if (!action) return;
 
     try {
+      setBusyTask(item.id);
       const csrfResponse = await fetch("/api/echoa/auth/csrf", { cache: "no-store" });
       if (!csrfResponse.ok) return;
       const { requestToken } = (await csrfResponse.json()) as { requestToken: string };
-      const response = await fetch(`/api/echoa/dashboard/activities/${item.id}/start`, {
+      const response = await fetch(`/api/echoa/dashboard/activities/${item.id}/${action}`, {
         method: "POST",
         headers: { "X-CSRF-TOKEN": requestToken },
       });
@@ -100,6 +104,8 @@ export default function DashboardView({ data }: { data: DashboardData }) {
       setPlanItems((current) => current.map((activity, i) => i === index ? { ...activity, status: result.status } : activity));
     } catch {
       // Keep the persisted server state authoritative; a failed request leaves the displayed plan unchanged.
+    } finally {
+      setBusyTask(null);
     }
   }
   return (
@@ -125,7 +131,7 @@ export default function DashboardView({ data }: { data: DashboardData }) {
 
             <div className="lower-grid">
               <section className="panel plan-panel"><div className="panel-title"><span className="title-icon cyan"><CalendarDays size={20} /></span><h2>Plano de hoje</h2><span className="plan-total">≈ {totalMinutes} min</span></div>
-                {planItems.length > 0 ? <div className="plan-list">{planItems.map((task, index) => {const Icon=planIcon(task.title);const isActive=activeTask===index;const isDone=task.status==="Completed";return <button key={task.id} aria-pressed={isActive} aria-label={`${task.title}, ${task.detail}, ${task.durationMinutes} minutos, ${statusLabel(task.status)}`} className={`plan-row ${isActive?"task-active":""} ${isDone?"task-done":""}`} onClick={()=>void selectActivity(index)}><span className="task-number">{isDone?<Check size={13}/>:`0${index+1}`}</span><Icon className="task-icon" size={17}/><span className="task-copy"><strong>{task.title}</strong><span>· {task.detail}</span></span><span className="task-time">≈ {task.durationMinutes} min</span><span className="task-action">{isActive?<Play size={14} fill="currentColor"/>:<ChevronRight size={16}/>}</span></button>})}</div> : <p className="empty-plan">Seu plano de hoje ainda não foi criado.</p>}
+                {planItems.length > 0 ? <div className="plan-list">{planItems.map((task, index) => {const Icon=planIcon(task.title);const isActive=activeTask===index;const isDone=task.status==="Completed";return <button key={task.id} disabled={busyTask===task.id} aria-pressed={isActive} aria-label={`${task.title}, ${task.detail}, ${task.durationMinutes} minutos, ${statusLabel(task.status)}${task.status==="InProgress"?", clique para concluir":""}`} className={`plan-row ${isActive?"task-active":""} ${isDone?"task-done":""}`} onClick={()=>void selectActivity(index)}><span className="task-number">{isDone?<Check size={13}/>:`0${index+1}`}</span><Icon className="task-icon" size={17}/><span className="task-copy"><strong>{task.title}</strong><span>· {task.detail}</span></span><span className="task-time">≈ {task.durationMinutes} min</span><span className="task-action">{isActive?<Play size={14} fill="currentColor"/>:<ChevronRight size={16}/>}</span></button>})}</div> : <p className="empty-plan">Seu plano de hoje ainda não foi criado.</p>}
                 <div className="plan-footer"><span><Check size={14}/> {completedCount} de {planItems.length} atividades concluídas</span><div className="mini-progress"><i style={{width: planItems.length ? `${(completedCount / planItems.length) * 100}%` : "0%"}} /></div></div>
               </section>
 

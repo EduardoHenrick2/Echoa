@@ -17,7 +17,7 @@ function isAllowed(path: string, method: string) {
   if (method === "GET") return GET_ROUTES.has(path);
   if (method === "POST") {
     return POST_ROUTES.has(path)
-      || /^dashboard\/activities\/[0-9a-f-]{36}\/start$/i.test(path);
+      || /^dashboard\/activities\/[0-9a-f-]{36}\/(start|complete)$/i.test(path);
   }
   return false;
 }

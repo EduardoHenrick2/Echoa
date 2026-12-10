@@ -194,6 +194,21 @@ app.MapPost("/api/v1/dashboard/activities/{activityId:guid}/start", async (
     return Results.Ok(new { item.Id, status = item.Status.ToString(), item.StartedAt });
 }).RequireAuthorization().WithName("StartDashboardActivity").WithTags("Dashboard");
 
+app.MapPost("/api/v1/dashboard/activities/{activityId:guid}/complete", async (
+    Guid activityId, ClaimsPrincipal principal, UserManager<EchoaUser> users,
+    EchoaDbContext db, CancellationToken cancellationToken) =>
+{
+    var user = await users.GetUserAsync(principal);
+    if (user is null) return Results.NotFound();
+    var item = await db.DailyPlanItems.SingleOrDefaultAsync(
+        activity => activity.Id == activityId && activity.LearnerId == user.Id, cancellationToken);
+    if (item is null) return Results.NotFound();
+    try { item.Complete(DateTimeOffset.UtcNow); }
+    catch (InvalidOperationException) { return Results.Conflict(new { error = "activity_not_in_progress" }); }
+    await db.SaveChangesAsync(cancellationToken);
+    return Results.Ok(new { item.Id, status = item.Status.ToString(), item.CompletedAt });
+}).RequireAuthorization().WithName("CompleteDashboardActivity").WithTags("Dashboard");
+
 if (app.Environment.IsDevelopment() && app.Configuration.GetValue<bool>("Echoa:SeedDemoData"))
 {
     await using var scope = app.Services.CreateAsyncScope();
