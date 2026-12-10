@@ -37,7 +37,7 @@ The product prompt authorizes the full build and orders work in phases. Keep thi
 
 ## Phases 6–7 — Competencies, activities, vocabulary
 
-- [ ] Implement Listening, Speaking, Reading, Writing, Grammar and Vocabulary activity contracts and attempt lifecycle. (Original Grammar/Reading/Vocabulary plus a browser-synthesized Listening dialogue use the idempotent one-answer lifecycle; Speaking and open-ended Writing still need assessment methods. Listening has only one item and voice/accent coverage remains limited.)
+- [ ] Implement Listening, Speaking, Reading, Writing, Grammar and Vocabulary activity contracts and attempt lifecycle. (Grammar/Reading/Vocabulary, one browser-synthesized Listening dialogue, and one controlled Writing composition use the idempotent one-answer lifecycle; Speaking and open-ended Writing need richer assessment. Listening has only one item and voice/accent coverage remains limited.)
 - [ ] Persist answers/evidence idempotently and implement deterministic feedback for local content. (Only correctness and timing are persisted; raw answer text is discarded. Completion appends evidence transactionally; proficiency updates remain separate.)
 - [ ] Implement a documented spaced-review scheduler with deterministic unit tests and due queue. (Vocabulary cards, bounded due queue, idempotent recall submission, v1 scheduler, and `/vocabulario` UI implemented; real database validation awaits PostgreSQL.)
 

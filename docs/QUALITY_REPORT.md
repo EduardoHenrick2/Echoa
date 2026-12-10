@@ -18,7 +18,7 @@ Each implementation commit was checked with `git diff --check` before push.
 
 - Web: `npm run typecheck`, `npm run lint`, and `npm run build` passed after the Dashboard, auth, and vocabulary integration.
 - Web production dependency audit: `npm audit --omit=dev --audit-level=moderate` reported zero vulnerabilities.
-- API: .NET 10 solution build passed with zero warnings/errors; 19 domain and 12 application tests passed.
+- API: .NET 10 solution build passed with zero warnings/errors; latest suite has 19 domain and 15 application tests passing (includes activity modality scoring).
 - API smoke check: liveness returned HTTP 200; readiness returned generic HTTP 503 because PostgreSQL is unavailable. Via the local Next.js server, `/`, `/entrar`, `/tutor`, `/vocabulario`, `/licoes` and `/licoes/grammar-simple-past-01` returned 200; CSRF returned a token/cookie, login without CSRF returned 400, and unauthenticated Dashboard/vocabulary/tutor/activity API routes returned 401; the removed direct-completion route returns 404. OpenAPI lists tutor and activity-attempt endpoints.
 - Development Identity routes appear in OpenAPI. The CSRF endpoint issued a request token/cookie and a login POST without the token returned HTTP 400 before touching the database. Registration, confirmation delivery and sign-in have not been end-to-end tested without PostgreSQL.
 - Authenticated profile/dashboard routes return HTTP 401 without a session; no learner or email data is returned in that case. The web server forwards only approved auth/session routes and authentication/antiforgery cookies. No live database sign-in or authenticated browser session has been tested.

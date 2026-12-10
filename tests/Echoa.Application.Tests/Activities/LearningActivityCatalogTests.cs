@@ -49,4 +49,16 @@ public sealed class LearningActivityCatalogTests
         Assert.Contains("Would you like tea or coffee?", activity.AudioText);
         Assert.Equal(expected, _catalog.Evaluate(activity, answer).IsCorrect);
     }
+
+    [Theory]
+    [InlineData("Yesterday, Maya baked a cake.", true)]
+    [InlineData("Maya baked a cake yesterday.", true)]
+    [InlineData("Yesterday, Maya bake a cake.", false)]
+    public void WritingActivity_AcceptsEquivalentPastTenseSentences(string answer, bool expected)
+    {
+        var activity = _catalog.Find("en", "writing-yesterday-01")!;
+
+        Assert.Equal(LearningSkill.Writing, activity.Skill);
+        Assert.Equal(expected, _catalog.Evaluate(activity, answer).IsCorrect);
+    }
 }

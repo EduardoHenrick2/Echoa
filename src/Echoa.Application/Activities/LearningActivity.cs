@@ -45,7 +45,13 @@ public sealed class LearningActivityCatalog
             "What does Sam want in his coffee?", "Correct. Sam asks for his coffee black, without milk.",
             "Listen for Sam’s reply after Mia asks about milk. He wants the coffee black, which means without milk.",
             ["black", "no milk", "without milk"],
-            "Mia: Would you like tea or coffee? Sam: Coffee, please. Mia: With milk? Sam: No, black, thanks.")
+            "Mia: Would you like tea or coffee? Sam: Coffee, please. Mia: With milk? Sam: No, black, thanks."),
+        new("writing-yesterday-01", "v1", "en", LearningSkill.Writing, 2,
+            "Writing: a sentence about yesterday", "Use all the cue words to write one complete sentence. Change the verb to the past.",
+            "Yesterday / Maya / bake / a cake", "Good sentence. ‘Bake’ becomes ‘baked’ for a finished event in the past.",
+            "Use the past form ‘baked’: ‘Yesterday, Maya baked a cake.’", [
+                "Yesterday, Maya baked a cake.", "Yesterday Maya baked a cake.", "Maya baked a cake yesterday."
+            ])
     ];
 
     public IReadOnlyList<LearningActivity> GetPublished(string languageCode) =>

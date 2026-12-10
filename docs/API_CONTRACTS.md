@@ -29,7 +29,7 @@
 
 Music, AI tutor, admin, and Rastro routes remain contracts to implement after authorization, rights, provider and product requirements are settled.
 
-The text activity catalog is authored in code at version `v1`; it has no external or copyrighted content. The first deterministic scorer compares normalized answers to accepted strings. Each attempt permits one answer; completing it records a 0 or 1 evidence score with activity skill, difficulty and scoring version. Activity completion does not directly change skill/proficiency estimates. Listening currently has one original scripted dialogue played through the browser/device speech synthesis; it does not record or upload learner audio. Speaking and open-ended Writing attempts still need modality-specific assessment before they are published.
+The activity catalog is authored in code at version `v1`; it has no external or copyrighted content. The deterministic scorer compares normalized answers to accepted strings. Each attempt permits one answer; completing it records a 0 or 1 evidence score with activity skill, difficulty and scoring version. Activity completion does not directly change skill/proficiency estimates. Listening currently has one original scripted dialogue played through browser/device speech synthesis; it does not record or upload learner audio. Writing currently has one controlled sentence composition task with accepted equivalent sentence forms; open-ended writing and speaking need richer assessment methods.
 
 ### Spaced review scheduler (v1)
 
