@@ -12,8 +12,8 @@ Last audited: 2026-12-10 (America/Sao_Paulo).
 
 ## Host tooling observed
 
-- Node.js `v26.13.1`; npm `11.20.0`.
-- .NET SDK `11.0.100`; runtimes include ASP.NET Core/.NET `10.0.15` and `11.0.0`.
+- Node.js `v26.13.1`; npm `11.20.0`. Repository CI/runtime target is Node 24 LTS (`.nvmrc`).
+- .NET 10.0.405 SDK installed locally under the ignored task `work/.tools/dotnet10`; repository pins it through `global.json`. The global host also has SDK `11.0.100` and runtimes 10.0.15 / 11.0.0.
 - Docker CLI is installed. Docker daemon probe did not return within the initial timeout; verify daemon availability separately before using containers.
 - Python, `psql`, `uv`, and GitHub CLI were not found in PATH during the initial probe. No local PostgreSQL CLI is required if the Docker engine is usable.
 - These are host observations, not repository pins. See `TOOLS_AND_PROVIDERS.md` for official version research.
@@ -26,7 +26,7 @@ Last audited: 2026-12-10 (America/Sao_Paulo).
 
 ## Current implementation status
 
-The repository initially had only the README setup commit. Engineering setup and architecture artifacts are being prepared. No product module, build, or test result should be reported as complete until code and validation are committed. Current next step: finish phase-1 architecture docs, then establish the phase-2 scaffold and its repeatable local checks.
+Phase 1 architecture and setup docs are committed. Phase 2 web/API scaffolds are committed; the .NET solution contains Domain, Application, Infrastructure, API and initial test projects. `GET /api/v1/health/live` returns `{"status":"ok"}` in local development. The first Dashboard shell is implemented with clearly marked demonstration values, and is not yet data-backed. Next: PostgreSQL/EF Core persistence, then wire a local demo learner through API to the Dashboard. All implementation commits are pushed only to `codex/echoa-autonomous-development`; `main` remains unchanged.
 
 ## Gates and limitations
 

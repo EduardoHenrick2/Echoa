@@ -7,16 +7,16 @@ The product prompt authorizes the full build and orders work in phases. Keep thi
 - [x] Audit empty remote, Git branch, identity and working tree.
 - [x] Review supplied dashboard images and record the conflict between wireframe music widgets and the explicit no-music-on-dashboard rule.
 - [x] Define stack, modular monolith boundaries, auth/data-flow principles, test strategy and external integration gates.
-- [ ] Commit/push architecture, data, API and AI system decisions with individual traceable commits.
+- [x] Commit/push architecture, data, API and AI system decisions with individual traceable commits.
 
 ## Phase 2 — Foundation and infrastructure
 
-- [ ] Create Next.js/React/TypeScript/Tailwind app with stable pinned dependencies and UI quality scripts.
-- [ ] Create ASP.NET Core API and Domain/Application/Infrastructure projects targeting .NET 10 LTS / EF Core 10 LTS.
+- [x] Create Next.js/React/TypeScript/Tailwind app with stable pinned dependencies and UI quality scripts.
+- [x] Create ASP.NET Core API and Domain/Application/Infrastructure projects targeting .NET 10 LTS / EF Core 10 LTS.
 - [ ] Add PostgreSQL 18 local container configuration and verify Docker daemon or document local alternative.
-- [ ] Add health/readiness, configuration validation, structured safe logging and OpenAPI.
+- [ ] Add health/readiness, configuration validation, structured safe logging and OpenAPI. (Liveness and development OpenAPI exist; readiness and safe logging configuration remain.)
 - [ ] Add CI that runs only checks that exist, plus dependency/secret scanning.
-- [ ] Run and record web/backend builds and baseline tests.
+- [x] Run and record web/backend builds and baseline tests.
 
 ## Phase 3 — Persistence, authentication and users
 
@@ -26,13 +26,13 @@ The product prompt authorizes the full build and orders work in phases. Keep thi
 
 ## Phase 4 — Design system and frontend shell
 
-- [ ] Implement responsive tokens, reusable accessible components, navigation and page shells from the approved references.
+- [ ] Implement responsive tokens, reusable accessible components, navigation and page shells from the approved references. (Initial responsive Dashboard shell is implemented; remaining routes/components and accessibility review are open.)
 - [ ] Create clean transparent brand assets preserving the approved E/wave logo; no screenshot crops as production assets.
 - [ ] Check mobile/tablet/desktop behavior, contrast, focus, reduced motion and light/dark decision.
 
 ## Phase 5 — Dashboard and learning journey
 
-- [ ] Implement data-backed greeting, daily plan, next activity, journey, separate proficiency/game metrics, six skill summaries and Echoa insight.
+- [ ] Implement data-backed greeting, daily plan, next activity, journey, separate proficiency/game metrics, six skill summaries and Echoa insight. (Visual preview exists with explicitly labeled demonstration values; persistence/API wiring remains.)
 - [ ] Seed clearly identified demo learner/content fixtures; no demo scores presented as production assessments.
 
 ## Phases 6–7 — Competencies, activities, vocabulary
@@ -71,4 +71,4 @@ The product prompt authorizes the full build and orders work in phases. Keep thi
 
 ## Immediate next task
 
-Finish commits for Phase 1 artifacts, then create and validate the Phase 2 monorepo foundation. As of audit, the local Node/npm host versions exist; the .NET 11 SDK is installed but .NET 10 LTS SDK is not, so install/select .NET 10 SDK before EF Core 10 builds. Docker daemon status is unresolved.
+Add EF Core 10/PostgreSQL 18 persistence and migration baseline, then wire the Dashboard to a clearly identified local demo fixture. Local .NET 10.0.405 SDK is pinned in `global.json` and installed under the task's ignored `work/.tools` directory. Docker Engine remains unavailable or unverified, so validate container startup separately before claiming PostgreSQL runtime checks.
