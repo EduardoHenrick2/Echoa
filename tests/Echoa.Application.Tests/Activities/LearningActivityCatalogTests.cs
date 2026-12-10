@@ -1,4 +1,5 @@
 using Echoa.Application.Activities;
+using Echoa.Domain.Learning;
 
 namespace Echoa.Application.Tests.Activities;
 
@@ -34,5 +35,18 @@ public sealed class LearningActivityCatalogTests
 
         Assert.Throws<ArgumentException>(() => _catalog.Evaluate(activity, " "));
         Assert.Throws<ArgumentException>(() => _catalog.Evaluate(activity, new string('x', 501)));
+    }
+
+    [Theory]
+    [InlineData("black", true)]
+    [InlineData("without milk", true)]
+    [InlineData("with milk", false)]
+    public void ListeningActivity_HasOriginalAudioScriptAndScoresResponse(string answer, bool expected)
+    {
+        var activity = _catalog.Find("en", "listening-coffee-01")!;
+
+        Assert.Equal(LearningSkill.Listening, activity.Skill);
+        Assert.Contains("Would you like tea or coffee?", activity.AudioText);
+        Assert.Equal(expected, _catalog.Evaluate(activity, answer).IsCorrect);
     }
 }

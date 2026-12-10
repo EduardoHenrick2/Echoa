@@ -14,7 +14,8 @@ public sealed record LearningActivity(
     string Question,
     string CorrectFeedback,
     string IncorrectFeedback,
-    IReadOnlyList<string> AcceptedAnswers);
+    IReadOnlyList<string> AcceptedAnswers,
+    string? AudioText = null);
 
 public sealed record ActivityEvaluation(bool IsCorrect, decimal Score, string Feedback);
 
@@ -38,7 +39,13 @@ public sealed class LearningActivityCatalog
         new("grammar-present-perfect-01", "v1", "en", LearningSkill.Grammar, 3,
             "Present Perfect: have and has", "Choose the verb that agrees with the subject.",
             "She ___ finished her homework.", "Correct. Use ‘has’ with she, he or it.",
-            "Use ‘has’ with she, he or it: ‘She has finished her homework.’", ["has"])
+            "Use ‘has’ with she, he or it: ‘She has finished her homework.’", ["has"]),
+        new("listening-coffee-01", "v1", "en", LearningSkill.Listening, 1,
+            "Listening: ordering a drink", "Listen to the short café conversation, then answer the question.",
+            "What does Sam want in his coffee?", "Correct. Sam asks for his coffee black, without milk.",
+            "Listen for Sam’s reply after Mia asks about milk. He wants the coffee black, which means without milk.",
+            ["black", "no milk", "without milk"],
+            "Mia: Would you like tea or coffee? Sam: Coffee, please. Mia: With milk? Sam: No, black, thanks.")
     ];
 
     public IReadOnlyList<LearningActivity> GetPublished(string languageCode) =>

@@ -348,7 +348,7 @@ app.MapGet("/api/v1/activities/{activityCode}", async (
     return activity is null ? Results.NotFound() : Results.Ok(new
     {
         activity.Code, activity.Version, skill = activity.Skill.ToString(), activity.Difficulty,
-        activity.Title, activity.Introduction, activity.Question
+        activity.Title, activity.Introduction, activity.Question, activity.AudioText
     });
 }).RequireAuthorization().WithName("GetActivity").WithTags("Activities");
 

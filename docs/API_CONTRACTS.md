@@ -22,14 +22,14 @@
 | `POST /api/v1/vocabulary/cards/{cardId}/review` | Submit recall grade 0–5 and schedule the next review. Requires `Idempotency-Key` (1–100 ASCII letters/digits/`._:-`). | Authenticated owner; same key+payload replays the original result; reused key with a different card/grade returns 409. |
 | `POST /api/v1/tutor/reply` | Return a bounded local synthetic tutoring hint for the current message. | Authenticated learner; 1–1,000 characters; no history, persistence, raw-message logging or external provider. |
 | `GET /api/v1/activities` | List published, original text activities for the learner's language; correct answers are not returned. | Authenticated learner; currently Grammar, Reading and Vocabulary only. |
-| `GET /api/v1/activities/{activityCode}` | Retrieve one activity's prompt. | Authenticated learner; correct answers are not returned. |
+| `GET /api/v1/activities/{activityCode}` | Retrieve one activity's prompt and, for original Listening content, a fixed speech script. | Authenticated learner; correct answers are not returned. |
 | `POST /api/v1/activities/{activityCode}/attempts` | Start or replay an attempt. Requires `Idempotency-Key`; optional owned `dailyPlanItemId` starts/resumes its linked item. | Authenticated learner; same key/payload returns the existing attempt. |
 | `PUT /api/v1/attempts/{attemptId}/answer` | Submit one bounded answer and receive deterministic feedback. Repeated submissions return the original result. | Authenticated owner; stores only correctness and timestamp, not answer text. |
 | `POST /api/v1/attempts/{attemptId}/complete` | Finalize score, append evidence and complete a linked plan item in one `SaveChanges` transaction. | Authenticated owner; repeated completion replays the evidence result. |
 
 Music, AI tutor, admin, and Rastro routes remain contracts to implement after authorization, rights, provider and product requirements are settled.
 
-The text activity catalog is authored in code at version `v1`; it has no external or copyrighted content. The first deterministic scorer compares normalized answers to accepted strings. Each attempt permits one answer; completing it records a 0 or 1 evidence score with activity skill, difficulty and scoring version. Activity completion does not directly change skill/proficiency estimates. Listening, Speaking and open-ended Writing attempts need modality-specific assessment before they are published.
+The text activity catalog is authored in code at version `v1`; it has no external or copyrighted content. The first deterministic scorer compares normalized answers to accepted strings. Each attempt permits one answer; completing it records a 0 or 1 evidence score with activity skill, difficulty and scoring version. Activity completion does not directly change skill/proficiency estimates. Listening currently has one original scripted dialogue played through the browser/device speech synthesis; it does not record or upload learner audio. Speaking and open-ended Writing attempts still need modality-specific assessment before they are published.
 
 ### Spaced review scheduler (v1)
 
