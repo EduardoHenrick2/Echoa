@@ -20,6 +20,7 @@ Each implementation commit was checked with `git diff --check` before push.
 - Web production dependency audit: `npm audit --omit=dev --audit-level=moderate` reported zero vulnerabilities.
 - API: .NET 10 solution build passed with zero warnings/errors; four domain tests passed.
 - API smoke check: liveness returned HTTP 200; readiness returned generic HTTP 503 because PostgreSQL is unavailable.
+- Development Identity routes appear in OpenAPI. The CSRF endpoint issued a request token/cookie and a login POST without the token returned HTTP 400 before touching the database. Registration, confirmation delivery and sign-in have not been end-to-end tested without PostgreSQL.
 - EF: initial migration generated and idempotent migration SQL generated successfully (8,064 bytes). No live database apply/upgrade has been run.
 - Compose: `docker compose config --quiet` passed. Docker daemon and container startup are unavailable/unverified.
 - CI workflow added for Node 24 and .NET 10. GitHub Actions run `48659155429` passed both web and API jobs, including the database-free migration script generation.

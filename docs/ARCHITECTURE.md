@@ -72,6 +72,8 @@ Prefer a same-origin production route: browser talks to Next.js; Next.js server 
 
 Email delivery provider, public signup policy, MFA policy and production session invalidation need product/security review before launch; local development may use a clearly isolated development mail sink.
 
+The initial ASP.NET Identity API is currently mapped only in Development. It requires confirmed email, uses HttpOnly/SameSite Strict cookies, and validates an antiforgery request token on state-changing identity calls. Its development-only mail sender writes confirmation/reset links to the operating system temp directory and never logs or transmits them. Production account endpoints stay disabled until a delivery adapter and public signup policy are approved.
+
 ## Event, background work and integrations
 
 Write assessment attempts and resulting learning evidence transactionally. For the first release, process modest derived updates in the application request, with idempotency and retry-safe handlers. If email, scheduled reviews, media ingestion, AI evaluations or report generation later require asynchronous delivery, add a transactional outbox and a worker/queue as a separate decision. Do not add Redis solely as a cache or queue placeholder.

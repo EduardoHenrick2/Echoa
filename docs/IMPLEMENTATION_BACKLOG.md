@@ -22,7 +22,7 @@ The product prompt authorizes the full build and orders work in phases. Keep thi
 
 - [ ] Add initial Identity schema and EF migration; fresh database and upgrade tests. (Migration and idempotent SQL generation pass; database apply/upgrade test awaits a running PostgreSQL instance.)
 - [ ] Implement protected profile/preferences endpoints and resource ownership tests.
-- [ ] Add registration, login/logout, confirmation and recovery flows with development mail sink; gate public production email on approved provider.
+- [ ] Add registration, login/logout, confirmation and recovery flows with development mail sink; gate public production email on approved provider. (ASP.NET Identity endpoints and local temp mail sink exist in Development; database-backed flow tests and production delivery remain.)
 
 ## Phase 4 — Design system and frontend shell
 
