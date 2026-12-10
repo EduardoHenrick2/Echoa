@@ -17,7 +17,9 @@
 5. **AnswerRecord** (attempt, item reference, response/result; store text only where needed and access-controlled).
 6. **LearningEvidence** (learner, skill, source attempt, difficulty, correctness/quality, observed time, scoring version; append-only).
 7. **SkillEstimate** (learner, language, skill, estimate value, uncertainty/confidence, evidence window and algorithm version).
-8. **VocabularyItem / ReviewSchedule** (learner, language, normalized term, source context/license, due time, recall grade, algorithm version).
+8. **ProficiencyEstimate** (separately assessed overall learner/language score, confidence and algorithm version; not the arithmetic mean of the six skill rows).
+9. **VocabularyItem / ReviewSchedule** (learner, language, normalized term, source context/license, due time, recall grade, algorithm version).
+10. **DailyPlanItem** (learner, language, study date, stable position, activity label/detail, bounded duration, pending/available/in-progress/completed state and timestamps). Current v1 uses the UTC calendar date; a learner timezone preference is still needed.
 
 Later modules introduce MediaAsset/RightsGrant, TutorConversationSummary/AIUsage, Achievement/Award/XP ledger, IntegrationGrant/SyncAudit, and admin audit records only with concrete user flows. Do not create tables for all nouns in the prompt before their behavior and lifecycle are defined.
 
@@ -25,7 +27,9 @@ Later modules introduce MediaAsset/RightsGrant, TutorConversationSummary/AIUsage
 
 - `EchoaDbContext` extends ASP.NET Identity with GUID keys and adds a `SkillEstimate` table.
 - Skill estimates constrain values to 0–10 and confidence to 0–1, with one row per learner/language/skill/algorithm version.
-- The initial migration includes Identity tables and skill estimates. An idempotent SQL script can be generated locally without connecting to PostgreSQL.
+- A separate `ProficiencyEstimate` table stores overall proficiency without averaging the six skill estimates.
+- The initial migration includes Identity and skill estimates. Follow-up migrations add the demo marker, separate proficiency estimate, and learner-owned daily-plan items with a unique position per learner/date and a duration constraint. Domain transitions permit starting only an available item and completing only an in-progress item.
+- The opt-in demo seed marks its learner and estimates explicitly as demonstration data.
 - `docker-compose.yml` pins PostgreSQL 18.7 to localhost and requires a local `.env` password. Compose configuration parses, but this host's Docker daemon did not respond, so fresh-database apply/upgrade and backup/restore have not been verified.
 
 ## Relationship sketch

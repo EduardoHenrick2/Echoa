@@ -21,7 +21,7 @@ The product prompt authorizes the full build and orders work in phases. Keep thi
 ## Phase 3 — Persistence, authentication and users
 
 - [ ] Add initial Identity schema and EF migration; fresh database and upgrade tests. (Migration and idempotent SQL generation pass; database apply/upgrade test awaits a running PostgreSQL instance.)
-- [ ] Implement protected profile/preferences endpoints and resource ownership tests.
+- [ ] Implement protected profile/preferences endpoints and resource ownership tests. (`GET /api/v1/me` exists; profile updates and database-backed ownership tests remain.)
 - [ ] Add registration, login/logout, confirmation and recovery flows with development mail sink; gate public production email on approved provider. (ASP.NET Identity endpoints and local temp mail sink exist in Development; database-backed flow tests and production delivery remain.)
 
 ## Phase 4 — Design system and frontend shell
@@ -32,7 +32,7 @@ The product prompt authorizes the full build and orders work in phases. Keep thi
 
 ## Phase 5 — Dashboard and learning journey
 
-- [ ] Implement data-backed greeting, daily plan, next activity, journey, separate proficiency/game metrics, six skill summaries and Echoa insight. (Visual preview exists with explicitly labeled demonstration values; persistence/API wiring remains.)
+- [ ] Implement data-backed greeting, daily plan, next activity, journey, separate proficiency/game metrics, six skill summaries and Echoa insight. (API reads persisted daily-plan items, distinct overall proficiency and six skill estimates; web UI remains a demonstration preview and is not yet connected.)
 - [ ] Seed clearly identified demo learner/content fixtures; no demo scores presented as production assessments.
 
 ## Phases 6–7 — Competencies, activities, vocabulary

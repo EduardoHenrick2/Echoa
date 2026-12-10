@@ -14,8 +14,9 @@
 |---|---|---|
 | `GET /api/v1/health/live` | Process liveness only. | Public, no sensitive dependency details. Implemented. |
 | `GET /api/v1/health/ready` | Readiness including PostgreSQL connectivity. | Internal/operational surface; do not disclose connection data. Implemented; returns generic 503 while DB is unavailable. |
-| `GET /api/v1/me` | Current account/profile summary. | Authenticated learner. |
-| `GET /api/v1/dashboard` | Daily plan, journey summary, competency estimates and insight assembled from persisted data. | Authenticated learner, own data. |
+| `GET /api/v1/me` | Current account/profile summary. | Authenticated learner; implemented. |
+| `GET /api/v1/dashboard` | Today's persisted plan and six persisted skill estimates for the authenticated learner. | Authenticated learner, own data; implemented. No CEFR score is inferred from the 0–10 estimate scale. |
+| `POST /api/v1/dashboard/activities/{activityId}/start` | Start an available daily-plan activity owned by the authenticated learner. | Authenticated owner; implemented with antiforgery for cookie requests. |
 | `GET /api/v1/activities` | Available activity definitions filtered by language/skill. | Authenticated learner; published content only. |
 | `POST /api/v1/activities/{activityId}/attempts` | Start attempt with a server-issued idempotency key. | Authenticated learner. |
 | `POST /api/v1/attempts/{attemptId}/answers` | Submit an answer and return deterministic feedback. | Authenticated owner; bounded payload/rate. |
@@ -24,6 +25,8 @@
 | `POST /api/v1/vocabulary/{itemId}/reviews` | Record recall grade and calculate next due date. | Authenticated owner; idempotent. |
 
 These are contracts to implement in phases, not claims that endpoints already exist. Music, AI tutor, admin, and Rastro routes need authorization, rights, provider and product requirements before they are exposed.
+
+Identity routes under `/api/v1/auth` are currently Development-only. `GET /api/v1/auth/csrf` returns an antiforgery request token for the `X-CSRF-TOKEN` header. The Identity API provides register, login, logout/refresh, confirmation, resend-confirmation and password-reset endpoints.
 
 ## Authentication and errors
 
