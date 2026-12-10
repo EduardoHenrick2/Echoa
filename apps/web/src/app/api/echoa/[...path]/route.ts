@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 
 type RouteContext = { params: Promise<{ path: string[] }> };
 
-const GET_ROUTES = new Set(["auth/csrf", "me", "dashboard"]);
+const GET_ROUTES = new Set(["auth/csrf", "me", "dashboard", "vocabulary/reviews"]);
 const POST_ROUTES = new Set([
   "auth/register",
   "auth/login",
@@ -17,7 +17,9 @@ function isAllowed(path: string, method: string) {
   if (method === "GET") return GET_ROUTES.has(path);
   if (method === "POST") {
     return POST_ROUTES.has(path)
-      || /^dashboard\/activities\/[0-9a-f-]{36}\/(start|complete)$/i.test(path);
+      || /^dashboard\/activities\/[0-9a-f-]{36}\/(start|complete)$/i.test(path)
+      || path === "vocabulary/cards"
+      || /^vocabulary\/cards\/[0-9a-f-]{36}\/review$/i.test(path);
   }
   return false;
 }
@@ -42,9 +44,11 @@ async function proxy(request: NextRequest, context: RouteContext) {
   const cookie = echoaCookies(request.headers.get("cookie"));
   const csrfToken = request.headers.get("X-CSRF-TOKEN");
   const contentType = request.headers.get("content-type");
+  const idempotencyKey = request.headers.get("Idempotency-Key");
   if (cookie) headers.set("cookie", cookie);
   if (csrfToken) headers.set("X-CSRF-TOKEN", csrfToken);
   if (contentType) headers.set("content-type", contentType);
+  if (idempotencyKey) headers.set("Idempotency-Key", idempotencyKey);
 
   try {
     const upstream = await fetch(destination, {

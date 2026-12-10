@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import {
   ArrowRight, AudioLines, BookOpen, CalendarDays, Check, ChevronDown,
   ChevronRight, Flame, Headphones, House, Layers3, Lightbulb, LockKeyhole,
@@ -118,7 +119,7 @@ export default function DashboardView({ data }: { data: DashboardData }) {
       </header>
 
       <aside className="sidebar" aria-label="Navegação principal">
-        <nav>{navigation.map(({ label, icon: Icon }) => <button key={label} aria-current={activeNav === label ? "page" : undefined} className={`nav-item ${activeNav === label ? "selected" : ""}`} onClick={() => setActiveNav(label)}><Icon size={22} strokeWidth={2.1} /><span>{label}</span>{activeNav === label && <span className="nav-current" />}</button>)}</nav>
+        <nav>{navigation.map(({ label, icon: Icon }) => label === "Vocabulário" ? <Link key={label} href="/vocabulario" aria-current={activeNav === label ? "page" : undefined} className={`nav-item ${activeNav === label ? "selected" : ""}`}><Icon size={22} strokeWidth={2.1} /><span>{label}</span></Link> : <button key={label} aria-current={activeNav === label ? "page" : undefined} className={`nav-item ${activeNav === label ? "selected" : ""}`} onClick={() => setActiveNav(label)}><Icon size={22} strokeWidth={2.1} /><span>{label}</span>{activeNav === label && <span className="nav-current" />}</button>)}</nav>
         <div className="sidebar-art" aria-hidden="true"><span>◢</span><span>◢</span><span>▰</span></div>
       </aside>
 

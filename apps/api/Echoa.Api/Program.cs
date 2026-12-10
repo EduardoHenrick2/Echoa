@@ -209,6 +209,120 @@ app.MapPost("/api/v1/dashboard/activities/{activityId:guid}/complete", async (
     return Results.Ok(new { item.Id, status = item.Status.ToString(), item.CompletedAt });
 }).RequireAuthorization().WithName("CompleteDashboardActivity").WithTags("Dashboard");
 
+app.MapPost("/api/v1/vocabulary/cards", async (
+    CreateVocabularyCardRequest request,
+    ClaimsPrincipal principal,
+    UserManager<EchoaUser> users,
+    EchoaDbContext db,
+    CancellationToken cancellationToken) =>
+{
+    var user = await users.GetUserAsync(principal);
+    if (user is null) return Results.NotFound();
+    VocabularyReviewCard card;
+    try
+    {
+        card = VocabularyReviewCard.Create(user.Id, user.LearningLanguage, request.Term, request.Meaning,
+            DateOnly.FromDateTime(DateTime.UtcNow));
+    }
+    catch (ArgumentException)
+    {
+        return Results.BadRequest(new { error = "invalid_vocabulary_card" });
+    }
+
+    var duplicate = await db.VocabularyReviewCards.AnyAsync(existing => existing.LearnerId == user.Id
+        && existing.LanguageCode == card.LanguageCode && existing.NormalizedTerm == card.NormalizedTerm,
+        cancellationToken);
+    if (duplicate) return Results.Conflict(new { error = "vocabulary_card_exists" });
+    db.VocabularyReviewCards.Add(card);
+    await db.SaveChangesAsync(cancellationToken);
+    return Results.Created($"/api/v1/vocabulary/cards/{card.Id}", new
+    {
+        card.Id, card.LanguageCode, card.Term, card.Meaning, card.DueDate,
+        card.IntervalDays, card.EaseFactor, card.RepetitionCount
+    });
+}).RequireAuthorization().WithName("CreateVocabularyCard").WithTags("Vocabulary");
+
+app.MapGet("/api/v1/vocabulary/reviews", async (
+    DateOnly? dueBefore,
+    int? limit,
+    ClaimsPrincipal principal,
+    UserManager<EchoaUser> users,
+    EchoaDbContext db,
+    CancellationToken cancellationToken) =>
+{
+    var user = await users.GetUserAsync(principal);
+    if (user is null) return Results.NotFound();
+    var today = DateOnly.FromDateTime(DateTime.UtcNow);
+    var cutoff = dueBefore ?? today;
+    var take = limit ?? 50;
+    if (take is < 1 or > 100 || cutoff < today || cutoff > today.AddDays(365))
+        return Results.BadRequest(new { error = "invalid_review_queue_range" });
+
+    var cards = await db.VocabularyReviewCards.AsNoTracking()
+        .Where(card => card.LearnerId == user.Id && card.LanguageCode == user.LearningLanguage && card.DueDate <= cutoff)
+        .OrderBy(card => card.DueDate).ThenBy(card => card.Term)
+        .Take(take)
+        .Select(card => new
+        {
+            card.Id, card.Term, card.Meaning, card.DueDate, card.IntervalDays,
+            card.RepetitionCount, card.EaseFactor
+        })
+        .ToListAsync(cancellationToken);
+    return Results.Ok(new { dueBefore = cutoff.ToString("yyyy-MM-dd"), cards });
+}).RequireAuthorization().WithName("GetVocabularyReviewQueue").WithTags("Vocabulary");
+
+app.MapPost("/api/v1/vocabulary/cards/{cardId:guid}/review", async (
+    Guid cardId,
+    ReviewVocabularyCardRequest request,
+    HttpRequest httpRequest,
+    ClaimsPrincipal principal,
+    UserManager<EchoaUser> users,
+    EchoaDbContext db,
+    CancellationToken cancellationToken) =>
+{
+    var user = await users.GetUserAsync(principal);
+    if (user is null) return Results.NotFound();
+    var key = httpRequest.Headers["Idempotency-Key"].ToString();
+    if (key.Length is < 1 or > 100 || key.Any(character =>
+        !char.IsAsciiLetterOrDigit(character) && character is not ('.' or '_' or ':' or '-')))
+        return Results.BadRequest(new { error = "valid_idempotency_key_required" });
+    if (request.Grade is < 0 or > 5) return Results.BadRequest(new { error = "grade_must_be_0_to_5" });
+
+    var prior = await db.VocabularyReviewRecords.AsNoTracking()
+        .SingleOrDefaultAsync(record => record.LearnerId == user.Id && record.IdempotencyKey == key, cancellationToken);
+    if (prior is not null)
+        return prior.CardId == cardId && prior.Grade == request.Grade
+            ? Results.Ok(new { prior.CardId, prior.Grade, prior.DueDate, prior.IntervalDays, replayed = true })
+            : Results.Conflict(new { error = "idempotency_key_reused" });
+
+    var card = await db.VocabularyReviewCards.SingleOrDefaultAsync(
+        item => item.Id == cardId && item.LearnerId == user.Id && item.LanguageCode == user.LearningLanguage,
+        cancellationToken);
+    if (card is null) return Results.NotFound();
+    if (card.DueDate > DateOnly.FromDateTime(DateTime.UtcNow))
+        return Results.Conflict(new { error = "vocabulary_card_not_due" });
+
+    var reviewedAt = DateTimeOffset.UtcNow;
+    try { card.Review(request.Grade, reviewedAt); }
+    catch (ArgumentOutOfRangeException) { return Results.BadRequest(new { error = "grade_must_be_0_to_5" }); }
+    var record = VocabularyReviewRecord.Create(user.Id, card, key, request.Grade);
+    db.VocabularyReviewRecords.Add(record);
+    try
+    {
+        await db.SaveChangesAsync(cancellationToken);
+    }
+    catch (DbUpdateException)
+    {
+        db.ChangeTracker.Clear();
+        var concurrent = await db.VocabularyReviewRecords.AsNoTracking().SingleOrDefaultAsync(
+            item => item.LearnerId == user.Id && item.IdempotencyKey == key, cancellationToken);
+        if (concurrent is not null && concurrent.CardId == cardId && concurrent.Grade == request.Grade)
+            return Results.Ok(new { concurrent.CardId, concurrent.Grade, concurrent.DueDate, concurrent.IntervalDays, replayed = true });
+        return Results.Conflict(new { error = "review_conflict" });
+    }
+    return Results.Ok(new { record.CardId, record.Grade, record.DueDate, record.IntervalDays, replayed = false });
+}).RequireAuthorization().WithName("ReviewVocabularyCard").WithTags("Vocabulary");
+
 if (app.Environment.IsDevelopment() && app.Configuration.GetValue<bool>("Echoa:SeedDemoData"))
 {
     await using var scope = app.Services.CreateAsyncScope();

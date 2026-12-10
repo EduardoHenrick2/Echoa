@@ -11,6 +11,8 @@ public sealed class EchoaDbContext(DbContextOptions<EchoaDbContext> options)
     public DbSet<SkillEstimate> SkillEstimates => Set<SkillEstimate>();
     public DbSet<ProficiencyEstimate> ProficiencyEstimates => Set<ProficiencyEstimate>();
     public DbSet<DailyPlanItem> DailyPlanItems => Set<DailyPlanItem>();
+    public DbSet<VocabularyReviewCard> VocabularyReviewCards => Set<VocabularyReviewCard>();
+    public DbSet<VocabularyReviewRecord> VocabularyReviewRecords => Set<VocabularyReviewRecord>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -69,6 +71,45 @@ public sealed class EchoaDbContext(DbContextOptions<EchoaDbContext> options)
             entity.Property(estimate => estimate.UpdatedAt).IsRequired();
             entity.HasIndex(estimate => new { estimate.LearnerId, estimate.LanguageCode, estimate.AlgorithmVersion }).IsUnique();
             entity.HasOne<EchoaUser>().WithMany().HasForeignKey(estimate => estimate.LearnerId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<VocabularyReviewCard>(entity =>
+        {
+            entity.ToTable("vocabulary_review_cards", table =>
+            {
+                table.HasCheckConstraint("ck_vocabulary_review_cards_ease", "\"EaseFactor\" >= 1.3");
+                table.HasCheckConstraint("ck_vocabulary_review_cards_interval", "\"IntervalDays\" >= 0 AND \"IntervalDays\" <= 3650");
+                table.HasCheckConstraint("ck_vocabulary_review_cards_repetitions", "\"RepetitionCount\" >= 0");
+                table.HasCheckConstraint("ck_vocabulary_review_cards_revision", "\"Revision\" >= 0");
+            });
+            entity.HasKey(card => card.Id);
+            entity.HasAlternateKey(card => new { card.Id, card.LearnerId });
+            entity.Property(card => card.LanguageCode).HasMaxLength(16).IsRequired();
+            entity.Property(card => card.Term).HasMaxLength(120).IsRequired();
+            entity.Property(card => card.NormalizedTerm).HasMaxLength(120).IsRequired();
+            entity.Property(card => card.Meaning).HasMaxLength(240).IsRequired();
+            entity.Property(card => card.EaseFactor).HasPrecision(4, 2);
+            entity.Property(card => card.Revision).IsConcurrencyToken();
+            entity.HasIndex(card => new { card.LearnerId, card.LanguageCode, card.NormalizedTerm }).IsUnique();
+            entity.HasIndex(card => new { card.LearnerId, card.DueDate });
+            entity.HasOne<EchoaUser>().WithMany().HasForeignKey(card => card.LearnerId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<VocabularyReviewRecord>(entity =>
+        {
+            entity.ToTable("vocabulary_review_records", table =>
+            {
+                table.HasCheckConstraint("ck_vocabulary_review_records_grade", "\"Grade\" >= 0 AND \"Grade\" <= 5");
+                table.HasCheckConstraint("ck_vocabulary_review_records_interval", "\"IntervalDays\" > 0");
+            });
+            entity.HasKey(record => record.Id);
+            entity.Property(record => record.IdempotencyKey).HasMaxLength(100).IsRequired();
+            entity.HasIndex(record => new { record.LearnerId, record.IdempotencyKey }).IsUnique();
+            entity.HasOne<EchoaUser>().WithMany().HasForeignKey(record => record.LearnerId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<VocabularyReviewCard>().WithMany()
+                .HasForeignKey(record => new { record.CardId, record.LearnerId })
+                .HasPrincipalKey(card => new { card.Id, card.LearnerId })
+                .OnDelete(DeleteBehavior.Restrict);
         });
     }
 }

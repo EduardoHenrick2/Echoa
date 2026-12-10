@@ -168,6 +168,118 @@ namespace Echoa.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Echoa.Domain.Learning.VocabularyReviewCard", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("DueDate")
+                        .HasColumnType("date");
+
+                    b.Property<decimal>("EaseFactor")
+                        .HasPrecision(4, 2)
+                        .HasColumnType("numeric(4,2)");
+
+                    b.Property<int>("IntervalDays")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("LanguageCode")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateTimeOffset?>("LastReviewedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("LearnerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Meaning")
+                        .IsRequired()
+                        .HasMaxLength(240)
+                        .HasColumnType("character varying(240)");
+
+                    b.Property<string>("NormalizedTerm")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<int>("RepetitionCount")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Term")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LearnerId", "DueDate");
+
+                    b.HasIndex("LearnerId", "LanguageCode", "NormalizedTerm")
+                        .IsUnique();
+
+                    b.ToTable("vocabulary_review_cards", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_vocabulary_review_cards_ease", "\"EaseFactor\" >= 1.3");
+
+                            t.HasCheckConstraint("ck_vocabulary_review_cards_interval", "\"IntervalDays\" >= 0 AND \"IntervalDays\" <= 3650");
+
+                            t.HasCheckConstraint("ck_vocabulary_review_cards_repetitions", "\"RepetitionCount\" >= 0");
+
+                            t.HasCheckConstraint("ck_vocabulary_review_cards_revision", "\"Revision\" >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("Echoa.Domain.Learning.VocabularyReviewRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CardId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("DueDate")
+                        .HasColumnType("date");
+
+                    b.Property<int>("Grade")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("IdempotencyKey")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int>("IntervalDays")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("LearnerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("ReviewedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CardId", "LearnerId");
+
+                    b.HasIndex("LearnerId", "IdempotencyKey")
+                        .IsUnique();
+
+                    b.ToTable("vocabulary_review_records", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_vocabulary_review_records_grade", "\"Grade\" >= 0 AND \"Grade\" <= 5");
+
+                            t.HasCheckConstraint("ck_vocabulary_review_records_interval", "\"IntervalDays\" > 0");
+                        });
+                });
+
             modelBuilder.Entity("Echoa.Infrastructure.Persistence.EchoaUser", b =>
                 {
                     b.Property<Guid>("Id")
@@ -404,6 +516,31 @@ namespace Echoa.Infrastructure.Persistence.Migrations
                     b.HasOne("Echoa.Infrastructure.Persistence.EchoaUser", null)
                         .WithMany()
                         .HasForeignKey("LearnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Echoa.Domain.Learning.VocabularyReviewCard", b =>
+                {
+                    b.HasOne("Echoa.Infrastructure.Persistence.EchoaUser", null)
+                        .WithMany()
+                        .HasForeignKey("LearnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Echoa.Domain.Learning.VocabularyReviewRecord", b =>
+                {
+                    b.HasOne("Echoa.Infrastructure.Persistence.EchoaUser", null)
+                        .WithMany()
+                        .HasForeignKey("LearnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Echoa.Domain.Learning.VocabularyReviewCard", null)
+                        .WithMany()
+                        .HasForeignKey("CardId", "LearnerId")
+                        .HasPrincipalKey("Id", "LearnerId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
