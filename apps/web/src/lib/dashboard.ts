@@ -19,6 +19,7 @@ export interface DashboardPlanItem {
   position: number;
   title: string;
   detail: string;
+  activityCode: string | null;
   durationMinutes: number;
   status: PlanStatus;
   startedAt: string | null;
@@ -61,11 +62,11 @@ export function createDemoDashboard(): DashboardData {
       { skill: "Vocabulary", value: 6.1, confidence: 0.55 },
     ],
     dailyPlan: [
-      { id: "demo-1", position: 0, title: "Conversação", detail: "Simple Past", durationMinutes: 10, status: "Available", startedAt: null, completedAt: null },
-      { id: "demo-2", position: 1, title: "Vocabulário", detail: "Revisão", durationMinutes: 10, status: "Pending", startedAt: null, completedAt: null },
-      { id: "demo-3", position: 2, title: "Gramática", detail: "Passado Simples", durationMinutes: 20, status: "Pending", startedAt: null, completedAt: null },
-      { id: "demo-4", position: 3, title: "Leitura", detail: "Compreensão", durationMinutes: 15, status: "Pending", startedAt: null, completedAt: null },
-      { id: "demo-5", position: 4, title: "Exercício", detail: "Fixação", durationMinutes: 5, status: "Pending", startedAt: null, completedAt: null },
+      { id: "demo-1", position: 0, title: "Conversação", detail: "Simple Past", activityCode: "grammar-simple-past-01", durationMinutes: 10, status: "Available", startedAt: null, completedAt: null },
+      { id: "demo-2", position: 1, title: "Vocabulário", detail: "Revisão", activityCode: null, durationMinutes: 10, status: "Pending", startedAt: null, completedAt: null },
+      { id: "demo-3", position: 2, title: "Gramática", detail: "Passado Simples", activityCode: "grammar-simple-past-01", durationMinutes: 20, status: "Pending", startedAt: null, completedAt: null },
+      { id: "demo-4", position: 3, title: "Leitura", detail: "Compreensão", activityCode: "reading-park-01", durationMinutes: 15, status: "Pending", startedAt: null, completedAt: null },
+      { id: "demo-5", position: 4, title: "Exercício", detail: "Fixação", activityCode: null, durationMinutes: 5, status: "Pending", startedAt: null, completedAt: null },
     ],
   };
 }

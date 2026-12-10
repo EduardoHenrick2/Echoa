@@ -11,6 +11,7 @@ public sealed class DailyPlanItem
     public int Position { get; private set; }
     public string Title { get; private set; } = string.Empty;
     public string Detail { get; private set; } = string.Empty;
+    public string? ActivityCode { get; private set; }
     public int DurationMinutes { get; private set; }
     public DailyPlanStatus Status { get; private set; }
     public DateTimeOffset? StartedAt { get; private set; }
@@ -24,7 +25,8 @@ public sealed class DailyPlanItem
         string title,
         string detail,
         int durationMinutes,
-        DailyPlanStatus status)
+        DailyPlanStatus status,
+        string? activityCode = null)
     {
         if (learnerId == Guid.Empty) throw new ArgumentException("Learner ID is required.", nameof(learnerId));
         if (string.IsNullOrWhiteSpace(languageCode) || languageCode.Length is < 2 or > 16)
@@ -35,6 +37,7 @@ public sealed class DailyPlanItem
         if (string.IsNullOrWhiteSpace(detail) || detail.Length > 160)
             throw new ArgumentException("Detail is required and limited to 160 characters.", nameof(detail));
         if (durationMinutes is < 1 or > 240) throw new ArgumentOutOfRangeException(nameof(durationMinutes));
+        if (activityCode?.Length > 80) throw new ArgumentOutOfRangeException(nameof(activityCode));
         if (!Enum.IsDefined(status)) throw new ArgumentOutOfRangeException(nameof(status));
 
         return new DailyPlanItem
@@ -46,6 +49,7 @@ public sealed class DailyPlanItem
             Position = position,
             Title = title.Trim(),
             Detail = detail.Trim(),
+            ActivityCode = string.IsNullOrWhiteSpace(activityCode) ? null : activityCode.Trim().ToLowerInvariant(),
             DurationMinutes = durationMinutes,
             Status = status
         };

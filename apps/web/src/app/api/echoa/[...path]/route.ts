@@ -15,10 +15,12 @@ const POST_ROUTES = new Set([
 ]);
 
 function isAllowed(path: string, method: string) {
-  if (method === "GET") return GET_ROUTES.has(path);
+  if (method === "GET") return GET_ROUTES.has(path) || path === "activities" || /^activities\/[a-z0-9-]{1,80}$/i.test(path);
+  if (method === "PUT") return /^attempts\/[0-9a-f-]{36}\/answer$/i.test(path);
   if (method === "POST") {
     return POST_ROUTES.has(path)
-      || /^dashboard\/activities\/[0-9a-f-]{36}\/(start|complete)$/i.test(path)
+      || /^activities\/[a-z0-9-]{1,80}\/attempts$/i.test(path)
+      || /^attempts\/[0-9a-f-]{36}\/complete$/i.test(path)
       || path === "vocabulary/cards"
       || /^vocabulary\/cards\/[0-9a-f-]{36}\/review$/i.test(path);
   }
@@ -55,7 +57,7 @@ async function proxy(request: NextRequest, context: RouteContext) {
     const upstream = await fetch(destination, {
       method: request.method,
       headers,
-      body: request.method === "POST" ? await request.arrayBuffer() : undefined,
+      body: request.method === "GET" ? undefined : await request.arrayBuffer(),
       cache: "no-store",
       redirect: "manual",
     });
@@ -77,3 +79,4 @@ async function proxy(request: NextRequest, context: RouteContext) {
 
 export const GET = proxy;
 export const POST = proxy;
+export const PUT = proxy;

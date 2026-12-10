@@ -1,0 +1,71 @@
+using Echoa.Domain.Learning;
+using System.Text;
+
+namespace Echoa.Application.Activities;
+
+public sealed record LearningActivity(
+    string Code,
+    string Version,
+    string LanguageCode,
+    LearningSkill Skill,
+    int Difficulty,
+    string Title,
+    string Introduction,
+    string Question,
+    string CorrectFeedback,
+    string IncorrectFeedback,
+    IReadOnlyList<string> AcceptedAnswers);
+
+public sealed record ActivityEvaluation(bool IsCorrect, decimal Score, string Feedback);
+
+/// <summary>Original local practice content and deterministic evaluation; no provider or network access.</summary>
+public sealed class LearningActivityCatalog
+{
+    private static readonly LearningActivity[] Activities =
+    [
+        new("grammar-simple-past-01", "v1", "en", LearningSkill.Grammar, 2,
+            "Simple Past: irregular verbs", "Use the sentence context to choose the past form of the verb.",
+            "Yesterday, I ___ to the library.", "Correct. ‘Go’ becomes ‘went’ in the Simple Past.",
+            "The expected form is ‘went’. In the Simple Past, ‘go’ is irregular.", ["went"]),
+        new("reading-park-01", "v1", "en", LearningSkill.Reading, 1,
+            "Reading: a walk by the river", "Read: ‘Last Saturday, Maya walked by the river. She saw three ducks and took a photo.’",
+            "Where did Maya walk?", "Correct. The passage says Maya walked by the river.",
+            "Look for the place in the first sentence: Maya walked by the river.", ["by the river", "along the river"]),
+        new("vocabulary-journey-01", "v1", "en", LearningSkill.Vocabulary, 2,
+            "Vocabulary: journeys", "Choose the word that completes the definition.",
+            "A ___ is a long trip from one place to another.", "Correct. ‘Journey’ means travelling from one place to another.",
+            "The expected word is ‘journey’, a trip from one place to another.", ["journey"]),
+        new("grammar-present-perfect-01", "v1", "en", LearningSkill.Grammar, 3,
+            "Present Perfect: have and has", "Choose the verb that agrees with the subject.",
+            "She ___ finished her homework.", "Correct. Use ‘has’ with she, he or it.",
+            "Use ‘has’ with she, he or it: ‘She has finished her homework.’", ["has"])
+    ];
+
+    public IReadOnlyList<LearningActivity> GetPublished(string languageCode) =>
+        Activities.Where(activity => activity.LanguageCode.Equals(languageCode, StringComparison.OrdinalIgnoreCase)).ToArray();
+
+    public LearningActivity? Find(string languageCode, string code) =>
+        Activities.SingleOrDefault(activity => activity.LanguageCode.Equals(languageCode, StringComparison.OrdinalIgnoreCase)
+            && activity.Code.Equals(code, StringComparison.OrdinalIgnoreCase));
+
+    public ActivityEvaluation Evaluate(LearningActivity activity, string answer)
+    {
+        ArgumentNullException.ThrowIfNull(activity);
+        if (string.IsNullOrWhiteSpace(answer) || answer.Trim().Length > 500)
+            throw new ArgumentException("Answer must contain 1–500 characters.", nameof(answer));
+
+        var normalized = Normalize(answer);
+        var correct = activity.AcceptedAnswers.Any(accepted => Normalize(accepted) == normalized);
+        return EvaluationFor(activity, correct);
+    }
+
+    public ActivityEvaluation EvaluationFor(LearningActivity activity, bool isCorrect) =>
+        new(isCorrect, isCorrect ? 1m : 0m,
+            isCorrect ? activity.CorrectFeedback : activity.IncorrectFeedback);
+
+    private static string Normalize(string value) => string.Join(' ', value
+        .Normalize(NormalizationForm.FormKC)
+        .Trim().TrimEnd('.', '!', '?')
+        .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
+        .ToLowerInvariant();
+}

@@ -22,11 +22,41 @@ namespace Echoa.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Echoa.Domain.Learning.ActivityAnswerRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("AnsweredAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("AttemptId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("IsCorrect")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("LearnerId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AttemptId", "LearnerId")
+                        .IsUnique();
+
+                    b.ToTable("activity_answers", (string)null);
+                });
+
             modelBuilder.Entity("Echoa.Domain.Learning.DailyPlanItem", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
+
+                    b.Property<string>("ActivityCode")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
 
                     b.Property<DateTimeOffset?>("CompletedAt")
                         .HasColumnType("timestamp with time zone");
@@ -76,6 +106,136 @@ namespace Echoa.Infrastructure.Persistence.Migrations
                     b.ToTable("daily_plan_items", null, t =>
                         {
                             t.HasCheckConstraint("ck_daily_plan_items_duration", "\"DurationMinutes\" > 0 AND \"DurationMinutes\" <= 240");
+                        });
+                });
+
+            modelBuilder.Entity("Echoa.Domain.Learning.LearningActivityAttempt", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ActivityCode")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("ActivityVersion")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("DailyPlanItemId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Difficulty")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("IdempotencyKey")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("LanguageCode")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<Guid>("LearnerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal?>("Score")
+                        .HasPrecision(4, 3)
+                        .HasColumnType("numeric(4,3)");
+
+                    b.Property<string>("Skill")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
+
+                    b.Property<DateTimeOffset>("StartedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DailyPlanItemId")
+                        .IsUnique()
+                        .HasFilter("\"DailyPlanItemId\" IS NOT NULL");
+
+                    b.HasIndex("DailyPlanItemId", "LearnerId");
+
+                    b.HasIndex("LearnerId", "IdempotencyKey")
+                        .IsUnique();
+
+                    b.HasIndex("LearnerId", "Status", "StartedAt");
+
+                    b.ToTable("activity_attempts", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_activity_attempts_difficulty", "\"Difficulty\" >= 1 AND \"Difficulty\" <= 5");
+
+                            t.HasCheckConstraint("ck_activity_attempts_score", "\"Score\" IS NULL OR (\"Score\" >= 0 AND \"Score\" <= 1)");
+                        });
+                });
+
+            modelBuilder.Entity("Echoa.Domain.Learning.LearningEvidence", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AttemptId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Difficulty")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("LanguageCode")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<Guid>("LearnerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("ObservedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<decimal>("Score")
+                        .HasPrecision(4, 3)
+                        .HasColumnType("numeric(4,3)");
+
+                    b.Property<string>("ScoringVersion")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("Skill")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AttemptId")
+                        .IsUnique();
+
+                    b.HasIndex("AttemptId", "LearnerId");
+
+                    b.HasIndex("LearnerId", "LanguageCode", "Skill", "ObservedAt");
+
+                    b.ToTable("learning_evidence", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_learning_evidence_difficulty", "\"Difficulty\" >= 1 AND \"Difficulty\" <= 5");
+
+                            t.HasCheckConstraint("ck_learning_evidence_score", "\"Score\" >= 0 AND \"Score\" <= 1");
                         });
                 });
 
@@ -493,11 +653,52 @@ namespace Echoa.Infrastructure.Persistence.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("Echoa.Domain.Learning.ActivityAnswerRecord", b =>
+                {
+                    b.HasOne("Echoa.Domain.Learning.LearningActivityAttempt", null)
+                        .WithMany()
+                        .HasForeignKey("AttemptId", "LearnerId")
+                        .HasPrincipalKey("Id", "LearnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Echoa.Domain.Learning.DailyPlanItem", b =>
                 {
                     b.HasOne("Echoa.Infrastructure.Persistence.EchoaUser", null)
                         .WithMany()
                         .HasForeignKey("LearnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Echoa.Domain.Learning.LearningActivityAttempt", b =>
+                {
+                    b.HasOne("Echoa.Infrastructure.Persistence.EchoaUser", null)
+                        .WithMany()
+                        .HasForeignKey("LearnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Echoa.Domain.Learning.DailyPlanItem", null)
+                        .WithMany()
+                        .HasForeignKey("DailyPlanItemId", "LearnerId")
+                        .HasPrincipalKey("Id", "LearnerId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("Echoa.Domain.Learning.LearningEvidence", b =>
+                {
+                    b.HasOne("Echoa.Infrastructure.Persistence.EchoaUser", null)
+                        .WithMany()
+                        .HasForeignKey("LearnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Echoa.Domain.Learning.LearningActivityAttempt", null)
+                        .WithMany()
+                        .HasForeignKey("AttemptId", "LearnerId")
+                        .HasPrincipalKey("Id", "LearnerId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

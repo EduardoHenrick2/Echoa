@@ -3,6 +3,7 @@ using Echoa.Infrastructure.Persistence;
 using Echoa.Infrastructure.Email;
 using Echoa.Domain.Learning;
 using Echoa.Application.Tutor;
+using Echoa.Application.Activities;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -15,6 +16,7 @@ builder.Services.AddOpenApi();
 builder.Services.AddDbContext<EchoaDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("Echoa")));
 builder.Services.AddSingleton<ITutorTextProvider, SyntheticTutorTextProvider>();
+builder.Services.AddSingleton<LearningActivityCatalog>();
 builder.Services.AddScoped<DevelopmentDemoSeeder>();
 builder.Services.AddIdentityApiEndpoints<EchoaUser>(options =>
 {
@@ -163,53 +165,11 @@ app.MapGet("/api/v1/dashboard", async (
         competencies,
         dailyPlan = items.Select(item => new
         {
-            item.Id, item.Position, item.Title, item.Detail, item.DurationMinutes,
+            item.Id, item.Position, item.Title, item.Detail, item.ActivityCode, item.DurationMinutes,
             status = item.Status.ToString(), item.StartedAt, item.CompletedAt
         })
     });
 }).RequireAuthorization().WithName("GetLearnerDashboard").WithTags("Dashboard");
-
-app.MapPost("/api/v1/dashboard/activities/{activityId:guid}/start", async (
-    Guid activityId,
-    ClaimsPrincipal principal,
-    UserManager<EchoaUser> users,
-    EchoaDbContext db,
-    CancellationToken cancellationToken) =>
-{
-    var user = await users.GetUserAsync(principal);
-    if (user is null) return Results.NotFound();
-    var item = await db.DailyPlanItems.SingleOrDefaultAsync(
-        activity => activity.Id == activityId && activity.LearnerId == user.Id,
-        cancellationToken);
-    if (item is null) return Results.NotFound();
-
-    try
-    {
-        item.Start(DateTimeOffset.UtcNow);
-    }
-    catch (InvalidOperationException)
-    {
-        return Results.Conflict(new { error = "activity_not_available" });
-    }
-
-    await db.SaveChangesAsync(cancellationToken);
-    return Results.Ok(new { item.Id, status = item.Status.ToString(), item.StartedAt });
-}).RequireAuthorization().WithName("StartDashboardActivity").WithTags("Dashboard");
-
-app.MapPost("/api/v1/dashboard/activities/{activityId:guid}/complete", async (
-    Guid activityId, ClaimsPrincipal principal, UserManager<EchoaUser> users,
-    EchoaDbContext db, CancellationToken cancellationToken) =>
-{
-    var user = await users.GetUserAsync(principal);
-    if (user is null) return Results.NotFound();
-    var item = await db.DailyPlanItems.SingleOrDefaultAsync(
-        activity => activity.Id == activityId && activity.LearnerId == user.Id, cancellationToken);
-    if (item is null) return Results.NotFound();
-    try { item.Complete(DateTimeOffset.UtcNow); }
-    catch (InvalidOperationException) { return Results.Conflict(new { error = "activity_not_in_progress" }); }
-    await db.SaveChangesAsync(cancellationToken);
-    return Results.Ok(new { item.Id, status = item.Status.ToString(), item.CompletedAt });
-}).RequireAuthorization().WithName("CompleteDashboardActivity").WithTags("Dashboard");
 
 app.MapPost("/api/v1/vocabulary/cards", async (
     CreateVocabularyCardRequest request,
@@ -343,6 +303,174 @@ app.MapPost("/api/v1/tutor/reply", async (
         return Results.BadRequest(new { error = "message_must_contain_1_to_1000_characters" });
     }
 }).RequireAuthorization().WithName("ReplyWithLocalTutor").WithTags("Tutor");
+
+app.MapGet("/api/v1/activities", async (
+    ClaimsPrincipal principal, UserManager<EchoaUser> users, LearningActivityCatalog catalog) =>
+{
+    var user = await users.GetUserAsync(principal);
+    if (user is null) return Results.NotFound();
+    return Results.Ok(catalog.GetPublished(user.LearningLanguage).Select(activity => new
+    {
+        activity.Code, activity.Version, skill = activity.Skill.ToString(), activity.Difficulty,
+        activity.Title, activity.Introduction, activity.Question
+    }));
+}).RequireAuthorization().WithName("GetActivities").WithTags("Activities");
+
+app.MapGet("/api/v1/activities/{activityCode}", async (
+    string activityCode, ClaimsPrincipal principal, UserManager<EchoaUser> users,
+    LearningActivityCatalog catalog) =>
+{
+    var user = await users.GetUserAsync(principal);
+    if (user is null) return Results.NotFound();
+    var activity = catalog.Find(user.LearningLanguage, activityCode);
+    return activity is null ? Results.NotFound() : Results.Ok(new
+    {
+        activity.Code, activity.Version, skill = activity.Skill.ToString(), activity.Difficulty,
+        activity.Title, activity.Introduction, activity.Question
+    });
+}).RequireAuthorization().WithName("GetActivity").WithTags("Activities");
+
+app.MapPost("/api/v1/activities/{activityCode}/attempts", async (
+    string activityCode, StartActivityAttemptRequest request, HttpRequest httpRequest,
+    ClaimsPrincipal principal, UserManager<EchoaUser> users, EchoaDbContext db,
+    LearningActivityCatalog catalog, CancellationToken cancellationToken) =>
+{
+    var user = await users.GetUserAsync(principal);
+    if (user is null) return Results.NotFound();
+    var key = httpRequest.Headers["Idempotency-Key"].ToString();
+    if (key.Length is < 1 or > 100 || key.Any(character =>
+        !char.IsAsciiLetterOrDigit(character) && character is not ('.' or '_' or ':' or '-')))
+        return Results.BadRequest(new { error = "valid_idempotency_key_required" });
+
+    var prior = await db.ActivityAttempts.AsNoTracking()
+        .SingleOrDefaultAsync(attempt => attempt.LearnerId == user.Id && attempt.IdempotencyKey == key, cancellationToken);
+    if (prior is not null)
+        return prior.ActivityCode == activityCode && prior.DailyPlanItemId == request.DailyPlanItemId
+            ? Results.Ok(new { attemptId = prior.Id, status = prior.Status.ToString(), prior.Score, replayed = true })
+            : Results.Conflict(new { error = "idempotency_key_reused" });
+
+    var activity = catalog.Find(user.LearningLanguage, activityCode);
+    if (activity is null) return Results.NotFound();
+    DailyPlanItem? planItem = null;
+    if (request.DailyPlanItemId is Guid planItemId)
+    {
+        planItem = await db.DailyPlanItems.SingleOrDefaultAsync(
+            item => item.Id == planItemId && item.LearnerId == user.Id && item.LanguageCode == user.LearningLanguage,
+            cancellationToken);
+        if (planItem is null || planItem.ActivityCode != activity.Code) return Results.NotFound();
+        if (planItem.Status == DailyPlanStatus.Available) planItem.Start(DateTimeOffset.UtcNow);
+        else if (planItem.Status != DailyPlanStatus.InProgress)
+            return Results.Conflict(new { error = "plan_activity_not_available" });
+        var activeAttempt = await db.ActivityAttempts.AsNoTracking()
+            .SingleOrDefaultAsync(attempt => attempt.DailyPlanItemId == planItemId, cancellationToken);
+        if (activeAttempt is not null)
+            return Results.Conflict(new { error = "attempt_exists_for_plan_activity" });
+    }
+
+    var attempt = LearningActivityAttempt.Start(user.Id, user.LearningLanguage, activity.Code,
+        activity.Version, activity.Skill, activity.Difficulty, request.DailyPlanItemId, key, DateTimeOffset.UtcNow);
+    db.ActivityAttempts.Add(attempt);
+    try { await db.SaveChangesAsync(cancellationToken); }
+    catch (DbUpdateException)
+    {
+        db.ChangeTracker.Clear();
+        var concurrent = await db.ActivityAttempts.AsNoTracking()
+            .SingleOrDefaultAsync(item => item.LearnerId == user.Id && item.IdempotencyKey == key, cancellationToken);
+        if (concurrent is not null && concurrent.ActivityCode == activity.Code
+            && concurrent.DailyPlanItemId == request.DailyPlanItemId)
+            return Results.Ok(new { attemptId = concurrent.Id, status = concurrent.Status.ToString(), concurrent.Score, replayed = true });
+        return Results.Conflict(new { error = "attempt_conflict" });
+    }
+    return Results.Created($"/api/v1/attempts/{attempt.Id}",
+        new { attemptId = attempt.Id, status = attempt.Status.ToString(), replayed = false });
+}).RequireAuthorization().WithName("StartActivityAttempt").WithTags("Activities");
+
+app.MapPut("/api/v1/attempts/{attemptId:guid}/answer", async (
+    Guid attemptId, SubmitActivityAnswerRequest request, ClaimsPrincipal principal,
+    UserManager<EchoaUser> users, EchoaDbContext db, LearningActivityCatalog catalog,
+    CancellationToken cancellationToken) =>
+{
+    var user = await users.GetUserAsync(principal);
+    if (user is null) return Results.NotFound();
+    if (string.IsNullOrWhiteSpace(request.Answer) || request.Answer.Trim().Length > 500)
+        return Results.BadRequest(new { error = "answer_must_contain_1_to_500_characters" });
+    var attempt = await db.ActivityAttempts.SingleOrDefaultAsync(
+        item => item.Id == attemptId && item.LearnerId == user.Id, cancellationToken);
+    if (attempt is null) return Results.NotFound();
+    var activity = catalog.Find(attempt.LanguageCode, attempt.ActivityCode);
+    if (activity is null || activity.Version != attempt.ActivityVersion)
+        return Results.StatusCode(StatusCodes.Status410Gone);
+    var prior = await db.ActivityAnswers.AsNoTracking()
+        .SingleOrDefaultAsync(answer => answer.AttemptId == attemptId && answer.LearnerId == user.Id, cancellationToken);
+    if (prior is not null)
+    {
+        var priorEvaluation = catalog.EvaluationFor(activity, prior.IsCorrect);
+        return Results.Ok(new { attemptId, prior.IsCorrect, feedback = priorEvaluation.Feedback, replayed = true });
+    }
+    if (attempt.Status != ActivityAttemptStatus.InProgress)
+        return Results.Conflict(new { error = "attempt_not_in_progress" });
+
+    ActivityEvaluation evaluation;
+    try { evaluation = catalog.Evaluate(activity, request.Answer); }
+    catch (ArgumentException) { return Results.BadRequest(new { error = "answer_must_contain_1_to_500_characters" }); }
+    db.ActivityAnswers.Add(ActivityAnswerRecord.Create(attempt, evaluation.IsCorrect, DateTimeOffset.UtcNow));
+    try { await db.SaveChangesAsync(cancellationToken); }
+    catch (DbUpdateException)
+    {
+        db.ChangeTracker.Clear();
+        var concurrent = await db.ActivityAnswers.AsNoTracking()
+            .SingleOrDefaultAsync(answer => answer.AttemptId == attemptId && answer.LearnerId == user.Id, cancellationToken);
+        if (concurrent is null) return Results.Conflict(new { error = "answer_conflict" });
+        evaluation = catalog.EvaluationFor(activity, concurrent.IsCorrect);
+        return Results.Ok(new { attemptId, concurrent.IsCorrect, feedback = evaluation.Feedback, replayed = true });
+    }
+    return Results.Ok(new { attemptId, evaluation.IsCorrect, feedback = evaluation.Feedback, replayed = false });
+}).RequireAuthorization().WithName("SubmitActivityAnswer").WithTags("Activities");
+
+app.MapPost("/api/v1/attempts/{attemptId:guid}/complete", async (
+    Guid attemptId, ClaimsPrincipal principal, UserManager<EchoaUser> users,
+    EchoaDbContext db, CancellationToken cancellationToken) =>
+{
+    var user = await users.GetUserAsync(principal);
+    if (user is null) return Results.NotFound();
+    var attempt = await db.ActivityAttempts.SingleOrDefaultAsync(
+        item => item.Id == attemptId && item.LearnerId == user.Id, cancellationToken);
+    if (attempt is null) return Results.NotFound();
+    if (attempt.Status == ActivityAttemptStatus.Completed)
+    {
+        var previousEvidence = await db.LearningEvidence.AsNoTracking()
+            .SingleOrDefaultAsync(evidence => evidence.AttemptId == attemptId, cancellationToken);
+        return previousEvidence is null
+            ? Results.Conflict(new { error = "completed_attempt_evidence_missing" })
+            : Results.Ok(new { attempt.Id, status = attempt.Status.ToString(), score = previousEvidence.Score, replayed = true });
+    }
+    var answer = await db.ActivityAnswers.SingleOrDefaultAsync(
+        item => item.AttemptId == attemptId && item.LearnerId == user.Id, cancellationToken);
+    if (answer is null) return Results.Conflict(new { error = "answer_required_before_completion" });
+
+    var completedAt = DateTimeOffset.UtcNow;
+    var score = answer.IsCorrect ? 1m : 0m;
+    attempt.Complete(score, completedAt);
+    db.LearningEvidence.Add(LearningEvidence.FromCompletedAttempt(attempt, "deterministic-text-v1"));
+    if (attempt.DailyPlanItemId is Guid planItemId)
+    {
+        var planItem = await db.DailyPlanItems.SingleAsync(
+            item => item.Id == planItemId && item.LearnerId == user.Id, cancellationToken);
+        if (planItem.Status != DailyPlanStatus.InProgress)
+            return Results.Conflict(new { error = "plan_activity_not_in_progress" });
+        planItem.Complete(completedAt);
+    }
+    try { await db.SaveChangesAsync(cancellationToken); }
+    catch (DbUpdateException)
+    {
+        db.ChangeTracker.Clear();
+        var concurrent = await db.LearningEvidence.AsNoTracking()
+            .SingleOrDefaultAsync(item => item.AttemptId == attemptId && item.LearnerId == user.Id, cancellationToken);
+        if (concurrent is null) return Results.Conflict(new { error = "attempt_completion_conflict" });
+        return Results.Ok(new { attemptId, status = ActivityAttemptStatus.Completed.ToString(), score = concurrent.Score, replayed = true });
+    }
+    return Results.Ok(new { attemptId, status = attempt.Status.ToString(), score, replayed = false });
+}).RequireAuthorization().WithName("CompleteActivityAttempt").WithTags("Activities");
 
 if (app.Environment.IsDevelopment() && app.Configuration.GetValue<bool>("Echoa:SeedDemoData"))
 {

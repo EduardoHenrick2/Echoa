@@ -1,0 +1,38 @@
+using Echoa.Application.Activities;
+
+namespace Echoa.Application.Tests.Activities;
+
+public sealed class LearningActivityCatalogTests
+{
+    private readonly LearningActivityCatalog _catalog = new();
+
+    [Fact]
+    public void PublishedActivities_AreOriginalAndFilteredToLanguage()
+    {
+        var activities = _catalog.GetPublished("en");
+
+        Assert.True(activities.Count >= 3);
+        Assert.All(activities, activity => Assert.NotEmpty(activity.AcceptedAnswers));
+        Assert.DoesNotContain(activities, activity => activity.LanguageCode != "en");
+    }
+
+    [Theory]
+    [InlineData(" went ", true)]
+    [InlineData("WENT!", true)]
+    [InlineData("go", false)]
+    public void Evaluate_IsCaseAndWhitespaceTolerant(string answer, bool expected)
+    {
+        var activity = _catalog.Find("en", "grammar-simple-past-01")!;
+
+        Assert.Equal(expected, _catalog.Evaluate(activity, answer).IsCorrect);
+    }
+
+    [Fact]
+    public void Evaluate_RejectsEmptyAndOverlongAnswers()
+    {
+        var activity = _catalog.Find("en", "grammar-simple-past-01")!;
+
+        Assert.Throws<ArgumentException>(() => _catalog.Evaluate(activity, " "));
+        Assert.Throws<ArgumentException>(() => _catalog.Evaluate(activity, new string('x', 501)));
+    }
+}

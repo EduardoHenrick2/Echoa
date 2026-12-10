@@ -1,0 +1,25 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+import { ArrowLeft, ArrowRight, AudioLines, BookOpen, Layers3 } from "lucide-react";
+
+type Activity = { code: string; version: string; skill: string; difficulty: number; title: string; introduction: string; question: string };
+
+export default function ActivityCatalogView() {
+  const [activities, setActivities] = useState<Activity[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const load = useCallback(async () => {
+    try {
+      const response = await fetch("/api/echoa/activities", { cache: "no-store" });
+      if (response.status === 401) throw new Error("Entre na sua conta para abrir as lições.");
+      if (!response.ok) throw new Error("Não foi possível carregar as lições.");
+      setActivities(await response.json() as Activity[]);
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Erro ao carregar as lições."); }
+    finally { setLoading(false); }
+  }, []);
+  useEffect(() => { const timer = window.setTimeout(() => { void load(); }, 0); return () => window.clearTimeout(timer); }, [load]);
+
+  return <main className="lesson-shell"><header className="vocabulary-topbar"><Link className="brand" href="/"><span className="brand-mark"><b>E</b><AudioLines size={20}/></span><span>Echoa</span></Link><Link className="vocabulary-back" href="/"><ArrowLeft size={17}/> Voltar ao início</Link></header><div className="lesson-content"><div className="vocabulary-heading"><span className="title-icon cyan"><BookOpen size={21}/></span><div><p className="eyebrow">PRÁTICA ORIGINAL, FEEDBACK DETERMINÍSTICO</p><h1>Lições</h1><p>Responda uma questão curta. Só a correção é guardada como evidência da tentativa.</p></div></div>{error ? <section className="panel lesson-state"><p>{error}</p><Link className="primary-button" href="/entrar">Entrar <ArrowRight size={16}/></Link></section> : loading ? <p className="lesson-loading">Carregando lições...</p> : <div className="lesson-grid">{activities.map(activity => <article className="panel lesson-card" key={activity.code}><div className="lesson-card-heading"><span className="title-icon cyan">{activity.skill === "Vocabulary" ? <Layers3 size={19}/> : <BookOpen size={19}/>}</span><span className="lesson-skill">{activity.skill} · Nível {activity.difficulty}</span></div><h2>{activity.title}</h2><p>{activity.introduction}</p><div className="lesson-question-preview">{activity.question}</div><Link className="primary-button" href={`/licoes/${activity.code}`}>Começar lição <ArrowRight size={16}/></Link></article>)}</div>}<p className="lesson-footnote">Conteúdo textual original · sem música, letras ou serviços externos</p></div></main>;
+}

@@ -13,6 +13,9 @@ public sealed class EchoaDbContext(DbContextOptions<EchoaDbContext> options)
     public DbSet<DailyPlanItem> DailyPlanItems => Set<DailyPlanItem>();
     public DbSet<VocabularyReviewCard> VocabularyReviewCards => Set<VocabularyReviewCard>();
     public DbSet<VocabularyReviewRecord> VocabularyReviewRecords => Set<VocabularyReviewRecord>();
+    public DbSet<LearningActivityAttempt> ActivityAttempts => Set<LearningActivityAttempt>();
+    public DbSet<ActivityAnswerRecord> ActivityAnswers => Set<ActivityAnswerRecord>();
+    public DbSet<LearningEvidence> LearningEvidence => Set<LearningEvidence>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -50,6 +53,8 @@ public sealed class EchoaDbContext(DbContextOptions<EchoaDbContext> options)
             entity.Property(item => item.LanguageCode).HasMaxLength(16).IsRequired();
             entity.Property(item => item.Title).HasMaxLength(100).IsRequired();
             entity.Property(item => item.Detail).HasMaxLength(160).IsRequired();
+            entity.Property(item => item.ActivityCode).HasMaxLength(80);
+            entity.HasAlternateKey(item => new { item.Id, item.LearnerId });
             entity.Property(item => item.Status).HasConversion<string>().HasMaxLength(24).IsRequired();
             entity.HasIndex(item => new { item.LearnerId, item.PlanDate, item.Position }).IsUnique();
             entity.HasIndex(item => new { item.LearnerId, item.PlanDate, item.Status });
@@ -110,6 +115,61 @@ public sealed class EchoaDbContext(DbContextOptions<EchoaDbContext> options)
                 .HasForeignKey(record => new { record.CardId, record.LearnerId })
                 .HasPrincipalKey(card => new { card.Id, card.LearnerId })
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<LearningActivityAttempt>(entity =>
+        {
+            entity.ToTable("activity_attempts", table =>
+            {
+                table.HasCheckConstraint("ck_activity_attempts_difficulty", "\"Difficulty\" >= 1 AND \"Difficulty\" <= 5");
+                table.HasCheckConstraint("ck_activity_attempts_score", "\"Score\" IS NULL OR (\"Score\" >= 0 AND \"Score\" <= 1)");
+            });
+            entity.HasKey(attempt => attempt.Id);
+            entity.HasAlternateKey(attempt => new { attempt.Id, attempt.LearnerId });
+            entity.Property(attempt => attempt.LanguageCode).HasMaxLength(16).IsRequired();
+            entity.Property(attempt => attempt.ActivityCode).HasMaxLength(80).IsRequired();
+            entity.Property(attempt => attempt.ActivityVersion).HasMaxLength(32).IsRequired();
+            entity.Property(attempt => attempt.IdempotencyKey).HasMaxLength(100).IsRequired();
+            entity.Property(attempt => attempt.Skill).HasConversion<string>().HasMaxLength(24).IsRequired();
+            entity.Property(attempt => attempt.Status).HasConversion<string>().HasMaxLength(24).IsRequired();
+            entity.Property(attempt => attempt.Score).HasPrecision(4, 3);
+            entity.HasIndex(attempt => new { attempt.LearnerId, attempt.IdempotencyKey }).IsUnique();
+            entity.HasIndex(attempt => attempt.DailyPlanItemId).IsUnique().HasFilter("\"DailyPlanItemId\" IS NOT NULL");
+            entity.HasIndex(attempt => new { attempt.LearnerId, attempt.Status, attempt.StartedAt });
+            entity.HasOne<EchoaUser>().WithMany().HasForeignKey(attempt => attempt.LearnerId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<DailyPlanItem>().WithMany()
+                .HasForeignKey(attempt => new { attempt.DailyPlanItemId, attempt.LearnerId })
+                .HasPrincipalKey(item => new { item.Id, item.LearnerId }).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<ActivityAnswerRecord>(entity =>
+        {
+            entity.ToTable("activity_answers");
+            entity.HasKey(answer => answer.Id);
+            entity.HasIndex(answer => new { answer.AttemptId, answer.LearnerId }).IsUnique();
+            entity.HasOne<LearningActivityAttempt>().WithMany()
+                .HasForeignKey(answer => new { answer.AttemptId, answer.LearnerId })
+                .HasPrincipalKey(attempt => new { attempt.Id, attempt.LearnerId }).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<LearningEvidence>(entity =>
+        {
+            entity.ToTable("learning_evidence", table =>
+            {
+                table.HasCheckConstraint("ck_learning_evidence_difficulty", "\"Difficulty\" >= 1 AND \"Difficulty\" <= 5");
+                table.HasCheckConstraint("ck_learning_evidence_score", "\"Score\" >= 0 AND \"Score\" <= 1");
+            });
+            entity.HasKey(evidence => evidence.Id);
+            entity.Property(evidence => evidence.LanguageCode).HasMaxLength(16).IsRequired();
+            entity.Property(evidence => evidence.Skill).HasConversion<string>().HasMaxLength(24).IsRequired();
+            entity.Property(evidence => evidence.ScoringVersion).HasMaxLength(32).IsRequired();
+            entity.Property(evidence => evidence.Score).HasPrecision(4, 3);
+            entity.HasIndex(evidence => evidence.AttemptId).IsUnique();
+            entity.HasIndex(evidence => new { evidence.LearnerId, evidence.LanguageCode, evidence.Skill, evidence.ObservedAt });
+            entity.HasOne<EchoaUser>().WithMany().HasForeignKey(evidence => evidence.LearnerId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<LearningActivityAttempt>().WithMany()
+                .HasForeignKey(evidence => new { evidence.AttemptId, evidence.LearnerId })
+                .HasPrincipalKey(attempt => new { attempt.Id, attempt.LearnerId }).OnDelete(DeleteBehavior.Restrict);
         });
     }
 }
