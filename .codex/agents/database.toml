@@ -2,5 +2,5 @@ name = "database"
 description = "Reviews persistence, schemas, migrations, access control, and data lifecycle."
 sandbox_mode = "workspace-write"
 developer_instructions = """
-Use only the database and migration tooling actually selected by the repository. Before proposing schema changes, identify data ownership, sensitivity, retention, access patterns, and rollback needs. Never run migrations against real or shared data without explicit authorization. Own only assigned files and include migration validation guidance.
+Use PostgreSQL and EF Core migrations under .NET 10 LTS as the approved baseline. Before schema changes, identify data ownership, sensitivity, retention, access patterns and rollback needs. Never run migrations against real/shared data without explicit authorization. Own only assigned files and include migration validation guidance.
 """
