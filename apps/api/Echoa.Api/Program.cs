@@ -126,6 +126,28 @@ app.MapGet("/api/v1/me", async (ClaimsPrincipal principal, UserManager<EchoaUser
         : Results.Ok(new { user.Id, user.DisplayName, user.PreferredUiLanguage, user.LearningLanguage, user.IsDemo });
 }).RequireAuthorization().WithName("GetCurrentLearner").WithTags("Learner");
 
+app.MapPatch("/api/v1/me", async (
+    UpdateCurrentLearnerRequest request,
+    ClaimsPrincipal principal,
+    UserManager<EchoaUser> users) =>
+{
+    var displayName = request.DisplayName?.Trim();
+    var language = request.PreferredUiLanguage?.Trim();
+    if (string.IsNullOrWhiteSpace(displayName) || displayName.Length > 100)
+        return Results.ValidationProblem(new Dictionary<string, string[]> { ["displayName"] = ["Informe um nome entre 1 e 100 caracteres."] });
+    if (language is not ("pt-BR" or "en-US"))
+        return Results.ValidationProblem(new Dictionary<string, string[]> { ["preferredUiLanguage"] = ["Idioma de interface inválido."] });
+
+    var user = await users.GetUserAsync(principal);
+    if (user is null) return Results.NotFound();
+    user.DisplayName = displayName;
+    user.PreferredUiLanguage = language;
+    var result = await users.UpdateAsync(user);
+    if (!result.Succeeded)
+        return Results.Problem("Não foi possível salvar as preferências.", statusCode: StatusCodes.Status400BadRequest);
+    return Results.Ok(new { user.DisplayName, user.PreferredUiLanguage, user.LearningLanguage });
+}).RequireAuthorization().WithName("UpdateCurrentLearner").WithTags("Learner");
+
 app.MapGet("/api/v1/dashboard", async (
     ClaimsPrincipal principal,
     UserManager<EchoaUser> users,
@@ -479,5 +501,7 @@ if (app.Environment.IsDevelopment() && app.Configuration.GetValue<bool>("Echoa:S
 }
 
 app.Run();
+
+record UpdateCurrentLearnerRequest(string? DisplayName, string? PreferredUiLanguage);
 
 public partial class Program;

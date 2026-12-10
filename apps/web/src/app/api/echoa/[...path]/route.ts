@@ -17,6 +17,7 @@ const POST_ROUTES = new Set([
 function isAllowed(path: string, method: string) {
   if (method === "GET") return GET_ROUTES.has(path) || path === "activities" || /^activities\/[a-z0-9-]{1,80}$/i.test(path);
   if (method === "PUT") return /^attempts\/[0-9a-f-]{36}\/answer$/i.test(path);
+  if (method === "PATCH") return path === "me";
   if (method === "POST") {
     return POST_ROUTES.has(path)
       || /^activities\/[a-z0-9-]{1,80}\/attempts$/i.test(path)
@@ -80,3 +81,4 @@ async function proxy(request: NextRequest, context: RouteContext) {
 export const GET = proxy;
 export const POST = proxy;
 export const PUT = proxy;
+export const PATCH = proxy;

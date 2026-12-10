@@ -15,6 +15,7 @@
 | `GET /api/v1/health/live` | Process liveness only. | Public, no sensitive dependency details. Implemented. |
 | `GET /api/v1/health/ready` | Readiness including PostgreSQL connectivity. | Internal/operational surface; do not disclose connection data. Implemented; returns generic 503 while DB is unavailable. |
 | `GET /api/v1/me` | Current account/profile summary. | Authenticated learner; implemented. |
+| `PATCH /api/v1/me` | Updates display name and preferred UI language (`pt-BR` or `en-US`). Does not accept account IDs or learning-language changes. | Authenticated learner with valid antiforgery token; implemented. |
 | `GET /api/v1/dashboard` | Today's persisted plan and six persisted skill estimates for the authenticated learner. | Authenticated learner, own data; implemented. No CEFR score is inferred from the 0–10 estimate scale. |
 | `POST /api/v1/vocabulary/cards` | Add a term and learner-provided meaning in the learner's configured language. New cards are due today. | Authenticated learner; own data; duplicate normalized term returns 409. |
 | `GET /api/v1/vocabulary/reviews?dueBefore=YYYY-MM-DD&limit=50` | Return the learner's due cards through an inclusive date; limit is 1–100. | Authenticated learner; own data; defaults to today and 50. |

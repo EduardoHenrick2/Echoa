@@ -21,7 +21,7 @@ The product prompt authorizes the full build and orders work in phases. Keep thi
 ## Phase 3 — Persistence, authentication and users
 
 - [ ] Add initial Identity schema and EF migration; fresh database and upgrade tests. (Migration and idempotent SQL generation pass; database apply/upgrade test awaits a running PostgreSQL instance.)
-- [ ] Implement protected profile/preferences endpoints and resource ownership tests. (`GET /api/v1/me` exists; profile updates and database-backed ownership tests remain.)
+- [ ] Implement protected profile/preferences endpoints and resource ownership tests. (`GET` and validated `PATCH /api/v1/me` plus `/perfil` UI support display name and UI language; database-backed ownership tests remain.)
 - [ ] Add registration, login/logout, confirmation and recovery flows with development mail sink; gate public production email on approved provider. (Development Identity UI and same-origin proxy exist; API endpoints remain Development-only. Database-backed flow tests and production delivery remain.)
 
 ## Phase 4 — Design system and frontend shell
