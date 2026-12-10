@@ -26,7 +26,7 @@ Last audited: 2026-12-10 (America/Sao_Paulo).
 
 ## Current implementation status
 
-Phase 1 architecture and setup docs are committed. Phase 2 web/API scaffolds are committed; the .NET solution contains Domain, Application, Infrastructure, API and initial test projects. `GET /api/v1/health/live` returns `{"status":"ok"}` in local development. The first Dashboard shell is implemented with clearly marked demonstration values, and is not yet data-backed. Next: PostgreSQL/EF Core persistence, then wire a local demo learner through API to the Dashboard. All implementation commits are pushed only to `codex/echoa-autonomous-development`; `main` remains unchanged.
+Phase 1 architecture and setup docs are committed. Phase 2 web/API scaffolds, Compose config and CI are committed; the .NET solution contains Domain, Application, Infrastructure, API and test projects. EF Core has an initial Identity/skill-estimate migration. `GET /api/v1/health/live` returns `{"status":"ok"}` in local development; readiness is generic `503` until PostgreSQL is available. The first Dashboard shell is implemented with clearly marked demonstration values, and is not yet data-backed. Next: run PostgreSQL, seed a local demo learner, and wire its dashboard through the API. All implementation commits are pushed only to `codex/echoa-autonomous-development`; `main` remains unchanged.
 
 ## Gates and limitations
 

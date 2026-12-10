@@ -15,7 +15,7 @@ The product prompt authorizes the full build and orders work in phases. Keep thi
 - [x] Create ASP.NET Core API and Domain/Application/Infrastructure projects targeting .NET 10 LTS / EF Core 10 LTS.
 - [x] Add PostgreSQL 18 local container configuration. Docker Compose config parses; Docker daemon startup remains unverified on this host.
 - [ ] Add health/readiness, configuration validation, structured safe logging and OpenAPI. (Liveness and readiness endpoints and development OpenAPI exist; production logging/configuration validation remain.)
-- [ ] Add CI that runs only checks that exist, plus dependency/secret scanning.
+- [x] Add CI that runs the existing web/API checks and migration script generation. (Dependency audit runs for web production dependencies; secret scanning depends on GitHub repository settings.)
 - [x] Run and record web/backend builds and baseline tests.
 
 ## Phase 3 — Persistence, authentication and users
