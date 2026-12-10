@@ -9,6 +9,7 @@ public sealed class EchoaDbContext(DbContextOptions<EchoaDbContext> options)
     : IdentityDbContext<EchoaUser, IdentityRole<Guid>, Guid>(options)
 {
     public DbSet<SkillEstimate> SkillEstimates => Set<SkillEstimate>();
+    public DbSet<DailyPlanItem> DailyPlanItems => Set<DailyPlanItem>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -36,6 +37,20 @@ public sealed class EchoaDbContext(DbContextOptions<EchoaDbContext> options)
             entity.Property(estimate => estimate.UpdatedAt).IsRequired();
             entity.HasIndex(estimate => new { estimate.LearnerId, estimate.LanguageCode, estimate.Skill, estimate.AlgorithmVersion }).IsUnique();
             entity.HasOne<EchoaUser>().WithMany().HasForeignKey(estimate => estimate.LearnerId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<DailyPlanItem>(entity =>
+        {
+            entity.ToTable("daily_plan_items", table =>
+                table.HasCheckConstraint("ck_daily_plan_items_duration", "\"DurationMinutes\" > 0 AND \"DurationMinutes\" <= 240"));
+            entity.HasKey(item => item.Id);
+            entity.Property(item => item.LanguageCode).HasMaxLength(16).IsRequired();
+            entity.Property(item => item.Title).HasMaxLength(100).IsRequired();
+            entity.Property(item => item.Detail).HasMaxLength(160).IsRequired();
+            entity.Property(item => item.Status).HasConversion<string>().HasMaxLength(24).IsRequired();
+            entity.HasIndex(item => new { item.LearnerId, item.PlanDate, item.Position }).IsUnique();
+            entity.HasIndex(item => new { item.LearnerId, item.PlanDate, item.Status });
+            entity.HasOne<EchoaUser>().WithMany().HasForeignKey(item => item.LearnerId).OnDelete(DeleteBehavior.Restrict);
         });
     }
 }
