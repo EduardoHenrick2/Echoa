@@ -1,0 +1,74 @@
+# Implementation backlog
+
+The product prompt authorizes the full build and orders work in phases. Keep this queue linked to actual commits and validation; do not report a phase complete from documents alone.
+
+## Phase 1 — Audit and architecture
+
+- [x] Audit empty remote, Git branch, identity and working tree.
+- [x] Review supplied dashboard images and record the conflict between wireframe music widgets and the explicit no-music-on-dashboard rule.
+- [x] Define stack, modular monolith boundaries, auth/data-flow principles, test strategy and external integration gates.
+- [ ] Commit/push architecture, data, API and AI system decisions with individual traceable commits.
+
+## Phase 2 — Foundation and infrastructure
+
+- [ ] Create Next.js/React/TypeScript/Tailwind app with stable pinned dependencies and UI quality scripts.
+- [ ] Create ASP.NET Core API and Domain/Application/Infrastructure projects targeting .NET 10 LTS / EF Core 10 LTS.
+- [ ] Add PostgreSQL 18 local container configuration and verify Docker daemon or document local alternative.
+- [ ] Add health/readiness, configuration validation, structured safe logging and OpenAPI.
+- [ ] Add CI that runs only checks that exist, plus dependency/secret scanning.
+- [ ] Run and record web/backend builds and baseline tests.
+
+## Phase 3 — Persistence, authentication and users
+
+- [ ] Add initial Identity schema and EF migration; fresh database and upgrade tests.
+- [ ] Implement protected profile/preferences endpoints and resource ownership tests.
+- [ ] Add registration, login/logout, confirmation and recovery flows with development mail sink; gate public production email on approved provider.
+
+## Phase 4 — Design system and frontend shell
+
+- [ ] Implement responsive tokens, reusable accessible components, navigation and page shells from the approved references.
+- [ ] Create clean transparent brand assets preserving the approved E/wave logo; no screenshot crops as production assets.
+- [ ] Check mobile/tablet/desktop behavior, contrast, focus, reduced motion and light/dark decision.
+
+## Phase 5 — Dashboard and learning journey
+
+- [ ] Implement data-backed greeting, daily plan, next activity, journey, separate proficiency/game metrics, six skill summaries and Echoa insight.
+- [ ] Seed clearly identified demo learner/content fixtures; no demo scores presented as production assessments.
+
+## Phases 6–7 — Competencies, activities, vocabulary
+
+- [ ] Implement Listening, Speaking, Reading, Writing, Grammar and Vocabulary activity contracts and attempt lifecycle.
+- [ ] Persist answers/evidence idempotently and implement deterministic feedback for local content.
+- [ ] Implement a documented spaced-review scheduler with deterministic unit tests and due queue.
+
+## Phase 8 — Music
+
+- [ ] Implement provider-neutral catalog/playback/timed-text/exercise adapters and rights metadata.
+- [ ] Start with original/demo material only. No scraping or copyrighted lyrics without separate rights.
+- [ ] Review YouTube API compliance, quota and required credentials before enabling any real provider.
+
+## Phase 9 — AI tutor; Phase 10 — adaptive proficiency
+
+- [ ] Implement tutor contract and synthetic fake, history context minimization, safety rules and telemetry redaction.
+- [ ] Implement evidence aggregation, uncertainty/confidence, bounded decimal updates and independently test them.
+- [ ] Approve age/minor, privacy, retention, international transfer and provider/cost policy before external LLM or speech data flow.
+
+## Phase 11 — Gamification
+
+- [ ] Add XP ledger, game levels, streak rules and achievement awards separately from proficiency with idempotent rules.
+
+## Phase 12 — Administration and Rastro integration
+
+- [ ] Build admin surfaces with separate permissions/audit.
+- [ ] Define Rastro identity linkage and authentication; publish a versioned, scoped read-only progress contract.
+
+## Phases 13–14 — Security, performance and production readiness
+
+- [ ] Threat model, abuse/rate controls, dependency/secret scan, resource-level auth checks, privacy export/deletion.
+- [ ] Measure performance and add cache/queue/storage only for a proved bottleneck/use case.
+- [ ] Complete E2E, responsive, accessibility, migration/restore and recovery checks.
+- [ ] Production hosting, paid services and deployment require separate authorization.
+
+## Immediate next task
+
+Finish commits for Phase 1 artifacts, then create and validate the Phase 2 monorepo foundation. As of audit, the local Node/npm host versions exist; the .NET 11 SDK is installed but .NET 10 LTS SDK is not, so install/select .NET 10 SDK before EF Core 10 builds. Docker daemon status is unresolved.
