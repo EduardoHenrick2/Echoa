@@ -1,0 +1,36 @@
+# Project status
+
+Last audited: 2026-12-10 (America/Sao_Paulo).
+
+## Baseline audit
+
+- GitHub remote: `https://github.com/EduardoHenrick2/Echoa.git`, public, connected account reports push permission.
+- Remote was empty at audit. Work branch: `codex/echoa-autonomous-development`, created from unborn `main` without modifying it.
+- Initial README commit `4458a82` has been pushed to the work branch. Git author configured as `Eduardo Lopes <eduardohenrick900@gmail.com>`.
+- No application sources, manifests, DB schema, CI, API or tests existed at baseline. No pre-existing user modifications were found.
+- The master build prompt defines the product and stack; see `ARCHITECTURE.md` and `DECISIONS.md`.
+
+## Host tooling observed
+
+- Node.js `v26.13.1`; npm `11.20.0`.
+- .NET SDK `11.0.100`; runtimes include ASP.NET Core/.NET `10.0.15` and `11.0.0`.
+- Docker CLI is installed. Docker daemon probe did not return within the initial timeout; verify daemon availability separately before using containers.
+- Python, `psql`, `uv`, and GitHub CLI were not found in PATH during the initial probe. No local PostgreSQL CLI is required if the Docker engine is usable.
+- These are host observations, not repository pins. See `TOOLS_AND_PROVIDERS.md` for official version research.
+
+## Approved references and visual requirements
+
+- Image 1 is the approved high-fidelity visual direction: midnight navy surfaces, cyan accents, pixel-art journey landscape, pixel lettering used selectively, strong white/cyan hierarchy, outlined panels, game-inspired but polished.
+- Image 2 is a lower-fidelity structural reference. Its embedded album art/music player conflicts with the explicit master-prompt instruction to keep music and artist imagery out of Dashboard. Follow the explicit instruction; retain the navigation, journey/progress, daily plan, insight and skills layout, and move music playback into Music.
+- The logo is the E-with-sound-waves Echoa mark shown in image 1 header; preserve its symbol and wordmark identity. The sprite mascot in a coach insight is a supporting character, not a replacement logo.
+
+## Current implementation status
+
+The repository initially had only the README setup commit. Engineering setup and architecture artifacts are being prepared. No product module, build, or test result should be reported as complete until code and validation are committed. Current next step: finish phase-1 architecture docs, then establish the phase-2 scaffold and its repeatable local checks.
+
+## Gates and limitations
+
+- Dashboard visual implementation may proceed using the supplied references, subject to the no-music-on-dashboard rule.
+- Production song catalog, synchronized lyrics, translations, derivative exercises, AI use of protected text and live YouTube Data API depend on rights, policy compliance and credentials/quotas.
+- Hosted AI/speech/email, learner audio retention, international data transfers and minors policy require privacy/legal decisions before data is transmitted.
+- No deploy, production resource, paid service or merge into `main` has been performed or authorized.
