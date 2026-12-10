@@ -116,7 +116,7 @@ app.MapGet("/api/v1/me", async (ClaimsPrincipal principal, UserManager<EchoaUser
     var user = await users.GetUserAsync(principal);
     return user is null
         ? Results.NotFound()
-        : Results.Ok(new { user.Id, user.DisplayName, user.PreferredUiLanguage, user.LearningLanguage });
+        : Results.Ok(new { user.Id, user.DisplayName, user.PreferredUiLanguage, user.LearningLanguage, user.IsDemo });
 }).RequireAuthorization().WithName("GetCurrentLearner").WithTags("Learner");
 
 app.MapGet("/api/v1/dashboard", async (
@@ -147,7 +147,7 @@ app.MapGet("/api/v1/dashboard", async (
 
     return Results.Ok(new
     {
-        isDemo = user.Email == "gabriel.demo@echoa.local",
+        isDemo = user.IsDemo,
         learner = new { user.DisplayName, user.PreferredUiLanguage, user.LearningLanguage },
         planDate = today.ToString("yyyy-MM-dd"),
         fluencyScore = overall,

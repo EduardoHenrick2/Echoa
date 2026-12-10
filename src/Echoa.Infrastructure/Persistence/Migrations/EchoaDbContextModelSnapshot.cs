@@ -150,6 +150,9 @@ namespace Echoa.Infrastructure.Persistence.Migrations
                     b.Property<bool>("EmailConfirmed")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("IsDemo")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("LearningLanguage")
                         .IsRequired()
                         .HasMaxLength(16)

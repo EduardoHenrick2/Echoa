@@ -29,7 +29,8 @@ public sealed class DevelopmentDemoSeeder(
                 EmailConfirmed = true,
                 DisplayName = "Gabriel",
                 PreferredUiLanguage = "pt-BR",
-                LearningLanguage = "en"
+                LearningLanguage = "en",
+                IsDemo = true
             };
 
             var result = await users.CreateAsync(learner, password);
