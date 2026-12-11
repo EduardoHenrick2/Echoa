@@ -60,3 +60,65 @@ jobs:
       - run: dotnet build Echoa.sln --no-restore --configuration Release
       - run: dotnet test Echoa.sln --no-build --configuration Release
       - run: dotnet ef migrations script --idempotent --project src/Echoa.Infrastructure/Echoa.Infrastructure.csproj --startup-project apps/api/Echoa.Api/Echoa.Api.csproj --context Echoa.Infrastructure.Persistence.EchoaDbContext --output $RUNNER_TEMP/echoa-migrations.sql
+
+  authenticated-browser:
+    name: Authenticated browser flow
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18.7
+        env:
+          POSTGRES_DB: echoa_integration_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d echoa_integration_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      ECHOA_API_URL: http://127.0.0.1:5068
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://127.0.0.1:5068
+      ConnectionStrings__Echoa: Host=localhost;Port=5432;Database=echoa_integration_test;Username=postgres;Password=postgres
+      Echoa__SeedDemoData: "true"
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: npm ci
+        working-directory: apps/web
+      - run: dotnet restore apps/api/Echoa.Api/Echoa.Api.csproj
+      - run: dotnet build apps/api/Echoa.Api/Echoa.Api.csproj --no-restore --configuration Release
+      - run: npm run build
+        working-directory: apps/web
+      - run: npx playwright install --with-deps chromium
+        working-directory: apps/web
+      - name: Start API with a synthetic demo learner
+        shell: bash
+        run: |
+          demo_password="$(openssl rand -hex 24)Aa1!"
+          echo "ECHOA_DEMO_PASSWORD=$demo_password" >> "$GITHUB_ENV"
+          ECHOA_DEMO_PASSWORD="$demo_password" dotnet run \
+            --project apps/api/Echoa.Api/Echoa.Api.csproj \
+            --configuration Release --no-build --no-launch-profile \
+            > "$RUNNER_TEMP/echoa-api.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/echoa-api.pid"
+          for attempt in {1..60}; do
+            if curl --fail --silent http://127.0.0.1:5068/api/v1/health/ready >/dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          cat "$RUNNER_TEMP/echoa-api.log"
+          exit 1
+      - run: npm run test:e2e:authenticated
+        working-directory: apps/web

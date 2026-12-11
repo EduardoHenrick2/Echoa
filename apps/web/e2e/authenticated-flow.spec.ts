@@ -1,0 +1,100 @@
+import { expect, test } from "@playwright/test";
+
+const demoEmail = "gabriel.demo@echoa.local";
+const demoPassword = process.env.ECHOA_DEMO_PASSWORD;
+
+test("authenticated synthetic learner completes the browser-to-API flow @authenticated", async ({ page, context }) => {
+  test.setTimeout(60_000);
+  test.skip(!demoPassword, "Set ECHOA_DEMO_PASSWORD after seeding the isolated local integration database.");
+
+  const proxyResponses: Array<{ path: string; status: number }> = [];
+  page.on("response", response => {
+    const url = new URL(response.url());
+    if (url.pathname.startsWith("/api/echoa/"))
+      proxyResponses.push({ path: url.pathname, status: response.status() });
+  });
+
+  await page.goto("/entrar");
+  await page.getByLabel("E-mail").fill(demoEmail);
+  await page.getByLabel("Senha").fill(demoPassword!);
+  const loginResponse = page.waitForResponse(response =>
+    response.url().includes("/api/echoa/auth/login") && response.request().method() === "POST");
+  await page.getByRole("button", { name: "Entrar" }).click();
+  expect((await loginResponse).status()).toBe(200);
+  await expect(page).toHaveURL("http://localhost:3000/");
+  await expect(page.getByText("CONTA DE DEMONSTRAÇÃO")).toBeVisible();
+
+  const authCookie = (await context.cookies("http://localhost:3000"))
+    .find(cookie => cookie.name === "echoa.auth");
+  expect(authCookie).toBeDefined();
+  expect(authCookie?.httpOnly).toBe(true);
+
+  await page.reload();
+  await expect(page.getByText("CONTA DE DEMONSTRAÇÃO")).toBeVisible();
+  await page.goto("/perfil");
+  await expect(page.getByRole("heading", { name: "Perfil e preferências" })).toBeVisible();
+  await expect(page.getByLabel("Nome de exibição")).toHaveValue("Gabriel");
+
+  const profile = await page.evaluate(async () => {
+    const response = await fetch("/api/echoa/me", { cache: "no-store" });
+    return { status: response.status, body: await response.json() };
+  });
+  expect(profile.status).toBe(200);
+  expect(profile.body).toMatchObject({ displayName: "Gabriel", isDemo: true });
+
+  const readProgress = () => page.evaluate(async () => {
+    const response = await fetch("/api/echoa/progress", { cache: "no-store" });
+    return { status: response.status, body: await response.json() };
+  });
+  const progressBefore = await readProgress();
+  expect(progressBefore.status).toBe(200);
+
+  await page.goto("/");
+  const xp = page.locator(".top-stat.xp strong");
+  const xpBefore = Number((await xp.textContent())?.replace(/\D/g, ""));
+  expect(Number.isFinite(xpBefore)).toBe(true);
+
+  await page.goto("/licoes/grammar-simple-past-01");
+  await page.getByRole("button", { name: "Iniciar tentativa" }).click();
+  await page.getByLabel("Sua resposta").fill("went");
+  await page.getByRole("button", { name: "Verificar resposta" }).click();
+  await expect(page.getByRole("status")).toContainText("Correct.");
+  await page.getByRole("button", { name: "Finalizar lição" }).click();
+  await expect(page.getByText("Tentativa concluída")).toBeVisible();
+
+  const progressAfter = await readProgress();
+  expect(progressAfter.status).toBe(200);
+  expect(progressAfter.body.totalActivities).toBe(progressBefore.body.totalActivities + 1);
+  expect(progressAfter.body.recentEvidence[0]).toMatchObject({ skill: "Grammar", correct: true });
+
+  await page.goto("/");
+  await expect(xp).toBeVisible();
+  const xpAfter = Number((await xp.textContent())?.replace(/\D/g, ""));
+  expect(xpAfter).toBeGreaterThan(xpBefore);
+
+  await page.goto("/perfil");
+  await page.getByRole("button", { name: "Sair da conta" }).click();
+  await expect(page).toHaveURL(/\/entrar$/);
+  expect((await context.cookies("http://localhost:3000"))
+    .some(cookie => cookie.name === "echoa.auth")).toBe(false);
+
+  const unauthenticated = await page.evaluate(async () => {
+    const response = await fetch("/api/echoa/me", { cache: "no-store" });
+    return response.status;
+  });
+  expect(unauthenticated).toBe(401);
+  await expect(page.getByText("Entre na sua conta")).toHaveCount(0);
+
+  const observedCalls = proxyResponses.map(item => ({
+    path: item.path.replace(/[0-9a-f-]{36}/gi, ":id"),
+    status: item.status,
+  }));
+  expect(proxyResponses.some(item => item.path === "/api/echoa/auth/csrf" && item.status === 200), JSON.stringify(observedCalls)).toBe(true);
+  expect(proxyResponses.some(item => item.path === "/api/echoa/auth/login" && item.status === 200), JSON.stringify(observedCalls)).toBe(true);
+  expect(proxyResponses.some(item => item.path === "/api/echoa/me" && item.status === 200), JSON.stringify(observedCalls)).toBe(true);
+  expect(proxyResponses.some(item => item.path === "/api/echoa/progress" && item.status === 200), JSON.stringify(observedCalls)).toBe(true);
+  expect(proxyResponses.some(item => /\/api\/echoa\/activities\/[^/]+\/attempts$/.test(item.path) && item.status === 201), JSON.stringify(observedCalls)).toBe(true);
+  expect(proxyResponses.some(item => /\/api\/echoa\/attempts\/[^/]+\/answer$/.test(item.path) && item.status === 200), JSON.stringify(observedCalls)).toBe(true);
+  expect(proxyResponses.some(item => /\/api\/echoa\/attempts\/[^/]+\/complete$/.test(item.path) && item.status === 200), JSON.stringify(observedCalls)).toBe(true);
+  expect(proxyResponses.some(item => item.path === "/api/echoa/me" && item.status === 401), JSON.stringify(observedCalls)).toBe(true);
+});
