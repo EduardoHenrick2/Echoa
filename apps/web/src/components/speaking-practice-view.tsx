@@ -74,6 +74,7 @@ export default function SpeakingPracticeView({ activity, planItemId }: { activit
     const utterance = new SpeechSynthesisUtterance(activity.audioText);
     utterance.lang = "en-US";
     utterance.rate = 0.85;
+    utterance.onerror = () => setError("A voz de referência não conseguiu reproduzir a frase. Você ainda pode praticar lendo a frase.");
     window.speechSynthesis.speak(utterance);
     setError("");
   }

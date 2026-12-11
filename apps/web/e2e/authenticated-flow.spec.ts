@@ -357,6 +357,24 @@ test("authenticated synthetic learner completes the browser-to-API flow @authent
   const stoppedTrack = page.getByRole("button", { name: "Reproduzir faixa original" });
   await expect(stoppedTrack).toBeFocused();
   await expect(page.locator(".music-lyrics .lyric-active")).toHaveCount(0);
+  await page.addInitScript(() => {
+    const browserSynthesis = window.speechSynthesis;
+    Object.defineProperty(window, "speechSynthesis", {
+      configurable: true,
+      value: {
+        cancel: () => browserSynthesis.cancel(),
+        speak: (utterance: SpeechSynthesisUtterance) => queueMicrotask(() => {
+          utterance.onerror?.(Object.assign(new Event("error"), { error: "synthesis-failed" }) as SpeechSynthesisErrorEvent);
+        }),
+      },
+    });
+  });
+  await page.goto("/musicas/morning-steps-01");
+  const failedTrackPlay = page.getByRole("button", { name: "Reproduzir faixa original" });
+  await failedTrackPlay.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".exercise-error[role='alert']")).toContainText("A voz do navegador não conseguiu reproduzir a faixa.");
+  await expect(failedTrackPlay).toBeEnabled();
   const anonymousContext = await browser.newContext();
   try {
     const anonymousPage = await anonymousContext.newPage();
@@ -485,6 +503,9 @@ test("authenticated synthetic learner completes the browser-to-API flow @authent
   });
   await page.goto("/licoes/speaking-repeat-01");
   await expect(page.getByRole("heading", { name: "Speaking: asking for directions" })).toBeVisible();
+  await page.getByRole("button", { name: "Ouvir referência" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".exercise-error[role='alert']")).toContainText("A voz de referência não conseguiu reproduzir a frase.");
   const startSpeaking = page.waitForResponse(response =>
     response.url().includes("/api/echoa/activities/speaking-repeat-01/attempts") && response.request().method() === "POST");
   await page.getByRole("button", { name: "Começar prática" }).click();
