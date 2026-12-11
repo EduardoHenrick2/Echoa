@@ -399,6 +399,19 @@ app.MapGet("/api/v1/dashboard", async (
         .Where(item => item.LearnerId == user.Id && item.PlanDate == today)
         .OrderBy(item => item.Position)
         .ToListAsync(cancellationToken);
+    if (items.Count != 0 && !items.Any(item => item.Status is DailyPlanStatus.Available or DailyPlanStatus.InProgress)
+        && items.FirstOrDefault(item => item.Status == DailyPlanStatus.Pending && item.ActivityCode != null) is { } lockedItem)
+    {
+        // Repair plans stalled by the previous completion flow. The status predicate
+        // prevents a concurrent request from moving an item backward.
+        await db.DailyPlanItems.Where(item => item.Id == lockedItem.Id && item.LearnerId == user.Id
+                && item.Status == DailyPlanStatus.Pending)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(item => item.Status, DailyPlanStatus.Available), cancellationToken);
+        items = await db.DailyPlanItems.AsNoTracking()
+            .Where(item => item.LearnerId == user.Id && item.PlanDate == today)
+            .OrderBy(item => item.Position)
+            .ToListAsync(cancellationToken);
+    }
     if (items.Count == 0)
     {
         var dailyMinutesTarget = await db.LearnerGoals.AsNoTracking()
@@ -951,6 +964,14 @@ app.MapPost("/api/v1/attempts/{attemptId:guid}/complete", async (
         if (planItem.Status != DailyPlanStatus.InProgress)
             return Results.Conflict(new { error = "plan_activity_not_in_progress" });
         planItem.Complete(completedAt);
+
+        var nextPlanItem = await db.DailyPlanItems
+            .Where(item => item.LearnerId == planItem.LearnerId && item.PlanDate == planItem.PlanDate
+                && item.LanguageCode == planItem.LanguageCode && item.Position > planItem.Position
+                && item.Status == DailyPlanStatus.Pending && item.ActivityCode != null)
+            .OrderBy(item => item.Position)
+            .FirstOrDefaultAsync(cancellationToken);
+        nextPlanItem?.MakeAvailable();
     }
     try { await db.SaveChangesAsync(cancellationToken); }
     catch (DbUpdateException)

@@ -55,6 +55,14 @@ public sealed class DailyPlanItem
         };
     }
 
+    public void MakeAvailable()
+    {
+        if (Status != DailyPlanStatus.Pending || ActivityCode is null)
+            throw new InvalidOperationException("Only a pending item linked to an activity can become available.");
+
+        Status = DailyPlanStatus.Available;
+    }
+
     public void Start(DateTimeOffset now)
     {
         if (Status != DailyPlanStatus.Available)

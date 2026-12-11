@@ -4,6 +4,7 @@ using System.Collections.Concurrent;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.AspNetCore.WebUtilities;
+using Echoa.Domain.Learning;
 using Echoa.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -44,6 +45,74 @@ public sealed class LearningApiOwnershipTests
             var specification = await response.Content.ReadAsStringAsync();
             Assert.Contains("/api/v1/dashboard", specification, StringComparison.Ordinal);
         }
+    }
+
+    [Fact]
+    public async Task DailyPlan_UnlocksActivitiesInOrderAndRecoversPreviouslyStalledPlan()
+    {
+        await using var factory = new EchoaApiFactory(RequiredIsolatedTestConnectionString());
+        using var learner = factory.CreateClient();
+        await using var setup = factory.Services.CreateAsyncScope();
+        var db = setup.ServiceProvider.GetRequiredService<EchoaDbContext>();
+        await db.Database.EnsureDeletedAsync();
+        await db.Database.MigrateAsync();
+        var email = await CreateConfirmedLearnerAsync(setup.ServiceProvider, "plan-sequence");
+        await LoginAsync(learner, email);
+
+        var dashboard = await learner.GetFromJsonAsync<DashboardResponse>("/api/v1/dashboard");
+        Assert.NotNull(dashboard);
+        var listening = dashboard.DailyPlan[0];
+        var vocabulary = dashboard.DailyPlan[1];
+        Assert.Equal("listening-coffee-01", listening.ActivityCode);
+        Assert.Equal("vocabulary-journey-01", vocabulary.ActivityCode);
+        using var premature = await SendJsonAsync(learner, HttpMethod.Post,
+            $"/api/v1/activities/{vocabulary.ActivityCode}/attempts", new { dailyPlanItemId = vocabulary.Id },
+            idempotencyKey: $"plan-{vocabulary.Id}");
+        Assert.Equal(HttpStatusCode.Conflict, premature.StatusCode);
+
+        using var started = await SendJsonAsync(learner, HttpMethod.Post,
+            $"/api/v1/activities/{listening.ActivityCode}/attempts", new { dailyPlanItemId = listening.Id },
+            idempotencyKey: $"plan-{listening.Id}");
+        Assert.Equal(HttpStatusCode.Created, started.StatusCode);
+        var attempt = await started.Content.ReadFromJsonAsync<AttemptResponse>();
+        Assert.NotNull(attempt);
+        using var answered = await SendJsonAsync(learner, HttpMethod.Put,
+            $"/api/v1/attempts/{attempt.AttemptId}/answer", new { answer = "no milk" });
+        Assert.Equal(HttpStatusCode.OK, answered.StatusCode);
+        var completePath = $"/api/v1/attempts/{attempt.AttemptId}/complete";
+        using var completed = await SendJsonAsync(learner, HttpMethod.Post, completePath, body: null);
+        Assert.Equal(HttpStatusCode.OK, completed.StatusCode);
+        using var replay = await SendJsonAsync(learner, HttpMethod.Post, completePath, body: null);
+        Assert.True((await replay.Content.ReadFromJsonAsync<CompletionResponse>())!.Replayed);
+
+        var persisted = await db.DailyPlanItems.AsNoTracking().OrderBy(item => item.Position).ToListAsync();
+        Assert.Equal(DailyPlanStatus.Completed, persisted[0].Status);
+        Assert.Equal(DailyPlanStatus.Available, persisted[1].Status);
+        Assert.All(persisted.Skip(2), item => Assert.Equal(DailyPlanStatus.Pending, item.Status));
+
+        // Recreate the state written by the old completion flow.
+        await db.DailyPlanItems.Where(item => item.Id == vocabulary.Id)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(item => item.Status, DailyPlanStatus.Pending));
+        var recovered = await learner.GetFromJsonAsync<DashboardResponse>("/api/v1/dashboard");
+        Assert.NotNull(recovered);
+        Assert.Equal(vocabulary.Id, Assert.Single(recovered.DailyPlan, item => item.Status == "Available").Id);
+        using var next = await SendJsonAsync(learner, HttpMethod.Post,
+            $"/api/v1/activities/{vocabulary.ActivityCode}/attempts", new { dailyPlanItemId = vocabulary.Id },
+            idempotencyKey: $"plan-{vocabulary.Id}");
+        Assert.Equal(HttpStatusCode.Created, next.StatusCode);
+        var vocabularyAttempt = await next.Content.ReadFromJsonAsync<AttemptResponse>();
+        Assert.NotNull(vocabularyAttempt);
+        using var vocabularyAnswer = await SendJsonAsync(learner, HttpMethod.Put,
+            $"/api/v1/attempts/{vocabularyAttempt.AttemptId}/answer", new { answer = "journey" });
+        Assert.Equal(HttpStatusCode.OK, vocabularyAnswer.StatusCode);
+        using var vocabularyCompletion = await SendJsonAsync(learner, HttpMethod.Post,
+            $"/api/v1/attempts/{vocabularyAttempt.AttemptId}/complete", body: null);
+        Assert.Equal(HttpStatusCode.OK, vocabularyCompletion.StatusCode);
+
+        var advanced = await learner.GetFromJsonAsync<DashboardResponse>("/api/v1/dashboard");
+        Assert.NotNull(advanced);
+        Assert.Equal("Completed", advanced.DailyPlan.Single(item => item.Id == vocabulary.Id).Status);
+        Assert.Equal(dashboard.DailyPlan[2].Id, Assert.Single(advanced.DailyPlan, item => item.Status == "Available").Id);
     }
 
     [Fact]

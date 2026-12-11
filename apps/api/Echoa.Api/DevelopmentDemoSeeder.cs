@@ -38,7 +38,6 @@ public sealed class DevelopmentDemoSeeder(
                 throw new InvalidOperationException($"Could not seed local demo account: {string.Join(", ", result.Errors.Select(error => error.Code))}.");
         }
 
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
         var hasEstimates = await db.SkillEstimates.AnyAsync(estimate => estimate.LearnerId == learner.Id, cancellationToken);
         if (!hasEstimates)
         {
@@ -58,20 +57,6 @@ public sealed class DevelopmentDemoSeeder(
         {
             db.ProficiencyEstimates.Add(ProficiencyEstimate.Create(
                 learner.Id, "en", 5.1m, 0.42m, "demo-v1", DateTimeOffset.UtcNow));
-        }
-
-        var hasPlan = await db.DailyPlanItems.AnyAsync(item => item.LearnerId == learner.Id && item.PlanDate == today, cancellationToken);
-        if (!hasPlan)
-        {
-            var activities = new (string Title, string Detail, int Minutes, string? ActivityCode)[]
-            {
-                ("Conversation", "Simple Past", 10, "grammar-simple-past-01"), ("Vocabulary", "Review", 10, null),
-                ("Grammar", "Simple Past", 20, "grammar-simple-past-01"), ("Reading", "Comprehension", 15, "reading-park-01"),
-                ("Practice", "Reinforcement", 5, null)
-            };
-            db.DailyPlanItems.AddRange(activities.Select((activity, index) => DailyPlanItem.Create(
-                learner.Id, "en", today, index, activity.Title, activity.Detail, activity.Minutes,
-                index == 0 ? DailyPlanStatus.Available : DailyPlanStatus.Pending, activity.ActivityCode)));
         }
 
         await db.SaveChangesAsync(cancellationToken);

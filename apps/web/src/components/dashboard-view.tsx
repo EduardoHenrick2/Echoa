@@ -3,14 +3,13 @@
 import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
 import { EchoaBrand } from "@/components/echoa-brand";
 import {
   ArrowRight, AudioLines, BookOpen, CalendarDays, Check, ChevronDown,
-  ChevronRight, Flame, Headphones, House, Layers3, Lightbulb,
-  MessageCircle, Mic2, Pencil, Play, Sparkles, Trophy, ChartNoAxesColumnIncreasing,
+  Flame, Headphones, House, Layers3, Lightbulb,
+  MessageCircle, Pencil, Play, Sparkles, Trophy, ChartNoAxesColumnIncreasing,
 } from "lucide-react";
-import type { DashboardData, PlanStatus, SkillName } from "@/lib/dashboard";
+import type { DashboardData, DashboardPlanItem, PlanStatus, SkillName } from "@/lib/dashboard";
 
 const navigation = [
   { label: "Início", icon: House }, { label: "Lições", icon: BookOpen },
@@ -44,14 +43,6 @@ const skillIcons: Record<SkillName, typeof Headphones> = {
   Vocabulary: Sparkles,
 };
 
-function planIcon(title: string) {
-  const normalized = title.toLocaleLowerCase();
-  if (normalized.includes("conversa") || normalized.includes("speaking")) return Mic2;
-  if (normalized.includes("vocabul")) return Layers3;
-  if (normalized.includes("exerc")) return Check;
-  return BookOpen;
-}
-
 function formatScore(value: number | null) {
   return value === null ? "—" : value.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 }
@@ -63,6 +54,33 @@ function statusLabel(status: PlanStatus) {
     case "Completed": return "Concluída";
     default: return "Pendente";
   }
+}
+
+function PlanRow({ task, index }: { task: DashboardPlanItem; index: number }) {
+  const isNext = task.status === "Available" || task.status === "InProgress";
+  const isDone = task.status === "Completed";
+  const href = isNext && task.activityCode && !task.id.startsWith("demo-")
+    ? `/licoes/${task.activityCode}?planItemId=${task.id}`
+    : null;
+  const status = statusLabel(task.status);
+  const classes = `plan-row ${isNext ? "task-active" : ""} ${isDone ? "task-done" : ""}`;
+  const content = (
+    <>
+      <span className="task-number" aria-hidden="true">{isDone ? <Check size={13} /> : `0${index + 1}`}</span>
+      <span className="task-copy"><strong>{task.title}</strong><span>· {task.detail}</span></span>
+      <span className="task-time">{task.durationMinutes} min</span>
+      <span className="task-status">{status}</span>
+      {href && <span className="task-action" aria-hidden="true"><Play size={14} fill="currentColor" /></span>}
+    </>
+  );
+  if (!href) return <div className={classes}>{content}</div>;
+
+  return (
+    <Link href={href} className={classes}
+      aria-label={`${task.status === "InProgress" ? "Retomar" : "Iniciar"} ${task.title}, ${task.detail}, ${task.durationMinutes} minutos, ${status}`}>
+      {content}
+    </Link>
+  );
 }
 
 function JourneyMap({ score }: { score: number | null }) {
@@ -90,23 +108,12 @@ function EchoMascot() {
 
 export default function DashboardView({ data }: { data: DashboardData }) {
   const [activeNav, setActiveNav] = useState("Início");
-  const planItems = data.dailyPlan;
-  const router = useRouter();
-  const initialActive = Math.max(0, planItems.findIndex((item) => item.status === "Available" || item.status === "InProgress"));
-  const [activeTask, setActiveTask] = useState(initialActive);
+  const planItems = data.planDate === "demo" ? data.dailyPlan : data.dailyPlan.filter(item => item.activityCode !== null);
   const completedCount = planItems.filter((item) => item.status === "Completed").length;
   const totalMinutes = planItems.reduce((total, item) => total + item.durationMinutes, 0);
   const weakestSkill = data.competencies.filter((item) => item.value !== null).toSorted((a, b) => a.value! - b.value!)[0];
   const scorePercent = data.fluencyScore === null ? 0 : Math.max(0, Math.min(100, data.fluencyScore * 10));
 
-  function selectActivity(index: number) {
-    setActiveTask(index);
-    const item = planItems[index];
-    if (!item || item.id.startsWith("demo-")) return;
-    if (item.title.toLocaleLowerCase().includes("vocabul")) { router.push("/vocabulario"); return; }
-    if (!item.activityCode || !["Available", "InProgress"].includes(item.status)) return;
-    router.push(`/licoes/${item.activityCode}?planItemId=${item.id}`);
-  }
   return (
     <main className="app-shell">
       <header className="topbar">
@@ -130,7 +137,9 @@ export default function DashboardView({ data }: { data: DashboardData }) {
 
             <div className="lower-grid">
               <section className="panel plan-panel"><div className="panel-title"><span className="title-icon cyan"><CalendarDays size={20} /></span><h2>Plano de hoje</h2><span className="plan-total">≈ {totalMinutes} min</span></div>
-                {planItems.length > 0 ? <div className="plan-list">{planItems.map((task, index) => {const Icon=planIcon(task.title);const isActive=activeTask===index;const isDone=task.status==="Completed";return <button key={task.id} aria-pressed={isActive} aria-label={`${task.title}, ${task.detail}, ${task.durationMinutes} minutos, ${statusLabel(task.status)}${task.status==="InProgress"?", retomar atividade":""}`} className={`plan-row ${isActive?"task-active":""} ${isDone?"task-done":""}`} onClick={()=>selectActivity(index)}><span className="task-number">{isDone?<Check size={13}/>:`0${index+1}`}</span><Icon className="task-icon" size={17}/><span className="task-copy"><strong>{task.title}</strong><span>· {task.detail}</span></span><span className="task-time">≈ {task.durationMinutes} min</span><span className="task-action">{isActive?<Play size={14} fill="currentColor"/>:<ChevronRight size={16}/>}</span></button>})}</div> : <p className="empty-plan">Seu plano de hoje ainda não foi criado.</p>}
+                {planItems.length > 0 ? (
+                  <div className="plan-list">{planItems.map((task, index) => <PlanRow key={task.id} task={task} index={index} />)}</div>
+                ) : <p className="empty-plan">Seu plano de hoje ainda não foi criado.</p>}
                 <div className="plan-footer"><span><Check size={14}/> {completedCount} de {planItems.length} atividades concluídas</span><div className="mini-progress"><i style={{width: planItems.length ? `${(completedCount / planItems.length) * 100}%` : "0%"}} /></div></div>
               </section>
 
