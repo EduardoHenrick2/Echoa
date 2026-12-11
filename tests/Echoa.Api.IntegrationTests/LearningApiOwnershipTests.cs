@@ -11,12 +11,23 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 using Npgsql;
 
 namespace Echoa.Api.IntegrationTests;
 
 public sealed class LearningApiOwnershipTests
 {
+    [Fact]
+    public void ApiStartup_RejectsMissingDatabaseConfiguration()
+    {
+        using var factory = new MissingDatabaseConfigurationFactory();
+
+        var exception = Assert.Throws<OptionsValidationException>(() => factory.CreateClient());
+
+        Assert.Contains("ConnectionStrings:Echoa", exception.Message);
+    }
+
     [Fact]
     public async Task AuthenticatedLearners_CannotAccessEachOthersLearningResources_AndSubmissionsAreIdempotent()
     {
@@ -398,6 +409,20 @@ public sealed class LearningApiOwnershipTests
                 new Dictionary<string, string?>
                 {
                     ["ConnectionStrings:Echoa"] = connectionString,
+                    ["Echoa:SeedDemoData"] = "false"
+                }));
+        }
+    }
+
+    private sealed class MissingDatabaseConfigurationFactory : WebApplicationFactory<Program>
+    {
+        protected override void ConfigureWebHost(IWebHostBuilder builder)
+        {
+            builder.UseEnvironment("Development");
+            builder.ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(
+                new Dictionary<string, string?>
+                {
+                    ["ConnectionStrings:Echoa"] = "",
                     ["Echoa:SeedDemoData"] = "false"
                 }));
         }

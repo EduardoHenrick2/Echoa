@@ -14,7 +14,7 @@ The product prompt authorizes the full build and orders work in phases. Keep thi
 - [x] Create Next.js/React/TypeScript/Tailwind app with stable pinned dependencies and UI quality scripts.
 - [x] Create ASP.NET Core API and Domain/Application/Infrastructure projects targeting .NET 10 LTS / EF Core 10 LTS.
 - [x] Add PostgreSQL 18 local container configuration. Docker Compose config parses and PostgreSQL 18.7 ran healthy locally on port 5433 because 5432 was occupied.
-- [ ] Add health/readiness, configuration validation, structured safe logging and OpenAPI. (Liveness/readiness and development OpenAPI work; database readiness returned 200; production logging/configuration validation remain.)
+- [ ] Add health/readiness, configuration validation, structured safe logging and OpenAPI. (Liveness/readiness and development OpenAPI are implemented; database connection options now validate on startup; compact JSON console logs are enabled with Identity logs restricted to warnings and errors. Production OpenAPI and deployment logging review remain.)
 - [x] Add CI that runs the existing web/API checks and migration script generation. (Dependency audit runs for web production dependencies; secret scanning depends on GitHub repository settings.)
 - [x] Run and record web/backend builds and baseline tests.
 
@@ -65,7 +65,7 @@ The product prompt authorizes the full build and orders work in phases. Keep thi
 
 ## Phases 13–14 — Security, performance and production readiness
 
-- [ ] Threat model, abuse/rate controls, dependency/secret scan, resource-level auth checks, privacy export/deletion. (Identity routes now use a 30-per-minute fixed-window limit per IP and route; limiter state is per process and trusted-proxy deployment configuration remains open. Authenticated no-store JSON export and password-confirmed transactional account deletion are implemented and covered against isolated accounts.)
+- [ ] Threat model, abuse/rate controls, dependency/secret scan, resource-level auth checks, privacy export/deletion. (Development Identity routes use a 30-per-minute fixed-window limit per IP and route; limiter state is per process and trusted-proxy deployment configuration remains open. Authenticated no-store JSON export and password-confirmed transactional account deletion are implemented and covered against isolated accounts.)
 - [ ] Measure performance and add cache/queue/storage only for a proved bottleneck/use case.
 - [ ] Complete E2E, responsive, accessibility, migration/restore and recovery checks.
 - [ ] Production hosting, paid services and deployment require separate authorization.

@@ -14,11 +14,21 @@ using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
 using System.Threading.RateLimiting;
 using System.Text.Json;
+using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Logging;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Logging.ClearProviders();
+builder.Logging.AddJsonConsole(options => options.JsonWriterOptions = new JsonWriterOptions { Indented = false });
+builder.Logging.AddFilter("Microsoft.AspNetCore.Identity", LogLevel.Warning);
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
+builder.Services.AddOptions<EchoaDatabaseOptions>()
+    .Configure(options => options.ConnectionString = builder.Configuration.GetConnectionString("Echoa") ?? string.Empty)
+    .Validate(options => !string.IsNullOrWhiteSpace(options.ConnectionString),
+        "ConnectionStrings:Echoa must be configured before the API starts.")
+    .ValidateOnStart();
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -32,8 +42,8 @@ builder.Services.AddRateLimiter(options =>
             AutoReplenishment = true
         }));
 });
-builder.Services.AddDbContext<EchoaDbContext>(options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("Echoa")));
+builder.Services.AddDbContext<EchoaDbContext>((services, options) =>
+    options.UseNpgsql(services.GetRequiredService<IOptions<EchoaDatabaseOptions>>().Value.ConnectionString));
 builder.Services.AddSingleton<ITutorTextProvider, SyntheticTutorTextProvider>();
 builder.Services.AddSingleton<LearningActivityCatalog>();
 builder.Services.AddSingleton<OriginalMusicCatalog>();
@@ -845,3 +855,8 @@ record DeleteLearnerRequest(string? Password);
 record RegisterLearnerRequest(string? Email, string? Password, string? DisplayName, string? PreferredUiLanguage);
 
 public partial class Program;
+
+public sealed class EchoaDatabaseOptions
+{
+    public string ConnectionString { get; set; } = string.Empty;
+}
