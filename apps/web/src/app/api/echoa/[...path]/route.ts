@@ -1,8 +1,8 @@
-import { NextRequest } from "next/server";
+import type { NextRequest } from "next/server";
 
 type RouteContext = { params: Promise<{ path: string[] }> };
 
-const GET_ROUTES = new Set(["auth/csrf", "me", "dashboard", "progress", "goals", "achievements", "speaking/history", "vocabulary/reviews", "music/catalog"]);
+const GET_ROUTES = new Set(["auth/csrf", "me", "me/export", "dashboard", "progress", "goals", "achievements", "speaking/history", "vocabulary/reviews", "music/catalog"]);
 const POST_ROUTES = new Set([
   "auth/register",
   "auth/login",
@@ -16,6 +16,7 @@ const POST_ROUTES = new Set([
 
 function isAllowed(path: string, method: string) {
   if (method === "GET") return GET_ROUTES.has(path) || path === "activities" || /^activities\/[a-z0-9-]{1,80}$/i.test(path) || /^music\/tracks\/[a-z0-9-]{1,80}$/i.test(path);
+  if (method === "DELETE") return path === "me";
   if (method === "PUT") return path === "goals" || /^attempts\/[0-9a-f-]{36}\/answer$/i.test(path);
   if (method === "PATCH") return path === "me";
   if (method === "POST") {
@@ -82,3 +83,4 @@ export const GET = proxy;
 export const POST = proxy;
 export const PUT = proxy;
 export const PATCH = proxy;
+export const DELETE = proxy;

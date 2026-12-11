@@ -10,13 +10,22 @@ Last audited: 2026-12-11 (America/Sao_Paulo).
 - No application sources, manifests, DB schema, CI, API or tests existed at baseline. No pre-existing user modifications were found.
 - The master build prompt defines the product and stack; see `ARCHITECTURE.md` and `DECISIONS.md`.
 
-## Host tooling observed
+## Host tooling observed at initial setup
 
 - Node.js `v26.13.1`; npm `11.20.0`. Repository CI/runtime target is Node 24 LTS (`.nvmrc`).
 - .NET 10.0.405 SDK installed locally under the ignored task `work/.tools/dotnet10`; repository pins it through `global.json`. The global host also has SDK `11.0.100` and runtimes 10.0.15 / 11.0.0.
 - Docker CLI is installed. Docker daemon probe did not return within the initial timeout; verify daemon availability separately before using containers.
 - Python, `psql`, `uv`, and GitHub CLI were not found in PATH during the initial probe. No local PostgreSQL CLI is required if the Docker engine is usable.
 - These are host observations, not repository pins. See `TOOLS_AND_PROVIDERS.md` for official version research.
+
+## Current workstation verification (2026-12-11)
+
+- Node.js `v24.22.1` and npm `12.2.1` match the repository's Node 24 runtime target. `npm ci` installed 352 packages; it emitted peer-range warnings because ESLint 10.16.0 is newer than the ESLint 9 maximum declared by several plugins bundled under `eslint-config-next`.
+- The pinned .NET SDK 10.0.405 was installed user-locally at `C:\Users\Eduardo\.codex\tools\dotnet-sdk-10.0.405`; `global.json` was not changed. A dedicated NuGet cache at `C:\Users\Eduardo\.codex\tools\nuget-echoa` avoids an incomplete package already present in the shared global cache (`NU5037` for `Microsoft.CodeAnalysis.Workspaces.MSBuild` 5.0.0).
+- The Docker CLI is present, but Docker Desktop/daemon is unavailable. TCP port 5432 is owned by a `postgres.exe` process whose service/database could not be safely identified; no connection or write was made to it. Port 5433 is free. API integration tests remain blocked until an isolated disposable PostgreSQL instance is available.
+- Current safe checks: Web typecheck, lint, production build and three API-proxy unit tests passed; .NET Release solution build passed with zero warnings/errors; Domain tests passed (39), Application tests passed (70); EF idempotent migration script generation passed without connecting to a database. `npm audit --omit=dev --audit-level=moderate` and `.NET list package --vulnerable --include-transitive` found no reported vulnerable packages. The PostgreSQL-backed API integration suite was not run.
+- The profile data-export and account-deletion web proxy paths were missing from the frontend method allowlist/handlers. The allowlist and DELETE handler are now covered by three Node built-in tests; account authorization and CSRF enforcement remain in the API.
+- Audit documentation was committed as `826c99b` and pushed only to `codex/echoa-autonomous-development`.
 
 ## Approved references and visual requirements
 
