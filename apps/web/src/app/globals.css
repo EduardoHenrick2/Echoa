@@ -1,6 +1,19 @@
 @import "tailwindcss";
 
-:root{--bg:#080c1d;--surface:#10172d;--surface-2:#0c1328;--line:#293555;--line-bright:#5365a7;--text:#f3f5ff;--muted:#a8b0c9;--subtle:#7783a5;--cyan:#21e2e6;--cyan-deep:#09bfcf;--violet:#8c7cff;--font-sans:Arial,Helvetica,sans-serif;--pixel-step:4px;--radius-panel:4px;--radius-control:2px;--shadow-hard:3px 3px 0 #040817}
+:root{
+  color-scheme:dark;
+  --bg:#080c1d; --surface:#10172d; --surface-2:#0c1328; --surface-raised:#151f39;
+  --line:#293555; --line-bright:#5365a7; --line-focus:#83ffff;
+  --text:#f3f5ff; --muted:#a8b0c9; --subtle:#7783a5;
+  --cyan:#21e2e6; --cyan-deep:#09bfcf; --blue:#61b9ff; --violet:#8c7cff;
+  --success:#67e3bd; --warning:#ffd47b; --danger:#ff9ba8;
+  --font-sans:Arial,Helvetica,sans-serif;
+  --text-xs:.75rem; --text-sm:.875rem; --text-md:1rem; --text-lg:1.25rem; --text-xl:1.75rem; --text-display:clamp(2rem,3.2vw,3.0625rem);
+  --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-5:20px; --space-6:24px; --space-8:32px; --space-10:40px; --space-12:48px;
+  --pixel-step:4px; --radius-panel:4px; --radius-control:2px; --radius-pill:999px;
+  --shadow-hard:3px 3px 0 #040817; --shadow-raised:5px 5px 0 #040817;
+  --motion-fast:120ms; --motion-standard:180ms; --ease-ui:cubic-bezier(.2,.7,.2,1);
+}
 *{box-sizing:border-box}
 html{min-height:100%;background:var(--bg)}
 body{margin:0;background:radial-gradient(ellipse at 55% 0%,#141a38 0%,var(--bg) 55%);color:var(--text);font-family:Arial,Helvetica,sans-serif;font-size:14px}

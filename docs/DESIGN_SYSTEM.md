@@ -25,11 +25,20 @@ The supplied images are retained as documentation references at `docs/design-ref
 
 ### Tokens and pixel rules
 
-- Keep the audited color tokens: `--bg: #080c1d`, `--surface: #10172d`, `--surface-2: #0c1328`, `--line: #293555`, `--line-bright: #5365a7`, `--text: #f3f5ff`, `--muted: #a8b0c9`, `--subtle: #7783a5`, `--cyan: #21e2e6`, `--cyan-deep: #09bfcf`, and `--violet: #8c7cff`. Reserve cyan for active controls/progress, violet for frame detail, and status colors for semantic states.
-- Use a 4px visual pixel step for block shapes and crisp artwork. Keep interface outlines 1px; use 4px panel corners, 2px control corners, and a hard 3px offset shadow on the primary Dashboard frames. Avoid blurred panel shadows, repeated glow, and decorative gradients on controls.
-- Keep pixel art as a focused visual layer: journey landscape, small mascot treatment and selected status markers. Do not pixelate paragraphs, charts, or every icon. Use `shape-rendering: crispEdges` and `image-rendering: pixelated` only for authored pixel assets.
+- Global CSS custom properties now cover navy and raised surfaces, borders and focus, cyan/blue/violet accents, semantic success/warning/danger, readable foreground tiers, a compact type scale, 4px-based spacing, panel/control/pill radii, hard pixel shadows, and fast/standard motion. `apps/web/src/app/globals.css` is the token source of truth.
+- Keep a 4px visual pixel step for authored block art. Use 1px interface outlines, 4px panel corners, 2px control corners, and a 3px offset frame shadow. Avoid blurred panel shadows, repeated glow and gradients on controls.
+- Keep pixel art focused on the journey landscape, mascot and selected status markers. Do not pixelate paragraphs, charts or every icon. Reserve crisp-edge/image-rendering treatment for authored pixel assets.
 - Keep Arial/Helvetica for body copy and the existing bold readable heading treatment. No local display font was present in the audited checkout; do not make body copy pixel-styled or depend on an unavailable font.
-- Preserve the current Echoa E/wave logo and blue companion. Do not substitute a generic robot, stock portrait, or screenshot crop. New sprites must be consistent with the existing blue companion and authored for Echoa.
+- Preserve the current Echoa E/wave logo and blue companion. Do not substitute a generic robot, stock portrait or screenshot crop. New sprites must be consistent with the existing blue companion and authored for Echoa.
+
+### Shared primitives
+
+`apps/web/src/components/pixel-ui.tsx` and `pixel-ui.module.css` provide reusable `PixelPanel`, `PixelButton`, `PixelProgress`, `PixelBadge`, `PixelIcon`, `PixelSectionHeader`, `PixelEmptyState`, `PixelLoadingState` and `PixelErrorState`. Use them where they fit; do not wrap every content group in a card merely to apply the visual language. Keep domain-specific layout and semantics in the feature component.
+
+- Buttons support links and native disabled/button behavior, retain keyboard focus, and use square cyan/raised navy treatments.
+- Progress exposes bounded progressbar values and text labels. Only render it when real numeric progress exists.
+- Empty, loading and error states announce appropriately; loading and shared transitions respect reduced motion.
+- Badges include readable text, not color alone. Icons are decorative unless an accessible label is supplied.
 
 ### Dashboard data rules
 
@@ -37,6 +46,12 @@ The supplied images are retained as documentation references at `docs/design-ref
 - In authenticated views, mark only the current value supported by learner data. Do not fabricate completed/future island scores, CEFR labels, or milestone history. The development preview may retain its example values only while it is visibly labeled illustrative.
 - XP, game level and practice streak remain distinct from fluency estimates. Keep confidence and provisional-estimate caveats near the supported metric.
 - At mobile widths, keep the existing compact navigation and readable single-column order. Keep the current fluency marker within the journey scene and preserve a clear text alternative through meter semantics.
+
+### Lessons catalog slice
+
+- `/licoes` now uses the shared frame, section header, icon, badge, action and state primitives. Skill filters and counts derive only from the published activities returned by the API. The cards retain title, introduction/objective, question preview, difficulty/practice flag and activity link.
+- Per-activity learner progress is not part of the current `GET /api/v1/activities` response. The catalog links to `/evolucao` for evidence-backed progress and does not fabricate started/completed states or percentages. Add per-activity progress only alongside an explicitly owned, learner-scoped API contract.
+- Empty, loading, error, unauthorized and retry states remain available. Session flow and activity endpoints are unchanged.
 
 ## Interaction and accessibility
 
@@ -48,4 +63,4 @@ The supplied images are retained as documentation references at `docs/design-ref
 
 ## Brand asset
 
-The reference screenshots inform layout and treatment, but are not production assets. The clean transparent `public/brand/echoa-mark.svg` now preserves the approved E/wave symbol, and `EchoaBrand`/`EchoaMark` share it across the Dashboard, auth and module headers. Any new pixel landscape, avatar or character asset must be original or appropriately licensed. Storybook remains a candidate if the component set becomes substantial; it is not part of the initial scaffold.
+The reference screenshots inform layout and treatment, but are not production assets. The clean transparent `public/brand/echoa-mark.svg` preserves the approved E/wave symbol, and `EchoaBrand`/`EchoaMark` share it across the Dashboard, auth and module headers. The authored `public/art/journey-islands.svg` is the current landscape asset. The companion is a CSS-built illustration; the public asset inventory has no character sprite sheet or separate icon atlas. Keep that inventory intentional: place authored/reviewed brand marks in `public/brand/`, original scenes/sprites in `public/art/`, and consume them through shared components. Keep Lucide as the line-icon set; do not use stock imagery or crop reference screenshots. Any new character/landscape must be original or appropriately licensed. Do not pixelate arbitrary photos into permanent assets. Storybook remains a candidate if the component set becomes substantial; it is not part of the initial scaffold.
