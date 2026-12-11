@@ -110,7 +110,7 @@ export default function DashboardView({ data }: { data: DashboardData }) {
       <header className="topbar">
         <a className="brand" href="#inicio" aria-label="Echoa início"><span className="brand-mark"><b>E</b><AudioLines size={20} strokeWidth={2.8} /></span><span>Echoa</span></a>
         <div className="topbar-divider" />
-        <div className="top-stats"><div className="top-stat streak"><Flame /><strong>{data.isDemo ? "12 dias" : "— dias"}</strong></div><div className="top-stat xp"><span className="xp-gem">✣</span><strong>{data.isDemo ? "3.420 XP" : "— XP"}</strong></div><div className="top-stat level"><strong>{data.isDemo ? "Nível 14" : "Nível —"}</strong></div></div>
+        <div className="top-stats"><div className="top-stat streak"><Flame /><strong>{data.isDemo ? "12 dias" : "— dias"}</strong></div><div className="top-stat xp"><span className="xp-gem">✣</span><strong>{data.totalXp.toLocaleString("pt-BR")} XP</strong></div><div className="top-stat level"><strong>Nível {data.gameLevel}</strong></div></div>
         <Link href="/perfil" className="profile-button" aria-label={`Perfil de ${data.learner.displayName || "aprendiz"}`}><span>{(data.learner.displayName || "E").charAt(0).toUpperCase()}</span><ChevronDown size={17} /></Link>
       </header>
 

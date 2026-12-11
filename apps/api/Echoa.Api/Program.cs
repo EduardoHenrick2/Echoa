@@ -214,6 +214,9 @@ app.MapGet("/api/v1/dashboard", async (
         .Where(item => item.LearnerId == user.Id && item.PlanDate == today)
         .OrderBy(item => item.Position)
         .ToListAsync(cancellationToken);
+    var totalXp = await db.ExperienceLedger.AsNoTracking()
+        .Where(entry => entry.LearnerId == user.Id)
+        .SumAsync(entry => (long?)entry.Points, cancellationToken) ?? 0L;
     var competencies = Enum.GetValues<LearningSkill>().Select(skill =>
     {
         var estimate = estimates.Where(item => item.Skill == skill).OrderByDescending(item => item.UpdatedAt).FirstOrDefault();
@@ -228,6 +231,8 @@ app.MapGet("/api/v1/dashboard", async (
         fluencyScore = proficiency?.Value,
         fluencyConfidence = proficiency?.Confidence,
         fluencyUpdatedAt = proficiency?.UpdatedAt,
+        totalXp,
+        gameLevel = ExperienceLedgerEntry.LevelForTotalXp(totalXp),
         competencies,
         dailyPlan = items.Select(item => new
         {
@@ -609,7 +614,8 @@ app.MapPost("/api/v1/attempts/{attemptId:guid}/complete", async (
             .SingleOrDefaultAsync(evidence => evidence.AttemptId == attemptId, cancellationToken);
         return previousEvidence is null
             ? Results.Conflict(new { error = "completed_attempt_evidence_missing" })
-            : Results.Ok(new { attempt.Id, status = attempt.Status.ToString(), score = previousEvidence.Score, replayed = true });
+            : Results.Ok(new { attempt.Id, status = attempt.Status.ToString(), score = previousEvidence.Score,
+                xpAwarded = await db.ExperienceLedger.AsNoTracking().Where(entry => entry.AttemptId == attemptId).Select(entry => (int?)entry.Points).SingleOrDefaultAsync(cancellationToken), replayed = true });
     }
     var answer = await db.ActivityAnswers.SingleOrDefaultAsync(
         item => item.AttemptId == attemptId && item.LearnerId == user.Id, cancellationToken);
@@ -620,6 +626,8 @@ app.MapPost("/api/v1/attempts/{attemptId:guid}/complete", async (
     attempt.Complete(score, completedAt);
     var newEvidence = LearningEvidence.FromCompletedAttempt(attempt, "deterministic-text-v1");
     db.LearningEvidence.Add(newEvidence);
+    var xpAward = ExperienceLedgerEntry.ForCompletedAttempt(attempt);
+    db.ExperienceLedger.Add(xpAward);
     var observations = await (from evidence in db.LearningEvidence.AsNoTracking()
                               join sourceAttempt in db.ActivityAttempts.AsNoTracking() on evidence.AttemptId equals sourceAttempt.Id
                               where evidence.LearnerId == user.Id
@@ -666,9 +674,11 @@ app.MapPost("/api/v1/attempts/{attemptId:guid}/complete", async (
         var concurrent = await db.LearningEvidence.AsNoTracking()
             .SingleOrDefaultAsync(item => item.AttemptId == attemptId && item.LearnerId == user.Id, cancellationToken);
         if (concurrent is null) return Results.Conflict(new { error = "attempt_completion_conflict" });
-        return Results.Ok(new { attemptId, status = ActivityAttemptStatus.Completed.ToString(), score = concurrent.Score, replayed = true });
+        var concurrentXp = await db.ExperienceLedger.AsNoTracking().Where(entry => entry.AttemptId == attemptId)
+            .Select(entry => (int?)entry.Points).SingleOrDefaultAsync(cancellationToken);
+        return Results.Ok(new { attemptId, status = ActivityAttemptStatus.Completed.ToString(), score = concurrent.Score, xpAwarded = concurrentXp, replayed = true });
     }
-    return Results.Ok(new { attemptId, status = attempt.Status.ToString(), score, replayed = false });
+    return Results.Ok(new { attemptId, status = attempt.Status.ToString(), score, xpAwarded = xpAward.Points, replayed = false });
 }).RequireAuthorization().WithName("CompleteActivityAttempt").WithTags("Activities");
 
 if (app.Environment.IsDevelopment() && app.Configuration.GetValue<bool>("Echoa:SeedDemoData"))

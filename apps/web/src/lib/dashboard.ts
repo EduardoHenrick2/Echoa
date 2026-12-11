@@ -37,6 +37,8 @@ export interface DashboardData {
   fluencyScore: number | null;
   fluencyConfidence: number | null;
   fluencyUpdatedAt: string | null;
+  totalXp: number;
+  gameLevel: number;
   competencies: DashboardSkill[];
   dailyPlan: DashboardPlanItem[];
 }
@@ -53,6 +55,8 @@ export function createDemoDashboard(): DashboardData {
     fluencyScore: 5.1,
     fluencyConfidence: 0.42,
     fluencyUpdatedAt: null,
+    totalXp: 3420,
+    gameLevel: 14,
     competencies: [
       { skill: "Listening", value: 6.4, confidence: 0.55 },
       { skill: "Speaking", value: 5.2, confidence: 0.55 },

@@ -109,6 +109,44 @@ namespace Echoa.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Echoa.Domain.Learning.ExperienceLedgerEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AttemptId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("EarnedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("LearnerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Points")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Rule")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AttemptId", "LearnerId");
+
+                    b.HasIndex("LearnerId", "EarnedAt");
+
+                    b.HasIndex("LearnerId", "AttemptId", "Rule")
+                        .IsUnique();
+
+                    b.ToTable("experience_ledger", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_experience_ledger_points", "\"Points\" > 0");
+                        });
+                });
+
             modelBuilder.Entity("Echoa.Domain.Learning.LearningActivityAttempt", b =>
                 {
                     b.Property<Guid>("Id")
@@ -671,6 +709,22 @@ namespace Echoa.Infrastructure.Persistence.Migrations
                     b.HasOne("Echoa.Infrastructure.Persistence.EchoaUser", null)
                         .WithMany()
                         .HasForeignKey("LearnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Echoa.Domain.Learning.ExperienceLedgerEntry", b =>
+                {
+                    b.HasOne("Echoa.Infrastructure.Persistence.EchoaUser", null)
+                        .WithMany()
+                        .HasForeignKey("LearnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Echoa.Domain.Learning.LearningActivityAttempt", null)
+                        .WithMany()
+                        .HasForeignKey("AttemptId", "LearnerId")
+                        .HasPrincipalKey("Id", "LearnerId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

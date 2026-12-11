@@ -105,9 +105,14 @@ public sealed class LearningApiOwnershipTests
         var completion = await SendJsonAsync(learnerA, HttpMethod.Post,
             $"/api/v1/attempts/{attempt.AttemptId}/complete", body: null);
         Assert.Equal(HttpStatusCode.OK, completion.StatusCode);
+        var completionResult = await completion.Content.ReadFromJsonAsync<CompletionResponse>();
+        Assert.NotNull(completionResult);
+        Assert.True(completionResult.XpAwarded > 0);
         var duplicateCompletion = await SendJsonAsync(learnerA, HttpMethod.Post,
             $"/api/v1/attempts/{attempt.AttemptId}/complete", body: null);
-        Assert.True((await duplicateCompletion.Content.ReadFromJsonAsync<CompletionResponse>())!.Replayed);
+        var duplicateCompletionResult = await duplicateCompletion.Content.ReadFromJsonAsync<CompletionResponse>();
+        Assert.True(duplicateCompletionResult!.Replayed);
+        Assert.Equal(completionResult.XpAwarded, duplicateCompletionResult.XpAwarded);
 
         await using var verificationScope = factory.Services.CreateAsyncScope();
         var verificationDb = verificationScope.ServiceProvider.GetRequiredService<EchoaDbContext>();
@@ -128,6 +133,8 @@ public sealed class LearningApiOwnershipTests
         var evidence = await verificationDb.LearningEvidence.SingleAsync(item => item.AttemptId == attempt.AttemptId);
         Assert.Equal(evidence.LearnerId, (await verificationDb.ActivityAttempts.SingleAsync(item => item.Id == attempt.AttemptId)).LearnerId);
         Assert.Equal(1, await verificationDb.LearningEvidence.CountAsync(item => item.AttemptId == attempt.AttemptId));
+        Assert.Equal(1, await verificationDb.ExperienceLedger.CountAsync(item => item.AttemptId == attempt.AttemptId));
+        Assert.Equal(3, await verificationDb.ExperienceLedger.CountAsync(item => item.LearnerId == learnerAId));
         Assert.Equal(1, await verificationDb.ActivityAnswers.CountAsync(item => item.AttemptId == attempt.AttemptId));
         var adaptiveEstimate = await verificationDb.SkillEstimates.SingleAsync(item =>
             item.LearnerId == evidence.LearnerId && item.LanguageCode == "en"
@@ -143,6 +150,12 @@ public sealed class LearningApiOwnershipTests
         Assert.Equal(3, progressA.Skills.Single(item => item.Skill == "Reading").EvidenceCount);
         Assert.Equal(0, progressB!.TotalActivities);
         Assert.All(progressB.Skills, item => Assert.Null(item.Value));
+        var dashboardA = await learnerA.GetFromJsonAsync<DashboardResponse>("/api/v1/dashboard");
+        var dashboardB = await learnerB.GetFromJsonAsync<DashboardResponse>("/api/v1/dashboard");
+        Assert.Equal(await verificationDb.ExperienceLedger.Where(item => item.LearnerId == learnerAId).SumAsync(item => (long)item.Points), dashboardA!.TotalXp);
+        Assert.Equal(Echoa.Domain.Learning.ExperienceLedgerEntry.LevelForTotalXp(dashboardA.TotalXp), dashboardA.GameLevel);
+        Assert.Equal(0, dashboardB!.TotalXp);
+        Assert.Equal(1, dashboardB.GameLevel);
 
         using var forgot = await SendJsonAsync(learnerA, HttpMethod.Post, "/api/v1/auth/forgotPassword", new { email = emailA });
         Assert.Equal(HttpStatusCode.OK, forgot.StatusCode);
@@ -272,7 +285,8 @@ public sealed class LearningApiOwnershipTests
     private sealed record ReviewResponse(bool Replayed);
     private sealed record AttemptResponse(Guid AttemptId);
     private sealed record AnswerResponse(bool IsCorrect, bool Replayed);
-    private sealed record CompletionResponse(bool Replayed);
+    private sealed record CompletionResponse(bool Replayed, int XpAwarded);
+    private sealed record DashboardResponse(long TotalXp, int GameLevel);
     private sealed record ProgressResponse(int TotalActivities, bool HistoryCapped, IReadOnlyList<ProgressSkillResponse> Skills);
     private sealed record ProgressSkillResponse(string Skill, decimal? Value, int EvidenceCount);
 

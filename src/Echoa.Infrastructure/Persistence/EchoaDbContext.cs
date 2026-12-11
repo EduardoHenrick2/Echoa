@@ -16,6 +16,7 @@ public sealed class EchoaDbContext(DbContextOptions<EchoaDbContext> options)
     public DbSet<LearningActivityAttempt> ActivityAttempts => Set<LearningActivityAttempt>();
     public DbSet<ActivityAnswerRecord> ActivityAnswers => Set<ActivityAnswerRecord>();
     public DbSet<LearningEvidence> LearningEvidence => Set<LearningEvidence>();
+    public DbSet<ExperienceLedgerEntry> ExperienceLedger => Set<ExperienceLedgerEntry>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -170,6 +171,20 @@ public sealed class EchoaDbContext(DbContextOptions<EchoaDbContext> options)
             entity.HasOne<EchoaUser>().WithMany().HasForeignKey(evidence => evidence.LearnerId).OnDelete(DeleteBehavior.Restrict);
             entity.HasOne<LearningActivityAttempt>().WithMany()
                 .HasForeignKey(evidence => new { evidence.AttemptId, evidence.LearnerId })
+                .HasPrincipalKey(attempt => new { attempt.Id, attempt.LearnerId }).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<ExperienceLedgerEntry>(entity =>
+        {
+            entity.ToTable("experience_ledger", table =>
+                table.HasCheckConstraint("ck_experience_ledger_points", "\"Points\" > 0"));
+            entity.HasKey(entry => entry.Id);
+            entity.Property(entry => entry.Rule).HasMaxLength(32).IsRequired();
+            entity.HasIndex(entry => new { entry.LearnerId, entry.AttemptId, entry.Rule }).IsUnique();
+            entity.HasIndex(entry => new { entry.LearnerId, entry.EarnedAt });
+            entity.HasOne<EchoaUser>().WithMany().HasForeignKey(entry => entry.LearnerId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<LearningActivityAttempt>().WithMany()
+                .HasForeignKey(entry => new { entry.AttemptId, entry.LearnerId })
                 .HasPrincipalKey(attempt => new { attempt.Id, attempt.LearnerId }).OnDelete(DeleteBehavior.Restrict);
         });
     }
