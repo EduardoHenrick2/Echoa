@@ -1,0 +1,56 @@
+.shell{min-height:100vh;padding:0 24px 40px;background:var(--bg)}
+.topbar{display:flex;min-height:70px;width:min(100%,1040px);align-items:center;justify-content:space-between;gap:14px;margin:0 auto;border-bottom:1px solid var(--line-bright)}
+.topbar :global(.brand){height:auto;font-size:24px}
+.topbarRight{display:flex;align-items:center;gap:12px}
+.content{width:min(100%,1040px);margin:0 auto}
+.introPanel{margin:28px 0 16px;padding:22px}
+.introPanel :global(header){align-items:center;margin:0}
+.introPanel :global(header h1){font-size:clamp(27px,3.2vw,36px);letter-spacing:-.04em}
+.integrityNote{display:flex;align-items:flex-start;gap:8px;margin:14px 0 0 58px;color:var(--muted);font-size:12px;line-height:1.55}
+.integrityNote svg{flex:none;color:var(--cyan)}
+.overview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:16px}
+.statCard{display:grid;grid-template-columns:1fr auto;align-items:center;gap:7px 14px;padding:18px}
+.statCard>span:first-child{justify-self:start}
+.statValue{grid-column:1;color:var(--text);font-size:32px;line-height:1.1;font-variant-numeric:tabular-nums}
+.statValue small{color:var(--muted);font-size:17px;font-weight:600}
+.statLabel{grid-column:1;color:var(--muted);font-size:12px;line-height:1.45}
+.statNote{grid-column:1/-1;margin:2px 0 0;color:var(--subtle);font-size:11px;line-height:1.5}
+.sectionPanel{margin:0 0 16px;padding:20px}
+.sectionPanel :global(header){margin-bottom:16px}
+.sectionPanel :global(header h2){font-size:20px}
+.chartPeriod{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 3px 6px;color:var(--muted);font-size:11px}
+.weeklyChart{height:186px;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));align-items:end;gap:clamp(4px,1.2vw,12px);padding:8px 4px 0;border-bottom:1px solid var(--line)}
+.weekColumn{min-width:0;height:100%;display:grid;grid-template-rows:20px minmax(0,1fr) 23px;justify-items:center;align-items:end;color:var(--muted);font-size:10px;font-variant-numeric:tabular-nums}
+.weekColumn strong{color:var(--text);font-size:11px}
+.weekBarTrack{width:min(36px,72%);height:100%;display:flex;align-items:end;overflow:hidden;border:1px solid var(--line);background:var(--surface-2)}
+.weekBarTrack i{display:block;width:100%;min-height:0;background:var(--cyan);box-shadow:inset 0 0 0 1px #a6ffff44}
+.weekColumn time{color:var(--muted);font-size:10px}
+.chartNote{margin:12px 2px 0;color:var(--muted);font-size:11px;line-height:1.55}
+.skillGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.skillCard{display:grid;min-width:0;align-content:start;gap:11px;padding:15px;background:var(--surface-2)}
+.skillHeading{display:flex;min-width:0;align-items:center;justify-content:space-between;gap:8px}
+.skillHeading h3{min-width:0;margin:0;color:var(--text);font-size:14px}
+.skillHeading :global(span){flex:none;font-size:9px}
+.skillValue{min-height:25px;color:var(--cyan);font-size:18px;line-height:1.3;font-variant-numeric:tabular-nums}
+.skillValue small{color:var(--muted);font-size:12px;font-weight:600}
+.skillBar{height:12px;border:1px solid var(--line-bright);background:#080d1b}
+.skillBar>span{height:100%;background:var(--cyan)}
+.skillMeta{display:grid;gap:4px;margin:0;color:var(--muted);font-size:10px;line-height:1.5}
+.skillMeta time{color:var(--subtle)}
+.caveat{display:flex;align-items:flex-start;gap:8px;margin:16px 0 0;padding:12px;border:1px solid var(--line);background:var(--surface-2);color:var(--muted);font-size:11px;line-height:1.55}
+.caveat svg{flex:none;color:var(--cyan)}
+.recentList{list-style:none;margin:0;padding:0}
+.recentList li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:12px;padding:12px 3px;border-bottom:1px solid var(--line)}
+.recentList li:last-child{border-bottom:0}
+.evidenceCopy{display:grid;min-width:0;gap:4px}
+.evidenceCopy strong{color:var(--text);font-size:12px}
+.evidenceCopy span,.recentList time{color:var(--muted);font-size:11px}
+.recentList time{white-space:nowrap}
+.footer{margin:3px 2px 0;color:var(--subtle);font-size:10px;line-height:1.5}
+.lessonsLink{display:inline-flex;align-items:center;gap:7px;min-height:42px;margin-top:13px;padding:0 13px;border:1px solid var(--line-bright);background:var(--surface-raised);box-shadow:var(--shadow-hard);color:var(--text);font-size:12px;font-weight:700;text-decoration:none}
+.lessonsLink:hover{border-color:var(--cyan);color:var(--cyan)}
+.errorPanel{display:grid;justify-items:start;gap:12px;padding:22px}
+.errorPanel p{color:var(--text);font-size:13px;line-height:1.5}
+@media(max-width:760px){.shell{padding:0 16px 32px}.topbar{min-height:62px}.topbar :global(.brand){font-size:21px}.topbar :global(.brand-mark){width:29px;height:29px}.introPanel{margin-top:20px;padding:17px}.introPanel :global(header){align-items:flex-start;gap:10px}.introPanel :global(header h1){font-size:28px}.integrityNote{margin:12px 0 0 52px;font-size:11px}.sectionPanel{padding:16px}.skillGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.weeklyChart{height:170px;gap:5px}.statCard{padding:15px}}
+@media(max-width:560px){.shell{padding-right:12px;padding-left:12px}.topbarRight{gap:7px}.topbarRight>span:first-child{font-size:9px;padding-inline:6px}.topbarRight>a{gap:5px;padding-inline:9px;font-size:11px}.introPanel{padding:15px}.introPanel :global(header){flex-wrap:wrap}.introPanel :global(header h1){font-size:26px}.introPanel :global(header>span:first-child){width:38px;height:38px;flex:none}.integrityNote{margin-left:48px;font-size:10px}.overview{grid-template-columns:1fr;gap:10px}.statCard{grid-template-columns:1fr auto;padding:13px}.statValue{font-size:27px}.statLabel{font-size:11px}.sectionPanel{padding:14px}.sectionPanel :global(header h2){font-size:18px}.chartPeriod{align-items:flex-start;font-size:10px}.weeklyChart{height:158px;gap:3px;padding-inline:0}.weekColumn{grid-template-rows:18px minmax(0,1fr) 21px}.weekColumn strong,.weekColumn time{font-size:9px}.weekBarTrack{width:72%}.chartNote{font-size:10px}.skillGrid{grid-template-columns:1fr;gap:9px}.skillCard{padding:13px}.recentList li{grid-template-columns:minmax(0,1fr) auto;gap:8px}.recentList li>span:nth-child(2){justify-self:end}.recentList time{grid-column:1/-1;justify-self:end;font-size:10px}}
+@media(prefers-reduced-motion:reduce){.lessonsLink{transition:none}}
