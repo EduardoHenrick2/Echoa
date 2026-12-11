@@ -51,12 +51,37 @@ public sealed class LearningActivityCatalogTests
     }
 
     [Theory]
+    [InlineData("outside the station", true)]
+    [InlineData("at the main entrance", true)]
+    [InlineData("at the café", false)]
+    public void SecondListeningActivity_UsesItsOwnOriginalScript(string answer, bool expected)
+    {
+        var activity = _catalog.Find("en", "listening-station-01")!;
+
+        Assert.Equal(LearningSkill.Listening, activity.Skill);
+        Assert.Contains("Where should we meet?", activity.AudioText);
+        Assert.Equal(expected, _catalog.Evaluate(activity, answer).IsCorrect);
+    }
+
+    [Theory]
     [InlineData("Yesterday, Maya baked a cake.", true)]
     [InlineData("Maya baked a cake yesterday.", true)]
     [InlineData("Yesterday, Maya bake a cake.", false)]
     public void WritingActivity_AcceptsEquivalentPastTenseSentences(string answer, bool expected)
     {
         var activity = _catalog.Find("en", "writing-yesterday-01")!;
+
+        Assert.Equal(LearningSkill.Writing, activity.Skill);
+        Assert.Equal(expected, _catalog.Evaluate(activity, answer).IsCorrect);
+    }
+
+    [Theory]
+    [InlineData("Last night I watched a film.", true)]
+    [InlineData("I watched a film last night.", true)]
+    [InlineData("Last night, I watch a film.", false)]
+    public void SecondWritingActivity_AcceptsEquivalentCompositions(string answer, bool expected)
+    {
+        var activity = _catalog.Find("en", "writing-last-night-01")!;
 
         Assert.Equal(LearningSkill.Writing, activity.Skill);
         Assert.Equal(expected, _catalog.Evaluate(activity, answer).IsCorrect);

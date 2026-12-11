@@ -54,11 +54,23 @@ public sealed class LearningActivityCatalog
             "Listen for Sam’s reply after Mia asks about milk. He wants the coffee black, which means without milk.",
             ["black", "no milk", "without milk"],
             "Mia: Would you like tea or coffee? Sam: Coffee, please. Mia: With milk? Sam: No, black, thanks."),
+        new("listening-station-01", "v1", "en", LearningSkill.Listening, 2,
+            "Listening: meeting at the station", "Listen to the original short dialogue, then answer the question.",
+            "Where will Alex meet Jo?", "Correct. Alex will meet Jo outside the station’s main entrance.",
+            "Listen for the meeting place: outside the station’s main entrance.",
+            ["at the station", "outside the station", "outside the main entrance", "at the main entrance"],
+            "Jo: Where should we meet? Alex: Outside the station, near the main entrance. Jo: At six? Alex: Yes, see you then."),
         new("writing-yesterday-01", "v1", "en", LearningSkill.Writing, 2,
             "Writing: a sentence about yesterday", "Use all the cue words to write one complete sentence. Change the verb to the past.",
             "Yesterday / Maya / bake / a cake", "Good sentence. ‘Bake’ becomes ‘baked’ for a finished event in the past.",
             "Use the past form ‘baked’: ‘Yesterday, Maya baked a cake.’", [
                 "Yesterday, Maya baked a cake.", "Yesterday Maya baked a cake.", "Maya baked a cake yesterday."
+            ]),
+        new("writing-last-night-01", "v1", "en", LearningSkill.Writing, 2,
+            "Writing: a film last night", "Write a complete sentence with the cues. Use the past form of ‘watch’.",
+            "Last night / I / watch / a film", "Good sentence. ‘Watch’ becomes ‘watched’ for a finished event in the past.",
+            "Use ‘watched’: ‘Last night, I watched a film.’", [
+                "Last night, I watched a film.", "Last night I watched a film.", "I watched a film last night."
             ]),
         new("music-morning-steps-01", "v1", "en", LearningSkill.Listening, 2,
             "Music: Morning Steps", "Listen to the original Echoa demo track and complete one missing lyric word.",
