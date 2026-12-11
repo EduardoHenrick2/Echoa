@@ -20,6 +20,7 @@ Last audited: 2026-12-11 (America/Sao_Paulo).
 
 ## Current workstation verification (2026-12-11)
 
+- Tutor mobile review: default scenarios and history-opt-in suggestion fit 334×796 with no visible clipping/overflow; synthetic progress was intercepted and no DB/account was used. Next inspect Goals/Evolution mobile loading/errors.
 - Music vocabulary/rights visual review: at 334×796, the full mocked original track page including vocabulary save controls and opened rights metadata had no horizontal overflow or visible clipping. No DB/account was used; screenshot was removed. Next inspect the mobile Tutor and its scenario controls.
 - Music mobile visual fix: 334px screenshots showed the playback label wrapping; the control now holds a single-line label on narrow screens and has a Playwright regression for button height and overflow. Typecheck/lint, 7 unit tests, build, and 14 non-auth E2E tests passed. Authenticated Music capture flow passed (1/1), deleted its synthetic user, and left zero matching rows in the isolated DB. Next inspect mobile vocabulary/rights.
 - Mobile feedback screenshot: authenticated E2E passed again (1/1); correct-answer and completed Grammar states fit at 334×796, and post-run isolated DB query showed zero demo users. Temporary capture/password removed. Next inspect Music detail/player on mobile.
