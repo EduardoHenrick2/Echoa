@@ -6,6 +6,7 @@ using Echoa.Application.Tutor;
 using Echoa.Application.Activities;
 using Echoa.Application.Music;
 using Echoa.Application.Estimation;
+using Echoa.Application.Learning;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -48,6 +49,7 @@ builder.Services.AddSingleton<ITutorTextProvider, SyntheticTutorTextProvider>();
 builder.Services.AddSingleton<LearningActivityCatalog>();
 builder.Services.AddSingleton<OriginalMusicCatalog>();
 builder.Services.AddSingleton<AdaptiveSkillEstimator>();
+builder.Services.AddSingleton<DailyPlanPlanner>();
 builder.Services.AddScoped<DevelopmentDemoSeeder>();
 builder.Services.AddIdentityApiEndpoints<EchoaUser>(options =>
 {
@@ -319,6 +321,7 @@ app.MapGet("/api/v1/dashboard", async (
     ClaimsPrincipal principal,
     UserManager<EchoaUser> users,
     EchoaDbContext db,
+    DailyPlanPlanner planPlanner,
     CancellationToken cancellationToken) =>
 {
     var user = await users.GetUserAsync(principal);
@@ -337,6 +340,29 @@ app.MapGet("/api/v1/dashboard", async (
         .Where(item => item.LearnerId == user.Id && item.PlanDate == today)
         .OrderBy(item => item.Position)
         .ToListAsync(cancellationToken);
+    if (items.Count == 0)
+    {
+        var suggestions = planPlanner.Create(estimates);
+        db.DailyPlanItems.AddRange(suggestions.Select((suggestion, index) => DailyPlanItem.Create(
+            user.Id, user.LearningLanguage, today, index, suggestion.Title, suggestion.Detail,
+            suggestion.DurationMinutes, index == 0 ? DailyPlanStatus.Available : DailyPlanStatus.Pending,
+            suggestion.ActivityCode)));
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+            items = await db.DailyPlanItems.AsNoTracking()
+                .Where(item => item.LearnerId == user.Id && item.PlanDate == today)
+                .OrderBy(item => item.Position).ToListAsync(cancellationToken);
+        }
+        catch (DbUpdateException)
+        {
+            db.ChangeTracker.Clear();
+            items = await db.DailyPlanItems.AsNoTracking()
+                .Where(item => item.LearnerId == user.Id && item.PlanDate == today)
+                .OrderBy(item => item.Position).ToListAsync(cancellationToken);
+            if (items.Count == 0) throw;
+        }
+    }
     var totalXp = await db.ExperienceLedger.AsNoTracking()
         .Where(entry => entry.LearnerId == user.Id)
         .SumAsync(entry => (long?)entry.Points, cancellationToken) ?? 0L;

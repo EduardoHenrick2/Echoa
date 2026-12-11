@@ -32,7 +32,7 @@ The product prompt authorizes the full build and orders work in phases. Keep thi
 
 ## Phase 5 — Dashboard and learning journey
 
-- [ ] Implement data-backed greeting, daily plan, next activity, journey, separate proficiency/game metrics, six skill summaries and Echoa insight. (Dashboard returns the learner, five persisted plan items and real XP/level; achievements and journey game metrics remain open.)
+- [ ] Implement data-backed greeting, daily plan, next activity, journey, separate proficiency/game metrics, six skill summaries and Echoa insight. (Dashboard now creates a balanced five-item plan for new learners, prioritizes the weakest supported estimate, persists it idempotently per learner/day, and exposes real XP/level; achievements and journey game metrics remain open.)
 - [x] Add an owner-scoped progress history view with weekly activity totals, skill estimate confidence and recent scored evidence. (API limits the recent history window, excludes answer text, and displays the provisional-estimate caveat.)
 - [x] Seed clearly identified demo learner/content fixtures; no demo scores presented as production assessments. (Development-only seed and live PostgreSQL data verified; Dashboard labels it as demonstration.)
 

@@ -179,6 +179,13 @@ public sealed class LearningApiOwnershipTests
         Assert.Equal(0, dashboardB!.TotalXp);
         Assert.Equal(1, dashboardB.GameLevel);
         Assert.Equal(0, dashboardB.StreakDays);
+        Assert.Equal(5, dashboardA.DailyPlan.Count);
+        Assert.Equal(5, dashboardB.DailyPlan.Count);
+        Assert.Equal(1, dashboardA.DailyPlan.Count(item => item.Status == "Available"));
+        Assert.All(dashboardA.DailyPlan.Where(item => item.Status == "Pending"), item => Assert.NotNull(item.ActivityCode));
+        var repeatedDashboardA = await learnerA.GetFromJsonAsync<DashboardResponse>("/api/v1/dashboard");
+        Assert.Equal(dashboardA.DailyPlan.Select(item => item.Id), repeatedDashboardA!.DailyPlan.Select(item => item.Id));
+        Assert.Equal(5, await verificationDb.DailyPlanItems.CountAsync(item => item.LearnerId == learnerAId));
 
         using var exportA = await learnerA.GetAsync("/api/v1/me/export");
         using var exportB = await learnerB.GetAsync("/api/v1/me/export");
@@ -388,7 +395,8 @@ public sealed class LearningApiOwnershipTests
     private sealed record AttemptResponse(Guid AttemptId);
     private sealed record AnswerResponse(bool IsCorrect, bool Replayed);
     private sealed record CompletionResponse(bool Replayed, int XpAwarded);
-    private sealed record DashboardResponse(long TotalXp, int GameLevel, int StreakDays);
+    private sealed record DashboardResponse(long TotalXp, int GameLevel, int StreakDays, IReadOnlyList<DashboardPlanResponse> DailyPlan);
+    private sealed record DashboardPlanResponse(Guid Id, string? ActivityCode, string Status);
     private sealed record AchievementResponse(string Code, string Name, string Description, DateTimeOffset? EarnedAt);
     private sealed record ProgressResponse(int TotalActivities, bool HistoryCapped, IReadOnlyList<ProgressSkillResponse> Skills);
     private sealed record ProgressSkillResponse(string Skill, decimal? Value, int EvidenceCount);
