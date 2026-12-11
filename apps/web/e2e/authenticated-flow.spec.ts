@@ -47,6 +47,53 @@ async function removeConfirmationMail(recipient: string) {
   }
 }
 
+async function resetSyntheticPassword(page: import("@playwright/test").Page, password: string) {
+  const mailboxPath = join(tmpdir(), "echoa-dev-mail");
+  let resetFile: string | undefined;
+
+  try {
+    await page.goto("/entrar");
+    await page.getByRole("button", { name: "Esqueci minha senha" }).click();
+    await page.getByLabel("E-mail").fill(demoEmail);
+    const forgotResponse = page.waitForResponse(response =>
+      response.url().includes("/api/echoa/auth/forgotPassword") && response.request().method() === "POST");
+    await page.getByRole("button", { name: "Enviar instruções" }).click();
+    expect((await forgotResponse).status()).toBe(200);
+
+    const deadline = Date.now() + 20_000;
+    let resetCode: string | undefined;
+    while (Date.now() < deadline && !resetCode) {
+      let files: string[] = [];
+      try { files = await readdir(mailboxPath); } catch { /* The local mailbox may not exist yet. */ }
+      for (const fileName of files) {
+        const filePath = join(mailboxPath, fileName);
+        try {
+          const message = JSON.parse(await readFile(filePath, "utf8")) as {
+            recipient?: string; subject?: string; linkOrCode?: string;
+          };
+          if (message.recipient === demoEmail && message.subject?.includes("Reset") && message.linkOrCode && !message.linkOrCode.startsWith("http")) {
+            resetCode = message.linkOrCode;
+            resetFile = filePath;
+            break;
+          }
+        } catch { /* Ignore unrelated or incomplete local mailbox files. */ }
+      }
+      if (!resetCode) await delay(200);
+    }
+    if (!resetCode) throw new Error("Synthetic password reset code was not written to the local development mail sink.");
+
+    await page.getByLabel("Código de recuperação").fill(resetCode);
+    await page.getByLabel("Senha", { exact: true }).fill(password);
+    const resetResponse = page.waitForResponse(response =>
+      response.url().includes("/api/echoa/auth/resetPassword") && response.request().method() === "POST");
+    await page.getByRole("button", { name: "Atualizar senha" }).click();
+    expect((await resetResponse).status()).toBe(200);
+    await expect(page.getByRole("status")).toContainText("Senha atualizada.");
+  } finally {
+    if (resetFile) await unlink(resetFile).catch(() => undefined);
+  }
+}
+
 async function verifySecondLearnerIsolation(browser: Browser, firstAttemptId: string) {
   const email = `isolation-${randomUUID()}@echoa.local`;
   const password = `${randomBytes(24).toString("hex")}Aa1!`;
@@ -148,6 +195,85 @@ async function verifySecondLearnerIsolation(browser: Browser, firstAttemptId: st
   }
 }
 
+async function verifyKeyboardRoute(page: import("@playwright/test").Page, path: string, heading: string) {
+  await page.goto(path);
+  await expect(page.getByRole("heading", { name: heading })).toBeVisible();
+  const contrastFindings = await page.evaluate(() => {
+    const luminance = (color: string) => {
+      const values = color.match(/[\d.]+/g)?.slice(0, 3).map(Number) ?? [];
+      if (values.length !== 3) return null;
+      const [red, green, blue] = values.map(value => {
+        const normalized = value / 255;
+        return normalized <= 0.04045 ? normalized / 12.92 : ((normalized + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+    };
+    const results: Array<{ text: string; foreground: string; background: string; ratio: number }> = [];
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      const text = node.textContent?.trim();
+      const element = node.parentElement;
+      const decorativeAncestor = element?.closest('[aria-hidden="true"]');
+      if (!text || !element || (decorativeAncestor && !decorativeAncestor.classList.contains("music-cover")) || element.getClientRects().length === 0) continue;
+      const style = getComputedStyle(element);
+      const foreground = luminance(style.color);
+      if (foreground === null) continue;
+      let backgroundElement: Element | null = element;
+      let backgroundColors = ["rgb(8, 12, 29)"];
+      while (backgroundElement) {
+        const image = getComputedStyle(backgroundElement).backgroundImage;
+        const gradientColors = image.match(/#[\da-f]{3,8}\b|rgba?\([^)]+\)/gi) ?? [];
+        if (image !== "none" && gradientColors.length) {
+          backgroundColors = gradientColors.map(color => {
+            if (color.startsWith("rgb")) return color;
+            let value = color.slice(1);
+            if (value.length === 3) value = value.split("").map(channel => channel + channel).join("");
+            return `rgb(${parseInt(value.slice(0, 2), 16)}, ${parseInt(value.slice(2, 4), 16)}, ${parseInt(value.slice(4, 6), 16)})`;
+          });
+          break;
+        }
+        const candidate = getComputedStyle(backgroundElement).backgroundColor;
+        const alpha = Number(candidate.match(/rgba?\([^)]*[,/]\s*([\d.]+)\s*\)$/)?.[1] ?? 1);
+        if (alpha >= 0.99) { backgroundColors = [candidate]; break; }
+        backgroundElement = backgroundElement.parentElement;
+      }
+      const ratios = backgroundColors.flatMap(color => {
+        const background = luminance(color);
+        if (background === null) return [];
+        const [lighter, darker] = [foreground, background].sort((a, b) => b - a);
+        return [(lighter + 0.05) / (darker + 0.05)];
+      });
+      if (!ratios.length) continue;
+      const ratio = Math.min(...ratios);
+      const fontSize = Number.parseFloat(style.fontSize);
+      const weight = Number.parseInt(style.fontWeight, 10);
+      const threshold = fontSize >= 24 || (fontSize >= 18.66 && weight >= 700) ? 3 : 4.5;
+      if (ratio < threshold) results.push({ text: text.slice(0, 60), foreground: style.color, background: backgroundColors.join(" | "), ratio: Math.round(ratio * 100) / 100 });
+    }
+    return results;
+  });
+  expect(contrastFindings, `${path} should not contain text below the computed contrast threshold`).toEqual([]);
+  const tabStopCount = await page.evaluate(() => Array.from(document.querySelectorAll<HTMLElement>(
+    'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+  )).filter(element => element.tabIndex >= 0 && element.getClientRects().length > 0 && getComputedStyle(element).visibility === "visible").length);
+  expect(tabStopCount, `${path} should provide a keyboard entry point`).toBeGreaterThan(0);
+  for (let index = 0; index < tabStopCount; index += 1) {
+    await page.keyboard.press("Tab");
+    const focus = await page.evaluate(() => {
+      const element = document.activeElement;
+      return {
+        tag: element?.tagName,
+        keyboardVisible: element instanceof HTMLElement && element.matches(":focus-visible"),
+        outlineWidth: element instanceof HTMLElement ? getComputedStyle(element).outlineWidth : "0px",
+      };
+    });
+    expect(focus.tag, `${path} Tab ${index + 1} should reach a control`).not.toBe("BODY");
+    expect(focus.keyboardVisible, `${path} Tab ${index + 1} should expose keyboard focus`).toBe(true);
+    expect(Number.parseFloat(focus.outlineWidth), `${path} Tab ${index + 1} should have an outline`).toBeGreaterThan(0);
+  }
+}
+
 test("authenticated synthetic learner completes the browser-to-API flow @authenticated", async ({ page, context, browser }) => {
   test.setTimeout(90_000);
   test.skip(!demoPassword, "Set ECHOA_DEMO_PASSWORD after seeding the isolated local integration database.");
@@ -159,6 +285,7 @@ test("authenticated synthetic learner completes the browser-to-API flow @authent
       proxyResponses.push({ path: url.pathname, status: response.status() });
   });
 
+  await resetSyntheticPassword(page, demoPassword!);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/entrar");
   await page.keyboard.press("Tab");
@@ -201,6 +328,23 @@ test("authenticated synthetic learner completes the browser-to-API flow @authent
     return (lighter + 0.05) / (darker + 0.05);
   });
   expect(footerContrast).toBeGreaterThanOrEqual(4.5);
+  for (const [path, heading] of [
+    ["/", "Continue evoluindo"],
+    ["/agenda", "Agenda de estudos"],
+    ["/evolucao", "Sua evolução"],
+    ["/metas", "Metas de aprendizagem"],
+    ["/vocabulario", "Vocabulário"],
+    ["/musicas", "Música"],
+    ["/conquistas", "Conquistas"],
+    ["/tutor", "Tutor IA"],
+    ["/perfil", "Perfil e preferências"],
+    ["/licoes", "Lições"],
+    ["/licoes/grammar-simple-past-01", "Simple Past: irregular verbs"],
+  ]) {
+    await verifyKeyboardRoute(page, path, heading);
+  }
+  await page.goto("/");
+  await expect(page.getByText("CONTA DE DEMONSTRAÇÃO")).toBeVisible();
   expect(await page.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches)).toBe(true);
   const reducedMotionStyles = await page.evaluate(() => {
     const button = document.createElement("button");
