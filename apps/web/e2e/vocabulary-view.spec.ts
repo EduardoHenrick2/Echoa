@@ -24,7 +24,7 @@ test("vocabulary review queue fits six viewports and records the learner's selec
   const grade = page.getByRole("button", { name: "Nota 4: Fácil" });
   await grade.focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("status")).toContainText("Próxima revisão em 3 dias");
+  await expect(page.locator("p[role=status]")).toContainText("Próxima revisão em 3 dias");
   await expect(page.getByRole("heading", { name: "Sua fila está em dia" })).toBeVisible();
 });
 
@@ -43,7 +43,7 @@ test("vocabulary page adds a card and refreshes the real review queue", async ({
   await page.getByLabel("Palavra ou expressão").fill("take part");
   await page.getByLabel("Significado").fill("participar");
   await page.getByRole("button", { name: /Adicionar cartão/ }).click();
-  await expect(page.getByRole("status")).toContainText("Cartão adicionado à fila de hoje.");
+  await expect(page.locator("p[role=status]")).toContainText("Cartão adicionado à fila de hoje.");
   await expect(page.getByRole("heading", { name: "take part" })).toBeVisible();
 });
 

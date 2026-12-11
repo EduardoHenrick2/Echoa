@@ -4,6 +4,8 @@ import Link from "next/link";
 import { EchoaBrand } from "@/components/echoa-brand";
 import { useEffect, useState } from "react";
 import { ArrowLeft, ArrowRight, AudioLines, Music2, ShieldCheck } from "lucide-react";
+import { PixelBadge, PixelButton, PixelEmptyState, PixelErrorState, PixelIcon, PixelLoadingState, PixelPanel, PixelSectionHeader } from "@/components/pixel-ui";
+import styles from "./music-catalog.module.css";
 
 type Track = { code: string; title: string; artist: string; description: string; tempoBpm: number; audio: string; rights: { audioRights: string; lyricsRights: string } };
 
@@ -35,5 +37,31 @@ export default function MusicCatalogView() {
     setLoadAttempt(attemptNumber => attemptNumber + 1);
   }
 
-  return <main className="lesson-shell"><header className="vocabulary-topbar"><EchoaBrand href="/" /><Link className="vocabulary-back" href="/"><ArrowLeft size={17}/> Voltar ao início</Link></header><div className="lesson-content music-content"><div className="vocabulary-heading"><span className="title-icon cyan"><Music2 size={22}/></span><div><p className="eyebrow">CONTEÚDO ORIGINAL COM DIREITOS IDENTIFICADOS</p><h1>Música</h1><p>Ouça, acompanhe o verso e pratique vocabulário no contexto.</p></div></div>{loading ? <p className="lesson-loading" role="status">Carregando catálogo…</p> : error ? <section className="panel lesson-state"><p role="alert">{error}</p>{needsLogin ? <Link className="primary-button" href="/entrar">Entrar <ArrowRight size={16}/></Link> : <button className="primary-button" type="button" onClick={retryLoad}>Tentar novamente <ArrowRight size={16}/></button>}</section> : tracks.length === 0 ? <section className="panel lesson-state"><p role="status">Ainda não há faixas disponíveis.</p></section> : <div className="music-grid">{tracks.map(track => <article className="panel music-card" key={track.code}><div className="music-cover" aria-hidden="true"><AudioLines size={52}/><span>ORIGINAL DEMO</span></div><div className="music-card-copy"><span className="music-demo-tag"><ShieldCheck size={13}/> Direitos identificados</span><h2>{track.title}</h2><p className="music-artist">{track.artist} · {track.tempoBpm} BPM</p><p>{track.description}</p><Link className="primary-button" href={`/musicas/${track.code}`}>Estudar faixa <ArrowRight size={16}/></Link></div></article>)}</div>}<p className="lesson-footnote">Este catálogo inicial contém somente material original da Echoa. Nenhum serviço externo de mídia é chamado.</p></div></main>;
+  return <main className={`lesson-shell ${styles.shell}`}>
+    <header className={`vocabulary-topbar ${styles.topbar}`}><EchoaBrand href="/" /><Link className="vocabulary-back" href="/"><ArrowLeft size={17} /> Voltar ao início</Link></header>
+    <div className={`lesson-content music-content ${styles.content}`}>
+      <PixelSectionHeader headingLevel="h1" eyebrow="CONTEÚDO ORIGINAL · DIREITOS IDENTIFICADOS" title="Música"
+        description="Ouça, acompanhe o verso e pratique vocabulário no contexto." icon={<Music2 />} />
+      {loading ? <PixelLoadingState label="Carregando catálogo…" /> : error ?
+        <PixelErrorState title={needsLogin ? "Entre para acessar Música" : "O catálogo não carregou"}>{error}
+          {needsLogin ? <PixelButton href="/entrar">Entrar <ArrowRight size={16} /></PixelButton>
+            : <PixelButton onClick={retryLoad}>Tentar novamente <ArrowRight size={16} /></PixelButton>}
+        </PixelErrorState> : tracks.length === 0 ?
+          <PixelEmptyState title="Ainda não há faixas disponíveis">Novas faixas originais aparecerão aqui quando estiverem prontas.</PixelEmptyState> :
+          <div className={styles.trackGrid} aria-live="polite">{tracks.map(track =>
+            <PixelPanel as="article" className={styles.trackCard} key={track.code} aria-labelledby={`track-${track.code}`}>
+              <div className={styles.waveArt} aria-hidden="true"><AudioLines /></div>
+              <div className={styles.trackCopy}>
+                <div className={styles.badges}><PixelBadge tone="success"><ShieldCheck size={13} /> Direitos identificados</PixelBadge>
+                  <PixelBadge>{track.tempoBpm} BPM</PixelBadge></div>
+                <h2 id={`track-${track.code}`}>{track.title}</h2>
+                <p className={styles.artist}>{track.artist}</p>
+                <p className={styles.description}>{track.description}</p>
+                <PixelButton href={`/musicas/${track.code}`} className={styles.trackAction}>Estudar faixa <ArrowRight size={16} /></PixelButton>
+              </div>
+            </PixelPanel>)}
+          </div>}
+      <p className={styles.footnote}><PixelIcon tone="muted"><ShieldCheck /></PixelIcon> Este catálogo inicial contém somente material original da Echoa. Nenhum serviço externo de mídia é chamado.</p>
+    </div>
+  </main>;
 }

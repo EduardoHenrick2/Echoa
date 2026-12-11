@@ -1,0 +1,23 @@
+.shell { background: var(--bg); }
+.topbar { position: sticky; top: 0; z-index: 2; height: 64px; padding: 0 clamp(16px, 4vw, 40px); border-bottom-color: var(--line-bright); background: var(--bg); }
+.content { width: min(1120px, 100%); padding: clamp(28px, 5vw, 56px) clamp(14px, 4vw, 36px) 40px; }
+.trackGrid { display: grid; gap: var(--space-5); }
+.trackCard { display: grid; grid-template-columns: minmax(170px, .65fr) minmax(0, 1fr); overflow: hidden; }
+.waveArt { display: grid; min-height: 220px; place-items: center; background: var(--surface-2); color: var(--cyan); }
+.waveArt svg { width: 64px; height: 64px; stroke-width: 1.3; }
+.trackCopy { display: grid; align-content: center; justify-items: start; gap: var(--space-3); min-width: 0; padding: clamp(18px, 3vw, 30px); }
+.badges { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.badges > span { display: inline-flex; align-items: center; gap: 5px; }
+.trackCopy h2 { max-width: 100%; margin: 0; overflow-wrap: anywhere; color: var(--text); font-size: var(--text-xl); line-height: 1.2; }
+.artist { color: var(--muted); font-size: var(--text-sm); }
+.description { max-width: 62ch; color: var(--text); font-size: var(--text-sm); line-height: 1.6; }
+.trackAction { margin-top: var(--space-2); }
+.footnote { display: flex; align-items: center; justify-content: center; gap: var(--space-2); margin-top: var(--space-6); color: var(--muted); font-size: var(--text-xs); line-height: 1.5; text-align: center; }
+.footnote > span { width: 26px; height: 26px; }
+.footnote svg { width: 14px; height: 14px; }
+@media (max-width: 700px) {
+  .topbar { height: 58px; }
+  .trackCard { grid-template-columns: 1fr; }
+  .waveArt { min-height: 128px; }
+  .waveArt svg { width: 48px; height: 48px; }
+}

@@ -58,7 +58,7 @@ export function PixelSectionHeader({ eyebrow, title, description, icon, action, 
 }
 
 export function PixelEmptyState({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
-  return <section className={styles.state} aria-live="polite"><span className={styles.stateGlyph} aria-hidden="true">□</span>
+  return <section className={styles.state} role="status" aria-live="polite"><span className={styles.stateGlyph} aria-hidden="true">□</span>
     <h2>{title}</h2>{children && <p>{children}</p>}{action}</section>;
 }
 
