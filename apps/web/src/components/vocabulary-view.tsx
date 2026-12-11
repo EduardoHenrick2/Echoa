@@ -4,6 +4,8 @@ import Link from "next/link";
 import { EchoaBrand } from "@/components/echoa-brand";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { ArrowLeft, BookOpen, Check, Layers3, Plus, RotateCcw } from "lucide-react";
+import { PixelBadge, PixelButton, PixelEmptyState, PixelErrorState, PixelIcon, PixelLoadingState, PixelPanel, PixelSectionHeader } from "@/components/pixel-ui";
+import styles from "./vocabulary-view.module.css";
 
 type Card = { id: string; term: string; meaning: string; dueDate: string; intervalDays: number; repetitionCount: number; easeFactor: number };
 type QueueResponse = { cards: Card[] };
@@ -21,7 +23,8 @@ export default function VocabularyView() {
   const [revealed, setRevealed] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [queueError, setQueueError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   const loadQueue = useCallback(async () => {
@@ -30,9 +33,9 @@ export default function VocabularyView() {
       if (response.status === 401) throw new Error("Entre na sua conta para consultar suas revisões.");
       if (!response.ok) throw new Error("Não foi possível carregar a fila de revisão.");
       const queue = await response.json() as QueueResponse;
-      setCards(queue.cards);
+      setCards(queue.cards); setQueueError(null);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Erro ao carregar a fila.");
+      setQueueError(cause instanceof Error ? cause.message : "Erro ao carregar a fila.");
     } finally {
       setLoading(false);
     }
@@ -45,7 +48,7 @@ export default function VocabularyView() {
 
   async function addCard(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setBusyId("new-card"); setError(null); setNotice(null);
+    setBusyId("new-card"); setFormError(null); setNotice(null);
     try {
       const requestToken = await getCsrfToken();
       const response = await fetch("/api/echoa/vocabulary/cards", {
@@ -57,12 +60,12 @@ export default function VocabularyView() {
       setTerm(""); setMeaning(""); setNotice("Cartão adicionado à fila de hoje.");
       await loadQueue();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Não foi possível adicionar o cartão.");
+      setFormError(cause instanceof Error ? cause.message : "Não foi possível adicionar o cartão.");
     } finally { setBusyId(null); }
   }
 
   async function reviewCard(card: Card, grade: number) {
-    setBusyId(card.id); setError(null); setNotice(null);
+    setBusyId(card.id); setQueueError(null); setNotice(null);
     try {
       const requestToken = await getCsrfToken();
       const response = await fetch(`/api/echoa/vocabulary/cards/${card.id}/review`, {
@@ -77,29 +80,56 @@ export default function VocabularyView() {
       setRevealed(null);
       setNotice(`Revisão registrada. Próxima revisão em ${result.intervalDays} dia${result.intervalDays === 1 ? "" : "s"}.`);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Não foi possível registrar a revisão.");
+      setQueueError(cause instanceof Error ? cause.message : "Não foi possível registrar a revisão.");
     } finally { setBusyId(null); }
   }
 
+  const needsLogin = queueError?.startsWith("Entre na sua conta") ?? false;
   return (
-    <main className="vocabulary-shell">
-      <header className="vocabulary-topbar"><EchoaBrand href="/" /><Link className="vocabulary-back" href="/"><ArrowLeft size={17}/> Voltar ao início</Link></header>
-      <div className="vocabulary-content">
-        <div className="vocabulary-heading"><span className="title-icon cyan"><Layers3 size={21}/></span><div><p className="eyebrow">SUA MEMÓRIA EM MOVIMENTO</p><h1>Vocabulário</h1><p>Revise no seu ritmo. Os próximos intervalos se ajustam à sua lembrança.</p></div></div>
+    <main className={`vocabulary-shell ${styles.shell}`}>
+      <header className={`vocabulary-topbar ${styles.topbar}`}><EchoaBrand href="/" /><Link className="vocabulary-back" href="/"><ArrowLeft size={17}/> Voltar ao início</Link></header>
+      <div className={`vocabulary-content ${styles.content}`}>
+        <PixelSectionHeader headingLevel="h1" eyebrow="SUA MEMÓRIA EM MOVIMENTO" title="Vocabulário"
+          description="Revise no seu ritmo. Os próximos intervalos se ajustam à sua lembrança."
+          icon={<Layers3 />} />
 
-        <div className="vocabulary-columns">
-          <section className="panel vocabulary-queue"><div className="panel-title"><span className="title-icon cyan"><RotateCcw size={19}/></span><h2>Revisões de hoje</h2><span className="vocabulary-count">{cards.length}</span></div>
-            {loading ? <p className="vocabulary-empty">Carregando sua fila...</p> : error && cards.length === 0 ? <p className="vocabulary-empty" role="status">{error}</p> : cards.length === 0 ? <div className="vocabulary-empty"><Check size={22}/><p>Sua fila está em dia.</p><span>Adicione uma palavra e ela entra nas revisões de hoje.</span></div> : <div className="vocabulary-cards">{cards.map(card => <article className="vocabulary-card" key={card.id}><div><p className="vocabulary-term">{card.term}</p><p className="vocabulary-meaning">{revealed === card.id ? card.meaning : "Tente lembrar do significado"}</p></div>{revealed !== card.id ? <button className="secondary-button" onClick={() => setRevealed(card.id)} disabled={busyId === card.id}><BookOpen size={15}/> Revelar significado</button> : <div className="recall-ratings" aria-label={`Como foi lembrar ${card.term}?`}>{[0,1,2,3,4,5].map(grade => <button key={grade} disabled={busyId === card.id} onClick={() => void reviewCard(card, grade)}><strong>{grade}</strong><span>{["De novo","Difícil","Difícil","Médio","Fácil","Fácil"][grade]}</span></button>)}</div>}</article>)}</div>}
-            {error && cards.length > 0 && <p className="vocabulary-error" role="alert">{error}</p>}
-            {notice && <p className="vocabulary-notice" role="status">{notice}</p>}
-            <button className="text-button" onClick={() => void loadQueue()} disabled={loading}><RotateCcw size={14}/> Atualizar fila</button>
-          </section>
+        <div className={styles.columns}>
+          <PixelPanel as="section" className={styles.queue} aria-label="Fila de revisão">
+            <PixelSectionHeader title="Revisões de hoje" icon={<RotateCcw />} action={<PixelBadge tone="cyan">{cards.length} {cards.length === 1 ? "cartão" : "cartões"}</PixelBadge>} />
+            {loading ? <PixelLoadingState label="Carregando sua fila…" /> : queueError && cards.length === 0 ?
+              <PixelErrorState title={needsLogin ? "Entre para ver suas revisões" : "Não foi possível carregar a fila"}>{queueError}
+                {needsLogin ? <PixelButton href="/entrar">Entrar</PixelButton> : <PixelButton onClick={() => void loadQueue()}>Tentar novamente <RotateCcw size={15} /></PixelButton>}
+              </PixelErrorState> : cards.length === 0 ?
+                <PixelEmptyState title="Sua fila está em dia">Adicione uma palavra e ela entra nas revisões de hoje.</PixelEmptyState> :
+                <div className={styles.cards}>{cards.map(card => <article className={styles.card} key={card.id}>
+                  <div className={styles.termBlock}><h3>{card.term}</h3><p>{revealed === card.id ? card.meaning : "Tente lembrar do significado"}</p></div>
+                  {revealed !== card.id ? <PixelButton variant="secondary" onClick={() => setRevealed(card.id)} disabled={busyId === card.id}><BookOpen size={15} /> Revelar significado</PixelButton> :
+                    <div className={styles.ratings} role="group" aria-label={`Como foi lembrar ${card.term}?`}>
+                      {[0, 1, 2, 3, 4, 5].map(grade => <button className={styles.rating} key={grade} type="button" disabled={busyId === card.id}
+                        onClick={() => void reviewCard(card, grade)} aria-label={`Nota ${grade}: ${["De novo", "Difícil", "Difícil", "Médio", "Fácil", "Fácil"][grade]}`}>
+                        <strong>{grade}</strong><span>{["De novo", "Difícil", "Difícil", "Médio", "Fácil", "Fácil"][grade]}</span>
+                      </button>)}
+                    </div>}
+                </article>)}</div>}
+            {queueError && cards.length > 0 && <p className={styles.error} role="alert">{queueError}</p>}
+            {notice && <p className={styles.notice} role="status">{notice}</p>}
+            <PixelButton variant="secondary" className={styles.refresh} onClick={() => void loadQueue()} disabled={loading}><RotateCcw size={14}/> Atualizar fila</PixelButton>
+          </PixelPanel>
 
-          <section className="panel vocabulary-add"><div className="panel-title"><span className="title-icon cyan"><Plus size={20}/></span><h2>Novo cartão</h2></div><p>Adicione uma palavra e seu significado para praticar depois.</p>
-            <form onSubmit={addCard}><label htmlFor="vocabulary-term">Palavra ou expressão</label><input id="vocabulary-term" value={term} onChange={event => setTerm(event.target.value)} maxLength={120} required placeholder="e.g. make progress"/><label htmlFor="vocabulary-meaning">Significado</label><input id="vocabulary-meaning" value={meaning} onChange={event => setMeaning(event.target.value)} maxLength={240} required placeholder="fazer progresso"/>{error && cards.length > 0 && <p className="vocabulary-error" role="alert">{error}</p>}<button className="primary-button" disabled={busyId === "new-card"}><Plus size={16}/> Adicionar cartão</button></form>
-          </section>
+          <PixelPanel as="section" inset className={styles.add} aria-label="Adicionar palavra ao vocabulário">
+            <PixelSectionHeader title="Novo cartão" icon={<Plus />} />
+            <p className={styles.formIntro}>Adicione uma palavra ou expressão e seu significado para praticar depois.</p>
+            <form className={styles.form} onSubmit={addCard}>
+              <label htmlFor="vocabulary-term">Palavra ou expressão</label>
+              <input id="vocabulary-term" value={term} onChange={event => setTerm(event.target.value)} maxLength={120} required placeholder="e.g. make progress" />
+              <label htmlFor="vocabulary-meaning">Significado</label>
+              <input id="vocabulary-meaning" value={meaning} onChange={event => setMeaning(event.target.value)} maxLength={240} required placeholder="fazer progresso" />
+              {formError && <p className={styles.error} role="alert">{formError}</p>}
+              <PixelButton>{busyId === "new-card" ? "Salvando…" : <><Plus size={16} /> Adicionar cartão</>}</PixelButton>
+            </form>
+          </PixelPanel>
         </div>
-        <p className="vocabulary-method">Escala de lembrança 0–5 · Intervalos determinísticos · Seus cartões ficam na sua conta</p>
+        <p className={styles.method}><PixelIcon tone="muted"><Check /></PixelIcon> Escala de lembrança de 0 a 5 · intervalos determinados pelas respostas · cartões salvos na sua conta</p>
       </div>
     </main>
   );
