@@ -17,15 +17,47 @@ test("authenticated synthetic learner completes the browser-to-API flow @authent
       proxyResponses.push({ path: url.pathname, status: response.status() });
   });
 
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/entrar");
-  await page.getByLabel("E-mail").fill(demoEmail);
-  await page.getByLabel("Senha").fill(demoPassword!);
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "Voltar" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  const email = page.getByLabel("E-mail");
+  await expect(email).toBeFocused();
+  const emailFocus = await email.evaluate(element => {
+    const style = getComputedStyle(element);
+    return { keyboardVisible: element.matches(":focus-visible"), outlineWidth: style.outlineWidth };
+  });
+  expect(emailFocus.keyboardVisible).toBe(true);
+  expect(Number.parseFloat(emailFocus.outlineWidth)).toBeGreaterThan(0);
+  await page.keyboard.type(demoEmail);
+  await page.keyboard.press("Tab");
+  await expect(page.getByLabel("Senha")).toBeFocused();
+  await page.keyboard.type(demoPassword!);
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Entrar" })).toBeFocused();
   const loginResponse = page.waitForResponse(response =>
     response.url().includes("/api/echoa/auth/login") && response.request().method() === "POST");
-  await page.getByRole("button", { name: "Entrar" }).click();
+  await page.keyboard.press("Enter");
   expect((await loginResponse).status()).toBe(200);
   await expect(page).toHaveURL("http://localhost:3000/");
   await expect(page.getByText("CONTA DE DEMONSTRAÇÃO")).toBeVisible();
+  expect(await page.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches)).toBe(true);
+  const reducedMotionStyles = await page.evaluate(() => {
+    const button = document.createElement("button");
+    button.className = "primary-button";
+    const spinner = document.createElement("span");
+    spinner.className = "spinner";
+    document.body.append(button, spinner);
+    const result = {
+      animationName: getComputedStyle(spinner).animationName,
+      transitionDuration: getComputedStyle(button).transitionDuration,
+    };
+    button.remove();
+    spinner.remove();
+    return result;
+  });
+  expect(reducedMotionStyles).toEqual({ animationName: "none", transitionDuration: "0s" });
 
   const authCookie = (await context.cookies("http://localhost:3000"))
     .find(cookie => cookie.name === "echoa.auth");
@@ -37,6 +69,25 @@ test("authenticated synthetic learner completes the browser-to-API flow @authent
   await page.goto("/perfil");
   await expect(page.getByRole("heading", { name: "Perfil e preferências" })).toBeVisible();
   await expect(page.getByLabel("Nome de exibição")).toHaveValue("Gabriel");
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "Voltar ao início" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  const displayName = page.getByLabel("Nome de exibição");
+  await expect(displayName).toBeFocused();
+  const nameFocus = await displayName.evaluate(element => {
+    const style = getComputedStyle(element);
+    return { keyboardVisible: element.matches(":focus-visible"), outlineWidth: style.outlineWidth };
+  });
+  expect(nameFocus.keyboardVisible).toBe(true);
+  expect(Number.parseFloat(nameFocus.outlineWidth)).toBeGreaterThan(0);
+  await page.keyboard.press("Tab");
+  await expect(page.getByLabel("Idioma da interface")).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByLabel("Idioma de aprendizagem")).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Salvar preferências" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("status")).toContainText("Preferências salvas.");
 
   const profile = await page.evaluate(async () => {
     const response = await fetch("/api/echoa/me", { cache: "no-store" });
@@ -58,11 +109,16 @@ test("authenticated synthetic learner completes the browser-to-API flow @authent
   expect(Number.isFinite(xpBefore)).toBe(true);
 
   await page.goto("/licoes/grammar-simple-past-01");
-  await page.getByRole("button", { name: "Iniciar tentativa" }).click();
-  await page.getByLabel("Sua resposta").fill("went");
-  await page.getByRole("button", { name: "Verificar resposta" }).click();
+  const startAttempt = page.getByRole("button", { name: "Iniciar tentativa" });
+  await startAttempt.focus();
+  await page.keyboard.press("Enter");
+  const answer = page.getByLabel("Sua resposta");
+  await answer.focus();
+  await page.keyboard.type("went");
+  await page.keyboard.press("Enter");
   await expect(page.getByRole("status")).toContainText("Correct.");
-  await page.getByRole("button", { name: "Finalizar lição" }).click();
+  await page.getByRole("button", { name: "Finalizar lição" }).focus();
+  await page.keyboard.press("Enter");
   await expect(page.getByText("Tentativa concluída")).toBeVisible();
 
   const progressAfter = await readProgress();
