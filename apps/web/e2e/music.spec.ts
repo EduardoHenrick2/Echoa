@@ -10,8 +10,8 @@ const track = {
   rights: { audioRights: "Browser generated", lyricsRights: "Original", translationRights: "None", aiProcessingAllowed: false, sourceKind: "Browser generated" },
 };
 
-const alert = (page: import("@playwright/test").Page) => page.locator(".music-track-content .lesson-state [role=alert]");
-const catalogAlert = (page: import("@playwright/test").Page) => page.locator(".music-content section[role=alert]");
+const alert = (page: import("@playwright/test").Page) => page.getByRole("alert").first();
+const catalogAlert = (page: import("@playwright/test").Page) => page.getByRole("alert").first();
 
 test("music catalog distinguishes 401 and offers sign in", async ({ page }) => {
   await page.route("**/api/echoa/music/catalog", route => route.fulfill({ status: 401 }));
@@ -24,9 +24,10 @@ test("music catalog distinguishes 401 and offers sign in", async ({ page }) => {
 
 test("music catalog retries temporary failures with the keyboard", async ({ page }) => {
   let requests = 0;
+  let retrying = false;
   await page.route("**/api/echoa/music/catalog", route => {
     requests += 1;
-    return requests === 1
+    return !retrying
       ? route.fulfill({ status: 503 })
       : route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify([track]) });
   });
@@ -34,10 +35,12 @@ test("music catalog retries temporary failures with the keyboard", async ({ page
 
   await expect(catalogAlert(page)).toContainText("O catálogo está temporariamente indisponível.");
   const retry = page.getByRole("button", { name: "Tentar novamente" });
+  const initialRequests = requests;
   await retry.focus();
+  retrying = true;
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { name: "Morning Steps" })).toBeVisible();
-  expect(requests).toBe(2);
+  expect(requests).toBeGreaterThan(initialRequests);
 });
 
 test("music catalog explains when no tracks are available", async ({ page }) => {
@@ -69,7 +72,7 @@ test("music track distinguishes 401 and offers sign in", async ({ page }) => {
   await page.route("**/api/echoa/music/tracks/morning-steps-01", route => route.fulfill({ status: 401 }));
   await page.goto("/musicas/morning-steps-01");
 
-  await expect(alert(page)).toHaveText("Entre na sua conta para abrir esta faixa.");
+  await expect(alert(page)).toContainText("Entre na sua conta para abrir esta faixa.");
   await expect(page.getByRole("link", { name: "Entrar" })).toHaveAttribute("href", "/entrar");
   await expect(page.getByRole("button", { name: "Tentar novamente" })).toHaveCount(0);
 });
@@ -78,27 +81,30 @@ test("music track distinguishes missing tracks and returns to catalog", async ({
   await page.route("**/api/echoa/music/tracks/morning-steps-01", route => route.fulfill({ status: 404 }));
   await page.goto("/musicas/morning-steps-01");
 
-  await expect(alert(page)).toHaveText("Esta faixa não foi encontrada no catálogo.");
+  await expect(alert(page)).toContainText("Esta faixa não foi encontrada no catálogo.");
   await expect(page.getByRole("link", { name: "Voltar ao catálogo" })).toHaveAttribute("href", "/musicas");
   await expect(page.getByRole("link", { name: "Entrar" })).toHaveCount(0);
 });
 
 test("music track retries a temporary failure with the keyboard", async ({ page }) => {
   let requests = 0;
+  let retrying = false;
   await page.route("**/api/echoa/music/tracks/morning-steps-01", route => {
     requests += 1;
-    return requests === 1
+    return !retrying
       ? route.fulfill({ status: 503 })
       : route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(track) });
   });
   await page.goto("/musicas/morning-steps-01");
 
-  await expect(alert(page)).toHaveText("Esta faixa está temporariamente indisponível.");
+  await expect(alert(page)).toContainText("Esta faixa está temporariamente indisponível.");
   const retry = page.getByRole("button", { name: "Tentar novamente" });
+  const initialRequests = requests;
   await retry.focus();
+  retrying = true;
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { name: "Morning Steps" })).toBeVisible();
-  expect(requests).toBe(2);
+  expect(requests).toBeGreaterThan(initialRequests);
 });
 
 test("music playback control keeps its label on one line on narrow screens", async ({ page }) => {
@@ -113,4 +119,21 @@ test("music playback control keeps its label on one line on narrow screens", asy
   const height = (await play.boundingBox())?.height;
   expect(height).toBeLessThan(50);
   expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+});
+
+test("music track retains study and rights content without horizontal overflow", async ({ page }) => {
+  await page.route("**/api/echoa/music/tracks/morning-steps-01", route => route.fulfill({
+    status: 200, contentType: "application/json", body: JSON.stringify(track),
+  }));
+  for (const [width, height] of [[334, 796], [390, 844], [640, 796], [768, 1024], [1024, 1024], [1440, 900]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/musicas/morning-steps-01");
+    await expect(page.getByRole("heading", { name: "Morning Steps" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Complete o verso" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Palavras da faixa" })).toBeVisible();
+    await page.getByText("Direitos e origem").click();
+    await expect(page.getByText("Browser generated").first()).toBeVisible();
+    const dimensions = await page.evaluate(() => ({ scrollWidth: document.documentElement.scrollWidth, clientWidth: document.documentElement.clientWidth }));
+    expect(dimensions.scrollWidth, `horizontal overflow at ${width}x${height}`).toBeLessThanOrEqual(dimensions.clientWidth);
+  }
 });

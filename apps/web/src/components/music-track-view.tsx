@@ -3,8 +3,10 @@
 import Link from "next/link";
 import { EchoaBrand } from "@/components/echoa-brand";
 import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, AudioLines, Check, CircleAlert, Music2, Pause, Play, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ArrowRight, AudioLines, Check, Music2, Pause, Play, ShieldCheck } from "lucide-react";
 import styles from "./music-vocabulary.module.css";
+import trackStyles from "./music-track.module.css";
+import { PixelBadge, PixelButton, PixelErrorState, PixelLoadingState, PixelPanel, PixelSectionHeader } from "@/components/pixel-ui";
 
 type Track = {
   code: string; title: string; artist: string; description: string; tempoBpm: number; activityCode: string;
@@ -189,5 +191,43 @@ export default function MusicTrackView({ trackCode }: { trackCode: string }) {
     finally { setSavingTerm(null); }
   }
 
-  return <main className="lesson-shell"><header className="vocabulary-topbar"><EchoaBrand href="/" /><Link className="vocabulary-back" href="/musicas"><ArrowLeft size={17}/> Catálogo de música</Link></header><div className="lesson-content music-track-content">{loading ? <p className="lesson-loading" role="status">Carregando faixa…</p> : error && !track ? <section className="panel lesson-state"><CircleAlert size={23}/><p role="alert">{error}</p>{needsLogin ? <Link className="primary-button" href="/entrar">Entrar <ArrowRight size={16}/></Link> : trackMissing ? <Link className="primary-button" href="/musicas">Voltar ao catálogo <ArrowRight size={16}/></Link> : <button className="primary-button" type="button" onClick={retryLoad}>Tentar novamente <ArrowRight size={16}/></button>}</section> : track && <><div className="vocabulary-heading"><span className="title-icon cyan"><Music2 size={22}/></span><div><p className="eyebrow">FAIXA ORIGINAL · {track.tempoBpm} BPM</p><h1>{track.title}</h1><p>{track.description}</p></div></div><section className="panel music-player-panel"><div className="music-player-controls"><button className="music-toggle" onClick={playing ? stopPlayback : startPlayback} aria-label={playing ? "Parar reprodução" : "Reproduzir faixa original"}>{playing ? <Pause size={19}/> : <Play size={19} fill="currentColor"/>}{playing ? "Parar" : "Ouvir faixa"}</button><span className="music-author">{track.artist} · sintetizada neste navegador</span></div><div className="music-lyrics" aria-live="polite">{track.lyrics.map((line, index) => <p className={index === activeLine ? "lyric-active" : ""} key={line.position}>{line.text.replace(new RegExp(track.exercise.gapWord, "i"), index === 0 ? "_____" : track.exercise.gapWord)}</p>)}</div><p className="music-privacy">O acompanhamento é gerado localmente. A leitura das letras usa a voz inglesa configurada no navegador/dispositivo. Nenhum microfone, áudio do aluno ou conteúdo externo é usado.</p></section><div className="music-study-grid"><section className="panel music-exercise"><div className="panel-title"><span className="title-icon cyan"><AudioLines size={20}/></span><h2>Complete o verso</h2></div><p className="exercise-question">{track.exercise.question}</p>{complete ? <div className="exercise-complete"><Check size={21}/><div><strong>Exercício concluído</strong><span>{feedback} Seu resultado foi salvo como evidência de Listening.</span></div></div> : !attempt ? <button className="primary-button" onClick={() => void startAttempt()} disabled={busy}>Começar exercício <ArrowRight size={16}/></button> : <form className="music-choices" onSubmit={submitAnswer}>{track.exercise.choices.map(choice => <label className={answer === choice ? "choice-selected" : ""} key={choice}><input type="radio" name="lyric-choice" value={choice} checked={answer === choice} onChange={() => setAnswer(choice)}/>{choice}</label>)}<button className="primary-button" disabled={busy || !answer}>Verificar resposta <Check size={16}/></button>{feedback && <p className={`exercise-feedback ${answer.trim().toLowerCase() === track.exercise.gapWord ? "correct" : "incorrect"}`} role="status">{feedback}</p>}{feedback && <button className="music-finish" type="button" onClick={() => void finishAttempt()} disabled={busy}>Finalizar e salvar resultado</button>}</form>}</section><section className="panel music-vocabulary"><div className="panel-title"><span className="title-icon cyan"><Music2 size={20}/></span><h2>Palavras da faixa</h2></div>{track.vocabulary.map(item => <article className={styles.item} key={item.term}><strong>{item.term}</strong><span>{item.meaning}</span><p>{item.example}</p>{savedTerms[item.term] ? <span className={styles.saved} role="status">{savedTerms[item.term]}</span> : <button className={styles.saveButton} type="button" onClick={() => void saveVocabularyItem(item)} disabled={savingTerm !== null}><Check size={14}/>{savingTerm === item.term ? "Salvando…" : "Adicionar ao vocabulário"}</button>}</article>)}</section></div><details className="music-rights"><summary><ShieldCheck size={16}/> Direitos e origem</summary><p><strong>Áudio:</strong> {track.rights.audioRights}</p><p><strong>Letra:</strong> {track.rights.lyricsRights}</p><p><strong>Tradução:</strong> {track.rights.translationRights}</p><p><strong>Fonte:</strong> {track.rights.sourceKind}</p></details>{error && <p className="exercise-error" role="alert">{error}</p>}</>}</div></main>;
+  return <main className={trackStyles.shell}>
+    <header className={trackStyles.topbar}><EchoaBrand href="/" /><Link className={trackStyles.back} href="/musicas"><ArrowLeft size={17}/> Catálogo de música</Link></header>
+    <div className={trackStyles.content}>
+      {loading ? <PixelLoadingState label="Carregando faixa…" /> : error && !track ? <PixelErrorState title="Não foi possível abrir a faixa" action={needsLogin
+        ? <PixelButton href="/entrar">Entrar <ArrowRight size={16}/></PixelButton>
+        : trackMissing ? <PixelButton href="/musicas">Voltar ao catálogo <ArrowRight size={16}/></PixelButton>
+          : <PixelButton type="button" onClick={retryLoad}>Tentar novamente <ArrowRight size={16}/></PixelButton>}>{error}</PixelErrorState> : track && <>
+        <PixelSectionHeader headingLevel="h1" eyebrow={`FAIXA ORIGINAL · ${track.tempoBpm} BPM`} title={track.title} description={track.description} icon={<Music2 />} />
+        <PixelPanel className={trackStyles.player}>
+          <div className={trackStyles.playerControls}>
+            <PixelButton type="button" aria-label={playing ? "Parar reprodução" : "Reproduzir faixa original"} onClick={playing ? stopPlayback : startPlayback}>
+              {playing ? <Pause size={19}/> : <Play size={19} fill="currentColor"/>}{playing ? "Parar" : "Ouvir faixa"}
+            </PixelButton>
+            <span className={trackStyles.artist}>{track.artist} · sintetizada neste navegador</span><PixelBadge tone="cyan">{track.tempoBpm} BPM</PixelBadge>
+          </div>
+          <div className={trackStyles.lyrics} aria-live="polite">{track.lyrics.map((line, index) => <p className={index === activeLine ? trackStyles.activeLine : ""} key={line.position}>{line.text.replace(new RegExp(track.exercise.gapWord, "i"), index === 0 ? "_____" : track.exercise.gapWord)}</p>)}</div>
+          <p className={trackStyles.privacy}>O acompanhamento é gerado localmente. A leitura das letras usa a voz inglesa configurada no navegador/dispositivo. Nenhum microfone, áudio do aluno ou conteúdo externo é usado.</p>
+        </PixelPanel>
+        <div className={trackStyles.studyGrid}>
+          <PixelPanel className={trackStyles.exercise}>
+            <PixelSectionHeader title="Complete o verso" icon={<AudioLines />} />
+            <p className={trackStyles.question}>{track.exercise.question}</p>
+            {complete ? <div className={trackStyles.complete}><Check size={21}/><div><strong>Exercício concluído</strong><span>{feedback} Seu resultado foi salvo como evidência de Listening.</span></div></div> : !attempt ? <PixelButton type="button" onClick={() => void startAttempt()} disabled={busy}>Começar exercício <ArrowRight size={16}/></PixelButton> : <form className={trackStyles.choices} onSubmit={submitAnswer}>
+              {track.exercise.choices.map(choice => <label className={answer === choice ? trackStyles.choiceSelected : ""} key={choice}><input type="radio" name="lyric-choice" value={choice} checked={answer === choice} onChange={() => setAnswer(choice)}/>{choice}</label>)}
+              <PixelButton type="submit" disabled={busy || !answer}>Verificar resposta <Check size={16}/></PixelButton>
+              {feedback && <p className={`${trackStyles.feedback} ${answer.trim().toLowerCase() === track.exercise.gapWord ? trackStyles.correct : trackStyles.incorrect}`} role="status">{feedback}</p>}
+              {feedback && <PixelButton className={trackStyles.finish} variant="secondary" type="button" onClick={() => void finishAttempt()} disabled={busy}>Finalizar e salvar resultado</PixelButton>}
+            </form>}
+          </PixelPanel>
+          <PixelPanel className={trackStyles.vocabulary}>
+            <PixelSectionHeader title="Palavras da faixa" icon={<Music2 />} />
+            {track.vocabulary.map(item => <article className={styles.item} key={item.term}><strong>{item.term}</strong><span>{item.meaning}</span><p>{item.example}</p>{savedTerms[item.term] ? <span className={styles.saved} role="status">{savedTerms[item.term]}</span> : <button className={styles.saveButton} type="button" onClick={() => void saveVocabularyItem(item)} disabled={savingTerm !== null}><Check size={14}/>{savingTerm === item.term ? "Salvando…" : "Adicionar ao vocabulário"}</button>}</article>)}
+          </PixelPanel>
+        </div>
+        <details className={trackStyles.rights}><summary><ShieldCheck size={16}/> Direitos e origem</summary><p><strong>Áudio:</strong> {track.rights.audioRights}</p><p><strong>Letra:</strong> {track.rights.lyricsRights}</p><p><strong>Tradução:</strong> {track.rights.translationRights}</p><p><strong>Fonte:</strong> {track.rights.sourceKind}</p></details>
+        {error && <p className={trackStyles.error} role="alert">{error}</p>}
+      </>}
+    </div>
+  </main>;
 }
