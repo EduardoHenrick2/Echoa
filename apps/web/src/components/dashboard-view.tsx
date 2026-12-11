@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import { EchoaBrand } from "@/components/echoa-brand";
 import {
   ArrowRight, AudioLines, BookOpen, CalendarDays, Check, ChevronDown,
   ChevronRight, Flame, Headphones, House, Layers3, Lightbulb,
@@ -109,7 +110,7 @@ export default function DashboardView({ data }: { data: DashboardData }) {
   return (
     <main className="app-shell">
       <header className="topbar">
-        <a className="brand" href="#inicio" aria-label="Echoa início"><span className="brand-mark"><b>E</b><AudioLines size={20} strokeWidth={2.8} /></span><span>Echoa</span></a>
+        <EchoaBrand href="#inicio" ariaLabel="Echoa início" />
         <div className="topbar-divider" />
         <div className="top-stats"><div className="top-stat streak"><Flame /><strong>{data.streakDays} dias</strong></div><div className="top-stat xp"><span className="xp-gem">✣</span><strong>{data.totalXp.toLocaleString("pt-BR")} XP</strong></div><div className="top-stat level"><strong>Nível {data.gameLevel}</strong></div></div>
         <Link href="/perfil" className="profile-button" aria-label={`Perfil de ${data.learner.displayName || "aprendiz"}`}><span>{(data.learner.displayName || "E").charAt(0).toUpperCase()}</span><ChevronDown size={17} /></Link>

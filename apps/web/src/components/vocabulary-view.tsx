@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { EchoaBrand } from "@/components/echoa-brand";
 import { FormEvent, useCallback, useEffect, useState } from "react";
-import { ArrowLeft, AudioLines, BookOpen, Check, Layers3, Plus, RotateCcw } from "lucide-react";
+import { ArrowLeft, BookOpen, Check, Layers3, Plus, RotateCcw } from "lucide-react";
 
 type Card = { id: string; term: string; meaning: string; dueDate: string; intervalDays: number; repetitionCount: number; easeFactor: number };
 type QueueResponse = { cards: Card[] };
@@ -82,7 +83,7 @@ export default function VocabularyView() {
 
   return (
     <main className="vocabulary-shell">
-      <header className="vocabulary-topbar"><Link className="brand" href="/"><span className="brand-mark"><b>E</b><AudioLines size={20} /></span><span>Echoa</span></Link><Link className="vocabulary-back" href="/"><ArrowLeft size={17}/> Voltar ao início</Link></header>
+      <header className="vocabulary-topbar"><EchoaBrand href="/" /><Link className="vocabulary-back" href="/"><ArrowLeft size={17}/> Voltar ao início</Link></header>
       <div className="vocabulary-content">
         <div className="vocabulary-heading"><span className="title-icon cyan"><Layers3 size={21}/></span><div><p className="eyebrow">SUA MEMÓRIA EM MOVIMENTO</p><h1>Vocabulário</h1><p>Revise no seu ritmo. Os próximos intervalos se ajustam à sua lembrança.</p></div></div>
 

@@ -26,6 +26,7 @@ Last audited: 2026-12-10 (America/Sao_Paulo).
 
 ## Current implementation status
 
+- Brand identity now uses an original transparent E/wave SVG and shared `EchoaBrand`/`EchoaMark` components across the Dashboard, authentication, fallback states and module headers; the supplied screenshots remain references, not production assets.
 - Gamification foundation: completed activity attempts append an idempotent XP ledger award transactionally with scored evidence; levels derive at 100 XP per level; current UTC streak and three user-scoped milestones (first activity, three-day streak, 100 XP) are exposed, with a dedicated achievements screen. XP remains separate from proficiency.
 - Privacy portability: `/api/v1/me/export` provides a user-scoped, `no-store` JSON copy of account, activity/evidence/estimates, plans, vocabulary/reviews and gamification records. Raw answers are omitted. Account deletion now rechecks the password and transactionally removes owned product records before deleting the Identity account and ending the session.
 - Abuse control: development Identity endpoints now use a 30 requests/minute fixed window per remote IP and route, verified at the boundary. State is in-memory per API process; deployment behind a proxy still needs an explicit trusted-forwarded-header strategy.

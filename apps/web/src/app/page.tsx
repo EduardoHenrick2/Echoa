@@ -2,6 +2,7 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { Suspense } from "react";
 import DashboardView from "@/components/dashboard-view";
+import { EchoaMark } from "@/components/echoa-brand";
 import { createDemoDashboard, type DashboardData } from "@/lib/dashboard";
 
 async function getDashboard(): Promise<DashboardData | null> {
@@ -35,7 +36,7 @@ async function DashboardContent() {
   return (
     <main className="signed-out-shell">
       <section className="signed-out-card">
-        <div className="brand-mark signed-out-mark"><b>E</b></div>
+        <EchoaMark className="signed-out-mark" />
         <p className="eyebrow">SUA JORNADA NO INGLÊS</p>
         <h1>Entre na sua conta</h1>
         <p>Faça login para ver seu plano, competências e progresso.</p>
@@ -46,7 +47,7 @@ async function DashboardContent() {
 }
 
 function DashboardLoading() {
-  return <main className="loading-shell"><span className="brand-mark"><b>E</b></span><p>Carregando sua jornada...</p></main>;
+  return <main className="loading-shell"><EchoaMark className="loading-mark" /><p>Carregando sua jornada...</p></main>;
 }
 
 export default function Home() {

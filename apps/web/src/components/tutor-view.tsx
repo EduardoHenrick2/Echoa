@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { EchoaBrand } from "@/components/echoa-brand";
 import { type FormEvent, useState } from "react";
-import { ArrowLeft, ArrowUp, AudioLines, Bot, ShieldCheck, UserRound } from "lucide-react";
+import { ArrowLeft, ArrowUp, Bot, ShieldCheck, UserRound } from "lucide-react";
 
 type Message = { id: number; role: "tutor" | "learner"; text: string };
 
@@ -43,7 +44,7 @@ export default function TutorView() {
 
   return (
     <main className="tutor-shell">
-      <header className="vocabulary-topbar"><Link className="brand" href="/"><span className="brand-mark"><b>E</b><AudioLines size={20} /></span><span>Echoa</span></Link><Link className="vocabulary-back" href="/"><ArrowLeft size={17}/> Voltar ao início</Link></header>
+      <header className="vocabulary-topbar"><EchoaBrand href="/" /><Link className="vocabulary-back" href="/"><ArrowLeft size={17}/> Voltar ao início</Link></header>
       <div className="tutor-content"><div className="tutor-heading"><span className="title-icon cyan"><Bot size={22}/></span><div><p className="eyebrow">PRÁTICA DE INGLÊS</p><h1>Tutor IA <span className="local-demo-badge">MODO LOCAL</span></h1><p>Uma demonstração guiada para praticar gramática e escrita.</p></div></div>
         <section className="panel tutor-panel" aria-label="Conversa com o tutor"><div className="tutor-privacy"><ShieldCheck size={17}/><span>Mensagens ficam nesta sessão, não são salvas nem enviadas a serviços externos.</span></div><div className="tutor-messages" aria-live="polite" aria-relevant="additions text">{messages.map(message => <article key={message.id} className={`tutor-message ${message.role}`}><span className="tutor-avatar" aria-hidden="true">{message.role === "tutor" ? <Bot size={17}/> : <UserRound size={16}/>}</span><div><span className="tutor-speaker">{message.role === "tutor" ? "Echoa · demonstração local" : "Você"}</span><p>{message.text}</p></div></article>)}{busy && <p className="tutor-thinking" role="status">Preparando uma dica local…</p>}</div><form className="tutor-composer" onSubmit={submit}><label className="sr-only" htmlFor="tutor-message">Sua mensagem</label><textarea id="tutor-message" value={draft} onChange={event => setDraft(event.target.value)} maxLength={1000} rows={2} placeholder="Escreva uma frase em inglês ou pergunte sobre o Simple Past…" required/><div className="tutor-compose-footer"><span>{draft.length}/1000 · só a mensagem atual é processada</span><button aria-label="Enviar mensagem" disabled={busy || !draft.trim()}><ArrowUp size={19}/></button></div></form>{error && <p className="tutor-error" role="alert">{error}</p>}</section>
         <p className="tutor-note">O tutor local responde com regras e exemplos fixos. Integrações com modelos externos continuam desativadas enquanto os requisitos de privacidade e aprovação estiverem pendentes.</p>

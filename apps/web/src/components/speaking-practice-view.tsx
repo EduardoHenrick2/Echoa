@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { EchoaBrand } from "@/components/echoa-brand";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, AudioLines, Check, CircleAlert, Mic, MicOff, Play, Volume2 } from "lucide-react";
+import { ArrowLeft, Check, CircleAlert, Mic, MicOff, Play, Volume2 } from "lucide-react";
 import styles from "./speaking-practice.module.css";
 
 type Activity = { code: string; title: string; introduction: string; question: string; audioText: string | null; practiceOnly: boolean };
@@ -167,7 +168,7 @@ export default function SpeakingPracticeView({ activityCode }: { activityCode: s
     finally { setBusy(false); }
   }
 
-  return <main className="lesson-shell"><header className="vocabulary-topbar"><Link className="brand" href="/"><span className="brand-mark"><b>E</b><AudioLines size={20}/></span><span>Echoa</span></Link><Link className="vocabulary-back" href="/licoes"><ArrowLeft size={17}/> Todas as lições</Link></header><div className="lesson-content speaking-content">
+  return <main className="lesson-shell"><header className="vocabulary-topbar"><EchoaBrand href="/" /><Link className="vocabulary-back" href="/licoes"><ArrowLeft size={17}/> Todas as lições</Link></header><div className="lesson-content speaking-content">
     {loading ? <p className="lesson-loading">Carregando speaking…</p> : error && !activity ? <section className="panel lesson-state"><CircleAlert size={23}/><p role="alert">{error}</p>{needsLogin ? <Link className="primary-button" href="/entrar">Entrar</Link> : <button className="primary-button" type="button" onClick={() => window.location.reload()}>Tentar novamente</button>}</section> : activity && <>
       <div className="vocabulary-heading"><span className="title-icon cyan"><Mic size={21}/></span><div><p className="eyebrow">PRÁTICA LOCAL · SEM AVALIAÇÃO AUTOMÁTICA</p><h1>{activity.title}</h1><p>{activity.introduction}</p></div></div>
       <section className="panel speaking-panel"><p className="eyebrow">FRASE DE REFERÊNCIA</p><blockquote>{activity.question}</blockquote>

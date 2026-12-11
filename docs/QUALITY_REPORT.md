@@ -45,6 +45,7 @@ Each implementation commit was checked with `git diff --check` before push.
 - Contextual vocabulary integration: the learner can add an original music-track term to their spaced-review deck. PostgreSQL API integration verifies creation, case-insensitive duplicate rejection and learner isolation. The 85-test .NET Release suite and Web typecheck, lint and production build passed.
 - Speaking participation regression: PostgreSQL integration verifies that only the owner sees completed practice history, completion earns XP without text answers, answer/evidence rows or a Speaking estimate, and replay stays idempotent. This browser-only recording flow has not yet received manual microphone/browser visual review.
 - Speaking verification completed: the 87-test .NET Release suite and Web typecheck, lint and production build passed. Reference audio uses browser/device `SpeechSynthesis`; no speech-recognition service or hosted model is configured or called.
+- Brand asset: the approved E/wave mark is now an original transparent SVG used through shared `EchoaBrand`/`EchoaMark` components in the Dashboard, sign-in, signed-out/loading states and module headers. No reference screenshot crop is shipped. Web typecheck, lint and production build pass after the change; `git diff --check` is clean.
 
 ## Required validation as the application appears
 

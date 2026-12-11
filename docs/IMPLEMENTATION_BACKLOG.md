@@ -27,7 +27,7 @@ The product prompt authorizes the full build and orders work in phases. Keep thi
 ## Phase 4 — Design system and frontend shell
 
 - [ ] Implement responsive tokens, reusable accessible components, navigation and page shells from the approved references. (Dashboard and signed-out lessons were visually checked at 334×796; mobile navigation uses short visible labels with full accessible names. Remaining routes, authenticated states, keyboard-only accessibility and shared components still need review.)
-- [ ] Create clean transparent brand assets preserving the approved E/wave logo; no screenshot crops as production assets.
+- [x] Create clean transparent brand assets preserving the approved E/wave logo; no screenshot crops as production assets. (`public/brand/echoa-mark.svg` is original vector artwork and is rendered through shared `EchoaBrand`/`EchoaMark` components.)
 - [ ] Check mobile/tablet/desktop behavior, contrast, focus, reduced motion and light/dark decision.
 
 ## Phase 5 — Dashboard and learning journey

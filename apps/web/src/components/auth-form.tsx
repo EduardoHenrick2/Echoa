@@ -2,7 +2,8 @@
 
 import { FormEvent, useState } from "react";
 import Link from "next/link";
-import { AudioLines, ArrowLeft, LoaderCircle } from "lucide-react";
+import { EchoaBrand } from "@/components/echoa-brand";
+import { ArrowLeft, LoaderCircle } from "lucide-react";
 
 type FormMode = "login" | "register" | "reset" | "setPassword";
 
@@ -79,7 +80,7 @@ export default function AuthForm() {
     <main className="auth-shell">
       <section className="auth-card" aria-labelledby="auth-title">
         <Link className="auth-back" href="/" aria-label="Voltar para o início"><ArrowLeft size={17} /> Voltar</Link>
-        <div className="auth-brand"><span className="brand-mark"><b>E</b><AudioLines size={20} /></span><span>Echoa</span></div>
+        <EchoaBrand href={null} className="auth-brand" />
         <p className="eyebrow">SUA JORNADA NO INGLÊS</p>
         <h1 id="auth-title">{mode === "login" ? "Que bom ter você de volta" : mode === "register" ? "Comece sua jornada" : mode === "setPassword" ? "Defina uma nova senha" : "Recupere o acesso"}</h1>
         <p className="auth-description">{mode === "login" ? "Entre para continuar aprendendo no seu ritmo." : mode === "register" ? "Crie sua conta e monte seu plano de estudos." : mode === "setPassword" ? "Informe o código recebido e escolha uma nova senha." : "Vamos enviar instruções para o e-mail cadastrado."}</p>

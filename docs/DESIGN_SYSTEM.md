@@ -27,6 +27,6 @@ Use a readable UI typeface for long text; reserve pixel display type for large h
 - Make responsive checks at narrow mobile, tablet and desktop widths; prevent horizontal overflow and keep charts understandable without color.
 - Use real-world copy and original/licensed art assets. No copyrighted artist image or lyrics in demo fixtures.
 
-## Pending implementation assets
+## Brand asset
 
-The reference screenshots inform layout and treatment, but are not production assets. Create or obtain a clean, transparent logo asset that preserves the approved mark before shipping a polished UI. Any new pixel landscape, avatar or character asset must be original or appropriately licensed. Storybook remains a candidate if the component set becomes substantial; it is not part of the initial scaffold.
+The reference screenshots inform layout and treatment, but are not production assets. The clean transparent `public/brand/echoa-mark.svg` now preserves the approved E/wave symbol, and `EchoaBrand`/`EchoaMark` share it across the Dashboard, auth and module headers. Any new pixel landscape, avatar or character asset must be original or appropriately licensed. Storybook remains a candidate if the component set becomes substantial; it is not part of the initial scaffold.
