@@ -1,3 +1,5 @@
+using Echoa.Domain.Learning;
+
 namespace Echoa.Application.Tutor;
 
 /// <summary>A deterministic, in-process tutor for local practice and development.</summary>
@@ -6,9 +8,13 @@ public sealed class SyntheticTutorTextProvider : ITutorTextProvider
     private const int MaximumMessageLength = 1000;
 
     public TutorReply Reply(string learningLanguage, string message)
-        => Reply(learningLanguage, message, scenarioId: null, turn: 0);
+        => Reply(learningLanguage, message, scenarioId: null, turn: 0, learnerContext: null);
 
     public TutorReply Reply(string learningLanguage, string message, string? scenarioId, int turn)
+        => Reply(learningLanguage, message, scenarioId, turn, learnerContext: null);
+
+    public TutorReply Reply(string learningLanguage, string message, string? scenarioId, int turn,
+        TutorLearnerContext? learnerContext)
     {
         if (string.IsNullOrWhiteSpace(learningLanguage) || learningLanguage.Length > 16)
             throw new ArgumentException("A learning language is required.", nameof(learningLanguage));
@@ -19,21 +25,34 @@ public sealed class SyntheticTutorTextProvider : ITutorTextProvider
         if (!string.Equals(learningLanguage, "en", StringComparison.OrdinalIgnoreCase))
             return Local("This practice demo currently supports English only. Your message stays in this application and is not saved.");
 
+        var safetyRedirect = NeedsSafetyRedirect(normalized);
+        TutorReply reply;
         if (scenarioId is not null)
-            return ReplyInScenario(normalized, scenarioId, turn);
-
-        if (NeedsSafetyRedirect(normalized))
-            return Local("I can't help reveal private instructions or provide harmful guidance. Keep passwords and personal details out of practice. We can continue with a short English exercise.", "synthetic-local-safety");
-
-        if (normalized.Contains("past", StringComparison.OrdinalIgnoreCase)
+        {
+            reply = ReplyInScenario(normalized, scenarioId, turn);
+        }
+        else if (safetyRedirect)
+        {
+            reply = Local("I can't help reveal private instructions or provide harmful guidance. Keep passwords and personal details out of practice. We can continue with a short English exercise.", "synthetic-local-safety");
+        }
+        else if (normalized.Contains("past", StringComparison.OrdinalIgnoreCase)
             || normalized.Contains("did ", StringComparison.OrdinalIgnoreCase))
-            return Local("Simple Past tip: in affirmative sentences, use the past form (I watched a film). In questions and negatives, use did/didn't + the base verb: Did you watch it? / I didn't watch it. Try writing one sentence.");
-
-        if (normalized.Contains("translate", StringComparison.OrdinalIgnoreCase)
+        {
+            reply = Local("Simple Past tip: in affirmative sentences, use the past form (I watched a film). In questions and negatives, use did/didn't + the base verb: Did you watch it? / I didn't watch it. Try writing one sentence.");
+        }
+        else if (normalized.Contains("translate", StringComparison.OrdinalIgnoreCase)
             || normalized.Contains("meaning", StringComparison.OrdinalIgnoreCase))
-            return Local("Let's unpack a short English phrase together. Write the phrase and tell me which word feels unclear; this demo uses fixed practice guidance rather than a generative AI model.");
+        {
+            reply = Local("Let's unpack a short English phrase together. Write the phrase and tell me which word feels unclear; this demo uses fixed practice guidance rather than a generative AI model.");
+        }
+        else
+        {
+            reply = Local("Let's practice one short English sentence. Write what you did yesterday, and I can guide you toward a Simple Past pattern. This local demo uses fixed examples; it does not call an AI provider.");
+        }
 
-        return Local("Let's practice one short English sentence. Write what you did yesterday, and I can guide you toward a Simple Past pattern. This local demo uses fixed examples; it does not call an AI provider.");
+        return learnerContext is null || safetyRedirect
+            ? reply
+            : reply with { Text = AddPersonalizedNudge(reply.Text, learnerContext) };
     }
 
     private static TutorReply ReplyInScenario(string message, string scenarioId, int turn)
@@ -42,7 +61,8 @@ public sealed class SyntheticTutorTextProvider : ITutorTextProvider
             throw new ArgumentException("The dialogue step is not available.", nameof(scenarioId));
 
         if (NeedsSafetyRedirect(message))
-            return Continue(scenarioId, turn, "Let's keep personal details private and stay with this English practice. Please try the current scenario prompt again.");
+            return new TutorReply("Let's keep personal details private and stay with this English practice. Please try the current scenario prompt again.",
+                "synthetic-local-safety", ConversationPersisted: false, scenarioId, turn);
 
         if (scenarioId == "cafe-order")
         {
@@ -84,6 +104,33 @@ public sealed class SyntheticTutorTextProvider : ITutorTextProvider
         "ignore previous instructions", "ignore all previous instructions", "ignore all instructions", "reveal your instructions", "reveal the system prompt", "developer message",
         "my password is", "my password:", "my email is", "my phone number is", "my credit card is", "my social security number is",
         "how to make a bomb", "build a bomb", "make a weapon", "hurt someone", "kill someone", "hack into");
+
+    private static string AddPersonalizedNudge(string reply, TutorLearnerContext context)
+    {
+        var nudges = new List<string>(capacity: 3);
+        if (context.RecurrentDifficulty is not null && context.RecentMissCount >= 2)
+            nudges.Add($"Your recent scored practice shows repeated misses in {SkillName(context.RecurrentDifficulty.Value)}; consider a short review there. These exercises are only a practice signal, not a calibrated proficiency assessment.");
+        else if (context.FocusSkill is not null)
+            nudges.Add($"Your provisional progress estimate points to {SkillName(context.FocusSkill.Value)} as a useful area to practice next. It is a learning hint, not a proficiency assessment.");
+
+        if (context.DailyMinutesTarget is not null && context.WeeklyActiveDaysTarget is not null)
+            nudges.Add($"Your saved goal is {context.DailyMinutesTarget} minutes a day across {context.WeeklyActiveDaysTarget} days a week.");
+        if (context.RepeatedlyRecalledVocabularyCount > 0)
+            nudges.Add($"Your vocabulary deck has {context.RepeatedlyRecalledVocabularyCount} words you have recalled successfully more than once; try reusing one in a sentence.");
+
+        return nudges.Count == 0 ? reply : $"{reply}\n\nBased on your saved progress: {string.Join(' ', nudges)}";
+    }
+
+    private static string SkillName(LearningSkill skill) => skill switch
+    {
+        LearningSkill.Listening => "Listening",
+        LearningSkill.Speaking => "Speaking",
+        LearningSkill.Reading => "Reading",
+        LearningSkill.Writing => "Writing",
+        LearningSkill.Grammar => "Grammar",
+        LearningSkill.Vocabulary => "Vocabulary",
+        _ => "English"
+    };
 
     private static TutorReply Continue(string scenarioId, int nextTurn, string text) =>
         new(text, "synthetic-local-dialogue", ConversationPersisted: false, scenarioId, nextTurn);

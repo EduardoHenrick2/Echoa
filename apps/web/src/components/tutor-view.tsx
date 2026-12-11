@@ -20,6 +20,7 @@ export default function TutorView() {
   const [scenarioId, setScenarioId] = useState<ScenarioId | null>(null);
   const [turn, setTurn] = useState(0);
   const [completed, setCompleted] = useState(false);
+  const [includeMyProgress, setIncludeMyProgress] = useState(false);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -71,7 +72,7 @@ export default function TutorView() {
       const { requestToken } = await csrf.json() as { requestToken: string };
       const response = await fetch("/api/echoa/tutor/reply", {
         method: "POST", headers: { "Content-Type": "application/json", "X-CSRF-TOKEN": requestToken },
-        body: JSON.stringify({ message, scenarioId, turn, stateToken }),
+        body: JSON.stringify({ message, scenarioId, turn, stateToken, includeMyProgress }),
       });
       if (response.status === 401) throw new Error("Entre na sua conta para usar o tutor.");
       if (!response.ok) throw new Error(response.status === 400 ? "Esta etapa não está disponível. Reinicie a simulação." : "Não foi possível responder agora. Tente novamente.");
@@ -96,6 +97,7 @@ export default function TutorView() {
         <div className="tutor-heading"><span className="title-icon cyan"><Bot size={22}/></span><div><p className="eyebrow">PRÁTICA DE INGLÊS</p><h1>Tutor IA <span className="local-demo-badge">MODO LOCAL</span></h1><p>Simulações curtas com retorno sobre cada resposta.</p></div></div>
         <section className="panel tutor-panel" aria-label="Conversa com o tutor">
           <div className="tutor-privacy"><ShieldCheck size={17}/><span>Mensagens ficam nesta sessão, não são salvas nem enviadas a serviços externos.</span></div>
+          <label className="tutor-personalize"><input type="checkbox" checked={includeMyProgress} onChange={event => setIncludeMyProgress(event.target.checked)} disabled={busy}/><span><strong>Personalizar com meu progresso salvo</strong><small>Opcional. Usa apenas seus dados desta conta no servidor local, sem modelo externo.</small></span></label>
           <div className="tutor-scenario-bar">
             {scenarioId ? <><span>Simulação: {scenarios.find(item => item.id === scenarioId)?.title}</span><button type="button" className="tutor-reset" onClick={resetConversation} disabled={busy}><RotateCcw size={14}/> Trocar cenário</button></> : <span>Escolha como quer praticar</span>}
           </div>
@@ -105,7 +107,7 @@ export default function TutorView() {
           {completed && <div className="tutor-finished"><span role="status">Simulação concluída. Nenhuma nota ou competência foi alterada.</span><button type="button" className="tutor-reset" onClick={resetConversation} disabled={busy}><RotateCcw size={14}/> Praticar novamente</button></div>}
           {error && <p className="tutor-error" role="alert">{error}</p>}
         </section>
-        <p className="tutor-note">As duas simulações usam exemplos originais e critérios simples de demonstração. O feedback não mede fluência; personalização por histórico e objetivos ainda depende de uma política de dados aprovada.</p>
+        <p className="tutor-note">As simulações usam exemplos originais e critérios locais simples. O histórico e as estimativas são sinais de prática, não uma avaliação calibrada de fluência.</p>
       </div>
     </main>
   );

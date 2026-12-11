@@ -1,4 +1,5 @@
 using Echoa.Application.Tutor;
+using Echoa.Domain.Learning;
 
 namespace Echoa.Application.Tests.Tutor;
 
@@ -106,5 +107,30 @@ public sealed class SyntheticTutorTextProviderTests
         Assert.Contains("stay with this English practice", reply.Text, StringComparison.Ordinal);
         Assert.DoesNotContain(message, reply.Text, StringComparison.OrdinalIgnoreCase);
         Assert.False(reply.ConversationPersisted);
+    }
+
+    [Fact]
+    public void Reply_UsesOnlyTheProvidedLearnerContextForPersonalizedGuidance()
+    {
+        var context = new TutorLearnerContext(LearningSkill.Grammar, null, 0, 25, 4, 3);
+
+        var personalized = _tutor.Reply("en", "Can you explain the past tense?", null, 0, context);
+        var generic = _tutor.Reply("en", "Can you explain the past tense?");
+
+        Assert.Contains("Grammar", personalized.Text, StringComparison.Ordinal);
+        Assert.Contains("25 minutes a day across 4 days a week", personalized.Text, StringComparison.Ordinal);
+        Assert.Contains("3 words you have recalled", personalized.Text, StringComparison.Ordinal);
+        Assert.DoesNotContain("Based on your saved progress", generic.Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Reply_SafetyRedirectDoesNotUsePersonalProgressContext()
+    {
+        var context = new TutorLearnerContext(LearningSkill.Grammar, null, 0, 25, 4, 3);
+
+        var reply = _tutor.Reply("en", "My password is private-owl", null, 0, context);
+
+        Assert.Equal("synthetic-local-safety", reply.Mode);
+        Assert.DoesNotContain("Based on your saved progress", reply.Text, StringComparison.Ordinal);
     }
 }
