@@ -19,6 +19,25 @@ Establish CSS variables for background/surface layers, primary cyan, accessible 
 
 Use a readable UI typeface for long text; reserve pixel display type for large headings and selected labels. Prefer a consistent icon set (Lucide is approved as a candidate) and do not mix emoji with line icons as the only status cue. Respect keyboard focus and reduced-motion preferences. Dark mode is the initial visual reference; implement light mode only after tokens and contrast are reviewed.
 
+## Dashboard 2D/pixel-art direction
+
+The supplied images are retained as documentation references at `docs/design-references/echoa-dashboard-primary-reference.png` and `docs/design-references/echoa-retro-supplementary-wireframe.png`. The first image governs Dashboard hierarchy and art direction. The second contributes compact retro motifs only; its player, cassette, portrait and album-art content do not belong on the Dashboard.
+
+### Tokens and pixel rules
+
+- Keep the audited color tokens: `--bg: #080c1d`, `--surface: #10172d`, `--surface-2: #0c1328`, `--line: #293555`, `--line-bright: #5365a7`, `--text: #f3f5ff`, `--muted: #a8b0c9`, `--subtle: #7783a5`, `--cyan: #21e2e6`, `--cyan-deep: #09bfcf`, and `--violet: #8c7cff`. Reserve cyan for active controls/progress, violet for frame detail, and status colors for semantic states.
+- Use a 4px visual pixel step for block shapes and crisp artwork. Keep interface outlines 1px; use 4px panel corners, 2px control corners, and a hard 3px offset shadow on the primary Dashboard frames. Avoid blurred panel shadows, repeated glow, and decorative gradients on controls.
+- Keep pixel art as a focused visual layer: journey landscape, small mascot treatment and selected status markers. Do not pixelate paragraphs, charts, or every icon. Use `shape-rendering: crispEdges` and `image-rendering: pixelated` only for authored pixel assets.
+- Keep Arial/Helvetica for body copy and the existing bold readable heading treatment. No local display font was present in the audited checkout; do not make body copy pixel-styled or depend on an unavailable font.
+- Preserve the current Echoa E/wave logo and blue companion. Do not substitute a generic robot, stock portrait, or screenshot crop. New sprites must be consistent with the existing blue companion and authored for Echoa.
+
+### Dashboard data rules
+
+- Preserve the reference's left navigation, greeting, island journey, daily plan, Echoa insight, fluency summary and six competencies. Keep Music playback and artist/album imagery in the Music module.
+- In authenticated views, mark only the current value supported by learner data. Do not fabricate completed/future island scores, CEFR labels, or milestone history. The development preview may retain its example values only while it is visibly labeled illustrative.
+- XP, game level and practice streak remain distinct from fluency estimates. Keep confidence and provisional-estimate caveats near the supported metric.
+- At mobile widths, keep the existing compact navigation and readable single-column order. Keep the current fluency marker within the journey scene and preserve a clear text alternative through meter semantics.
+
 ## Interaction and accessibility
 
 - Make “continue today's plan” the single primary Dashboard action.

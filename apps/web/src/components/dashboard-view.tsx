@@ -4,7 +4,7 @@ import { EchoaBrand } from "@/components/echoa-brand";
 import styles from "./dashboard-journey.module.css";
 import {
   ArrowRight, AudioLines, BookOpen, CalendarDays, Check, ChevronDown,
-  Flame, Headphones, House, Layers3,
+  Flame, Headphones, House, Layers3, Lock,
   MessageCircle, Pencil, Play, Sparkles, Trophy, ChartNoAxesColumnIncreasing,
 } from "lucide-react";
 import { planActivityHref, planStatusLabel, type DashboardData, type DashboardPlanItem, type SkillName } from "@/lib/dashboard";
@@ -50,6 +50,32 @@ function formatScore(value: number | null) {
   return value === null ? "—" : value.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 }
 
+const journeyStops = [
+  { value: 0, x: 120, y: 174 },
+  { value: 3.3, x: 365, y: 193 },
+  { value: 6.7, x: 650, y: 160 },
+  { value: 10, x: 860, y: 116 },
+];
+
+const previewJourneySteps = [
+  { value: 5, left: 15, top: 58, state: "completed" },
+  { value: 5.1, left: 37, top: 70, state: "current" },
+  { value: 5.2, left: 62, top: 59, state: "locked" },
+  { value: 5.3, left: 84, top: 47, state: "locked" },
+] as const;
+
+function journeyPoint(score: number) {
+  const bounded = Math.max(0, Math.min(10, score));
+  const nextIndex = journeyStops.findIndex(stop => stop.value >= bounded);
+  const next = journeyStops[Math.max(1, nextIndex)];
+  const previous = journeyStops[Math.max(0, nextIndex - 1)];
+  const progress = (bounded - previous.value) / (next.value - previous.value);
+  return {
+    x: previous.x + (next.x - previous.x) * progress,
+    y: previous.y + (next.y - previous.y) * progress,
+  };
+}
+
 const confidenceFormat = new Intl.NumberFormat("pt-BR", { style: "percent" });
 
 function PlanRow({ task, index }: { task: DashboardPlanItem; index: number }) {
@@ -78,31 +104,28 @@ function PlanRow({ task, index }: { task: DashboardPlanItem; index: number }) {
 }
 
 function JourneyMap({ score, preview }: { score: number | null; preview: boolean }) {
+  const point = score === null ? null : journeyPoint(score);
   return (
     <div className="journey-map">
       <Image className="journey-art" src="/art/journey-islands.svg" alt="" fill sizes="(max-width: 720px) 100vw, 60vw" loading="eager" />
+      <svg className="route" viewBox="0 0 1000 300" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M120 174 C205 168 280 183 365 193 S560 171 650 160 S790 126 860 116" />
+      </svg>
       {score === null ? (
         <p className={styles.waiting}>Seu marco aparecerá após a primeira avaliação geral.</p>
       ) : preview ? (
-        <>
-          <svg className="route" viewBox="0 0 820 250" preserveAspectRatio="none" aria-hidden="true">
-            <path d="M90 174 C160 182 170 192 232 176 S320 166 372 176 S445 183 494 166 S579 148 632 149 S708 125 746 119" />
-          </svg>
-          <div className={styles.example}>
-            <span>Exemplo de evolução</span>
-            <ol>
-              {[5, 5.1, 5.2, 5.3].map(step => <li key={step} data-current={step === score || undefined}>{formatScore(step)}</li>)}
-            </ol>
-          </div>
-        </>
+        <ol className={styles.exampleStops} aria-label="Marcos ilustrativos da jornada">
+          {previewJourneySteps.map(step => <li key={step.value} className={step.state === "current" ? styles.currentStep : step.state === "locked" ? styles.lockedStep : undefined}
+            style={{ left: `${step.left}%`, top: `${step.top}%` }} aria-current={step.state === "current" ? "step" : undefined}
+            aria-label={`${step.state === "completed" ? "Marco ilustrativo concluído" : step.state === "current" ? "Marco ilustrativo atual" : "Marco ilustrativo bloqueado"}: ${formatScore(step.value)}`}>
+            {formatScore(step.value)}{step.state === "locked" && <Lock size={11} aria-hidden="true" />}
+          </li>)}
+        </ol>
       ) : (
-        <div className={styles.scale} role="meter" aria-label="Marco atual na escala de fluência"
-          aria-valuemin={0} aria-valuemax={10} aria-valuenow={score} aria-valuetext={`${formatScore(score)} de 10`}>
-          <div className={styles.rail} aria-hidden="true">
-            <div className={styles.fill} style={{ width: `${score * 10}%` }} />
-            <strong className={styles.marker} style={{ left: `${score * 10}%` }}>{formatScore(score)}</strong>
-          </div>
-          <div className={styles.endpoints} aria-hidden="true"><span>0</span><span>10</span></div>
+        <div className={styles.currentMarker} style={{ left: `${point!.x / 10}%`, top: `${point!.y / 3}%` }}
+          role="meter" aria-label="Marco atual na escala de fluência" aria-valuemin={0} aria-valuemax={10}
+          aria-valuenow={score} aria-valuetext={`${formatScore(score)} de 10`}>
+          {formatScore(score)}
         </div>
       )}
     </div>
@@ -127,7 +150,10 @@ function ProficiencyPanel({ score, confidence, isDemo, preview }: {
             <strong>{formatScore(score)}</strong><span className="score-denom">/10</span>
             {preview && <div className="level-badge"><b>B1</b><span>Exemplo CEFR</span></div>}
           </div>
-          <div className="score-track" aria-hidden="true"><div style={{ width: `${score * 10}%` }} /></div>
+          <div className="score-track" role="meter" aria-label="Estimativa atual de fluência" aria-valuemin={0}
+            aria-valuemax={10} aria-valuenow={score} aria-valuetext={`${formatScore(score)} de 10`}>
+            <div aria-hidden="true" style={{ width: `${score * 10}%` }} />
+          </div>
           <p className={styles.fluencyStatus}>
             <span>{isDemo ? "Estimativa de demonstração" : "Estimativa geral"}</span>
             {confidence !== null && <span>Confiança: {confidenceFormat.format(confidence)}</span>}

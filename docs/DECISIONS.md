@@ -50,3 +50,10 @@ Record durable choices with date, status, context, decision, and consequences. P
 - **Context:** The current implementation follows the earlier high-fidelity dashboard reference and has been reviewed and validated. The user now wants the next design iteration to feel more 2D and pixelated; the supporting design material is not in this checkout.
 - **Decision:** Record 2D/pixelated as the next visual direction. Do not invent a new palette, typography, pixel scale, component style or layout from the short description alone. Once the references are available in the repository, inspect them, update the visual specification and implement the redesign as a separate reviewed phase. Keep the existing Dashboard rule: no music player, artist imagery or album art there.
 - **Consequences:** The current design remains the shipped working baseline in this branch. The next machine should first fetch this branch and bring the visual references into the repository; this redesign has not yet been implemented.
+
+## 2026-12-11 — Use supplied dashboard references for the first visual slice
+
+- **Status:** Accepted for the Dashboard visual pass.
+- **Context:** The user supplied the primary pixel-art Dashboard reference and a supplementary retro wireframe in this session. They are now stored in `docs/design-references/` so future reviews use the same source material.
+- **Decision:** Treat the first image as the Dashboard hierarchy/art direction and the second as a secondary source for compact retro details. Do not reproduce the second image's music player, cassette, portrait, or album-art elements in the Dashboard. Preserve the existing Echoa E/wave mark and companion character. Authenticated journey/proficiency visuals must use real learner estimates and must not invent milestone history.
+- **Consequences:** The Dashboard can now be compared directly with the supplied design. The implementation remains a responsive data-backed product screen; the reference screenshots are documentation only, never shipped as page artwork.

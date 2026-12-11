@@ -1,12 +1,10 @@
-.waiting,
-.example,
-.scale {
+.waiting {
   position: absolute;
   z-index: 3;
   inset: auto 14px 14px;
   padding: 12px 14px;
   border: 1px solid #6274a9;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   background: #0b1328;
   color: #edf4ff;
 }
@@ -16,91 +14,76 @@
   font-size: 0.85rem;
 }
 
-.example {
-  display: grid;
-  gap: 8px;
-  background: #0b1328ed;
-  font-size: 0.78rem;
-}
-
-.example ol {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
-  padding: 0;
+.exampleStops {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
   margin: 0;
+  padding: 0;
   list-style: none;
+  pointer-events: none;
 }
 
-.example li {
-  padding: 4px 0;
-  border: 1px solid #556790;
-  border-radius: 4px;
-  text-align: center;
-  font-weight: 700;
+.exampleStops li {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 46px;
+  height: 24px;
+  padding: 0 5px;
+  transform: translate(-50%, -50%);
+  border: 1px solid #5969a8;
+  border-radius: var(--radius-control);
+  background: #10172d;
+  color: var(--text);
+  box-shadow: 2px 2px 0 #040817;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
 }
 
-.example li[data-current] {
-  color: var(--cyan);
+.exampleStops .currentStep {
   border-color: var(--cyan);
-}
-
-.scale {
-  padding: 34px 26px 8px;
-}
-
-.rail {
-  position: relative;
-  height: 6px;
-  border-radius: 4px;
-  background: #455784;
-}
-
-.fill {
-  height: 100%;
-  border-radius: inherit;
-  background: var(--cyan);
-}
-
-.marker {
-  position: absolute;
-  bottom: 10px;
-  transform: translateX(-50%);
-  padding: 2px 6px;
-  border: 1px solid var(--cyan);
-  border-radius: 4px;
+  background: #103544;
   color: var(--cyan);
-  font-size: 0.75rem;
-  line-height: 1.25;
-  background: #0b1328;
 }
 
-.marker::after {
+.exampleStops .lockedStep {
+  color: #c5cce2;
+}
+
+.currentMarker {
   position: absolute;
-  top: calc(100% + 2px);
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  height: 26px;
+  padding: 0 6px;
+  transform: translate(-50%, -115%);
+  border: 1px solid var(--cyan);
+  border-radius: var(--radius-control);
+  background: #091a2a;
+  color: var(--cyan);
+  box-shadow: 2px 2px 0 #040817;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.currentMarker::after {
+  position: absolute;
+  top: calc(100% - 1px);
   left: 50%;
-  width: 8px;
-  height: 8px;
+  width: var(--pixel-step);
+  height: var(--pixel-step);
   transform: translateX(-50%);
-  border-radius: 50%;
   background: var(--cyan);
   content: "";
-}
-
-.endpoints {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 4px;
-  color: #c0cce9;
-  font-size: 0.68rem;
-}
-
-.endpoints span:first-child {
-  transform: translateX(-50%);
-}
-
-.endpoints span:last-child {
-  transform: translateX(50%);
 }
 
 .fluencyStatus {
