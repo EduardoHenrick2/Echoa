@@ -472,6 +472,32 @@ test("authenticated synthetic learner completes the browser-to-API flow @authent
   const xpAfter = Number((await xp.textContent())?.replace(/\D/g, ""));
   expect(xpAfter).toBeGreaterThan(xpBefore);
 
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "__mediaRequestCount", { value: 0, writable: true });
+    Object.defineProperty(navigator, "mediaDevices", {
+      configurable: true,
+      value: { getUserMedia: async () => {
+        const state = window as unknown as { __mediaRequestCount: number };
+        state.__mediaRequestCount += 1;
+        throw new DOMException("Synthetic permission denial", "NotAllowedError");
+      } },
+    });
+  });
+  await page.goto("/licoes/speaking-repeat-01");
+  await expect(page.getByRole("heading", { name: "Speaking: asking for directions" })).toBeVisible();
+  const startSpeaking = page.waitForResponse(response =>
+    response.url().includes("/api/echoa/activities/speaking-repeat-01/attempts") && response.request().method() === "POST");
+  await page.getByRole("button", { name: "Começar prática" }).click();
+  expect((await startSpeaking).status()).toBe(201);
+  const record = page.getByRole("button", { name: "Gravar para me ouvir" });
+  await record.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("status")).toContainText("O microfone não foi liberado.");
+  expect(await page.evaluate(() => (window as unknown as { __mediaRequestCount: number }).__mediaRequestCount)).toBe(1);
+  await expect(record).toBeEnabled();
+  await page.getByRole("button", { name: "Registrar prática" }).click();
+  await expect(page.getByText("Prática concluída")).toBeVisible();
+
   await page.goto("/perfil");
   const downloadPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: "Baixar uma cópia dos meus dados" }).click();
