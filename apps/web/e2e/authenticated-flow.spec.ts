@@ -195,9 +195,11 @@ async function verifySecondLearnerIsolation(browser: Browser, firstAttemptId: st
   }
 }
 
-async function verifyKeyboardRoute(page: import("@playwright/test").Page, path: string, heading: string) {
+async function verifyKeyboardRoute(page: import("@playwright/test").Page, path: string, heading?: string, readyText?: string) {
   await page.goto(path);
-  await expect(page.getByRole("heading", { name: heading })).toBeVisible();
+  if (heading) await expect(page.getByRole("heading", { name: heading })).toBeVisible();
+  else await expect(page.locator("main")).toBeVisible();
+  if (readyText) await expect(page.getByText(readyText)).toBeVisible();
   const contrastFindings = await page.evaluate(() => {
     const luminance = (color: string) => {
       const values = color.match(/[\d.]+/g)?.slice(0, 3).map(Number) ?? [];
@@ -340,8 +342,21 @@ test("authenticated synthetic learner completes the browser-to-API flow @authent
     ["/perfil", "Perfil e preferências"],
     ["/licoes", "Lições"],
     ["/licoes/grammar-simple-past-01", "Simple Past: irregular verbs"],
+    ["/musicas/morning-steps-01", "Morning Steps"],
   ]) {
     await verifyKeyboardRoute(page, path, heading);
+  }
+  const anonymousContext = await browser.newContext();
+  try {
+    const anonymousPage = await anonymousContext.newPage();
+    await verifyKeyboardRoute(anonymousPage, "/", "Entre na sua conta");
+    await verifyKeyboardRoute(anonymousPage, "/entrar", "Que bom ter você de volta");
+    await verifyKeyboardRoute(anonymousPage, "/agenda", "Agenda de estudos", "Entre na sua conta para ver seus planos de estudo.");
+    await verifyKeyboardRoute(anonymousPage, "/evolucao", undefined, "Entre na sua conta para ver sua evolução.");
+    await verifyKeyboardRoute(anonymousPage, "/metas", "Metas de aprendizagem", "Entre na sua conta para ver suas metas.");
+    await verifyKeyboardRoute(anonymousPage, "/licoes", "Lições", "Entre na sua conta para abrir as lições.");
+  } finally {
+    await anonymousContext.close();
   }
   await page.goto("/");
   await expect(page.getByText("CONTA DE DEMONSTRAÇÃO")).toBeVisible();
