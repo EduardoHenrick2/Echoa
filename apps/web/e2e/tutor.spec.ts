@@ -111,8 +111,8 @@ test("progress announces a 503 and retries with the keyboard", async ({ page }) 
   });
 
   await page.goto("/evolucao");
+  await expect(page.getByRole("heading", { name: "Sua evolução" })).toBeVisible();
   await expect(page.locator(".progress-load-error [role=alert]")).toHaveText("Não foi possível carregar seu histórico.");
-  await expect(page.getByRole("heading", { name: "Sua evolução" })).toHaveCount(0);
   const retry = page.getByRole("button", { name: "Tentar novamente" });
   await retry.focus();
   await page.keyboard.press("Enter");
@@ -124,6 +124,7 @@ test("progress sends signed-out learners to login instead of retry", async ({ pa
   await page.route("**/api/echoa/progress", route => route.fulfill({ status: 401 }));
   await page.goto("/evolucao");
 
+  await expect(page.getByRole("heading", { name: "Sua evolução" })).toBeVisible();
   await expect(page.locator(".progress-load-error [role=alert]")).toHaveText("Entre na sua conta para ver sua evolução.");
   await expect(page.getByRole("link", { name: "Entrar" })).toHaveAttribute("href", "/entrar");
   await expect(page.getByRole("button", { name: "Tentar novamente" })).toHaveCount(0);

@@ -36,7 +36,7 @@ export default function ProgressView() {
     return () => { active = false; };
   }, [loadAttempt]);
 
-  if (!progress) return <main className="lesson-shell"><div className="lesson-content progress-content"><Link href="/" className="profile-back"><ArrowLeft size={16}/> Voltar ao início</Link>{error
+  if (!progress) return <main className="lesson-shell"><div className="lesson-content progress-content"><Link href="/" className="profile-back"><ArrowLeft size={16}/> Voltar ao início</Link><header className="vocabulary-heading"><span className="title-icon cyan"><ChartNoAxesColumnIncreasing size={20}/></span><div><h1>Sua evolução</h1><p>Veja o que você praticou e os sinais que o histórico já permite estimar.</p></div></header>{error
     ? <section className="panel lesson-state progress-load-error"><p role="alert">{error}</p>{error.startsWith("Entre na sua conta")
       ? <Link className="primary-button" href="/entrar">Entrar</Link>
       : <button className="primary-button" type="button" onClick={() => { setError(""); setLoadAttempt(attempt => attempt + 1); }}>Tentar novamente</button>}</section>
