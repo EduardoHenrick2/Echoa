@@ -32,6 +32,7 @@ Each implementation commit was checked with `git diff --check` before push.
 - On the 334×796 emulated `/licoes` route, the proxy returned 503 because no local API service was running. The page now shows an unavailable/retry state for 503 and network errors; only 401 displays the sign-in action. The former behavior was visually reproduced, and the corrected 503 state was visually confirmed.
 - `npm ci` reports peer-range warnings because ESLint 10 is current while several ESLint plugins nested under `eslint-config-next@16.5.1` still declare support only through ESLint 9. ESLint typecheck/lint/build all pass; keep this compatibility watch visible.
 - Gamification validation: domain tests verify bounded XP, level thresholds, UTC streak boundaries/deduplication and achievement thresholds; PostgreSQL integration verifies one award per attempt, same-point replay, first-activity award idempotency, null for unearned milestones and learner isolation. Adaptive-estimator synthetic histories cover correlated repeats, newest evidence, recency decay and 100 contradictory records at both scale bounds. Full .NET Release suite (62 tests) and Web typecheck/lint/production build pass; EF reports no pending model changes.
+- Recovery-flow regression: isolated PostgreSQL integration account receives a reset code through the in-memory mail sink; unknown emails receive the same status without a message, malformed and cross-account codes are rejected, a valid code changes the password, and replaying the consumed code fails.
 
 ## Required validation as the application appears
 

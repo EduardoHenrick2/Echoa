@@ -24,7 +24,7 @@ public sealed class LearningApiOwnershipTests
         await using var factory = new EchoaApiFactory(connectionString);
         using var learnerA = factory.CreateClient();
         using var learnerB = factory.CreateClient();
-        string emailA;
+        string emailA, emailB;
         Guid learnerAId;
 
         await using (var setupScope = factory.Services.CreateAsyncScope())
@@ -33,7 +33,7 @@ public sealed class LearningApiOwnershipTests
             await db.Database.EnsureDeletedAsync();
             await db.Database.MigrateAsync();
             emailA = await RegisterAndConfirmAsync(factory, learnerA);
-            var emailB = await CreateConfirmedLearnerAsync(setupScope.ServiceProvider, "owner-b");
+            emailB = await CreateConfirmedLearnerAsync(setupScope.ServiceProvider, "owner-b");
             await LoginAsync(learnerB, emailB);
 
         var originalProfileA = await learnerA.GetFromJsonAsync<ProfileResponse>("/api/v1/me");
@@ -171,15 +171,37 @@ public sealed class LearningApiOwnershipTests
 
         using var forgot = await SendJsonAsync(learnerA, HttpMethod.Post, "/api/v1/auth/forgotPassword", new { email = emailA });
         Assert.Equal(HttpStatusCode.OK, forgot.StatusCode);
+        var mailCountAfterKnownRequest = factory.EmailSender.Messages.Count;
+        using var unknownForgot = await SendJsonAsync(learnerA, HttpMethod.Post, "/api/v1/auth/forgotPassword",
+            new { email = $"missing-{Guid.NewGuid():N}@integration.echoa.local" });
+        Assert.Equal(forgot.StatusCode, unknownForgot.StatusCode);
+        Assert.Equal(mailCountAfterKnownRequest, factory.EmailSender.Messages.Count);
         var resetMessage = factory.EmailSender.Messages.Last(message => message.Subject.Contains("Reset", StringComparison.OrdinalIgnoreCase));
         var resetCode = resetMessage.LinkOrCode.Contains('?', StringComparison.Ordinal)
             ? QueryHelpers.ParseQuery(new Uri(new Uri("http://localhost"), resetMessage.LinkOrCode).Query)["code"].ToString()
             : resetMessage.LinkOrCode;
         Assert.False(string.IsNullOrWhiteSpace(resetCode));
 
+        using var invalidReset = await SendJsonAsync(learnerA, HttpMethod.Post, "/api/v1/auth/resetPassword",
+            new { email = emailA, resetCode = "invalid-token", newPassword = "EchoaIntegration9NewPass" });
+        Assert.Equal(HttpStatusCode.BadRequest, invalidReset.StatusCode);
+        await using (var crossAccountScope = factory.Services.CreateAsyncScope())
+        {
+            var manager = crossAccountScope.ServiceProvider.GetRequiredService<UserManager<EchoaUser>>();
+            var learnerBAccount = await manager.FindByEmailAsync(emailB);
+            Assert.NotNull(learnerBAccount);
+            var learnerBResetCode = await manager.GeneratePasswordResetTokenAsync(learnerBAccount);
+            using var crossAccountReset = await SendJsonAsync(learnerA, HttpMethod.Post, "/api/v1/auth/resetPassword",
+                new { email = emailA, resetCode = learnerBResetCode, newPassword = "EchoaIntegration9NewPass" });
+            Assert.Equal(HttpStatusCode.BadRequest, crossAccountReset.StatusCode);
+        }
+
         using var reset = await SendJsonAsync(learnerA, HttpMethod.Post, "/api/v1/auth/resetPassword",
             new { email = emailA, resetCode, newPassword = "EchoaIntegration9NewPass" });
         Assert.Equal(HttpStatusCode.OK, reset.StatusCode);
+        using var replayedReset = await SendJsonAsync(learnerA, HttpMethod.Post, "/api/v1/auth/resetPassword",
+            new { email = emailA, resetCode, newPassword = "EchoaIntegration9AnotherPass" });
+        Assert.Equal(HttpStatusCode.BadRequest, replayedReset.StatusCode);
 
         using var oldPasswordClient = factory.CreateClient();
         var oldPasswordLogin = await SendJsonAsync(oldPasswordClient, HttpMethod.Post,
