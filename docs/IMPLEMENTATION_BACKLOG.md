@@ -26,7 +26,7 @@ The product prompt authorizes the full build and orders work in phases. Keep thi
 
 ## Phase 4 — Design system and frontend shell
 
-- [ ] Implement responsive tokens, reusable accessible components, navigation and page shells from the approved references. (Dashboard now uses original pixel-style journey art and switches to a full-width map at medium viewport sizes; login/register/reset screens exist. Mobile and authenticated-route review, remaining reusable components and accessibility review are open.)
+- [ ] Implement responsive tokens, reusable accessible components, navigation and page shells from the approved references. (Dashboard now uses original pixel-style journey art, a full-width map at medium viewport sizes and corrected one-column ordering on phones; login/register/reset screens exist. Mobile visual confirmation, authenticated-route review, remaining reusable components and accessibility review are open.)
 - [ ] Create clean transparent brand assets preserving the approved E/wave logo; no screenshot crops as production assets.
 - [ ] Check mobile/tablet/desktop behavior, contrast, focus, reduced motion and light/dark decision.
 
