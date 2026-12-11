@@ -6,7 +6,7 @@ type EchoaMarkProps = { className?: string };
 export function EchoaMark({ className }: EchoaMarkProps) {
   return (
     <span className={`brand-mark${className ? ` ${className}` : ""}`} aria-hidden="true">
-      <Image src="/brand/echoa-mark.svg" alt="" width={48} height={48} unoptimized />
+      <Image src="/brand/echoa-mark.svg" alt="" width={48} height={48} unoptimized loading="eager" />
     </span>
   );
 }
