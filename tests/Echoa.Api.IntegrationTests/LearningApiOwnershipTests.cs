@@ -116,6 +116,69 @@ public sealed class LearningApiOwnershipTests
     }
 
     [Fact]
+    public async Task StudyWeek_IsReadOnlyBoundedAndOwnedByTheAuthenticatedLearner()
+    {
+        await using var factory = new EchoaApiFactory(RequiredIsolatedTestConnectionString());
+        using var anonymous = factory.CreateClient();
+        using var learner = factory.CreateClient();
+        using var otherLearner = factory.CreateClient();
+        await using var setup = factory.Services.CreateAsyncScope();
+        var db = setup.ServiceProvider.GetRequiredService<EchoaDbContext>();
+        await db.Database.EnsureDeletedAsync();
+        await db.Database.MigrateAsync();
+        await LoginAsync(learner, await CreateConfirmedLearnerAsync(setup.ServiceProvider, "agenda-owner"));
+        await LoginAsync(otherLearner, await CreateConfirmedLearnerAsync(setup.ServiceProvider, "agenda-other"));
+        var profile = await learner.GetFromJsonAsync<ProfileResponse>("/api/v1/me");
+        var otherProfile = await otherLearner.GetFromJsonAsync<ProfileResponse>("/api/v1/me");
+        Assert.NotNull(profile);
+        Assert.NotNull(otherProfile);
+
+        const string route = "/api/v1/study-plan/week";
+        using var unauthorized = await anonymous.GetAsync(route);
+        Assert.Equal(HttpStatusCode.Unauthorized, unauthorized.StatusCode);
+        using var initialResponse = await learner.GetAsync(route);
+        Assert.Equal(HttpStatusCode.OK, initialResponse.StatusCode);
+        Assert.True(initialResponse.Headers.CacheControl?.NoStore);
+        Assert.True(initialResponse.Headers.CacheControl?.Private);
+        var initial = await initialResponse.Content.ReadFromJsonAsync<StudyWeekResponse>();
+        Assert.NotNull(initial);
+        Assert.Equal(7, initial.Days.Count);
+        Assert.All(initial.Days, day => Assert.Empty(day.Activities));
+        Assert.False(await db.DailyPlanItems.AnyAsync());
+        var monday = initial.Days[0].Date;
+        Assert.Equal(DayOfWeek.Monday, monday.DayOfWeek);
+        Assert.Equal(Enumerable.Range(0, 7).Select(monday.AddDays), initial.Days.Select(day => day.Date));
+        Assert.Contains(initial.Days, day => day.Date == initial.Today);
+
+        var morning = DailyPlanItem.Create(profile.Id, "en", monday, 0, "Primeira lição", "Escuta",
+            10, DailyPlanStatus.Available, "listening-coffee-01");
+        morning.Start(DateTimeOffset.UtcNow.AddMinutes(-10));
+        morning.Complete(DateTimeOffset.UtcNow);
+        var afternoon = DailyPlanItem.Create(profile.Id, "en", monday, 1, "Segunda lição", "Vocabulário",
+            15, DailyPlanStatus.Available, "vocabulary-journey-01");
+        var lastDay = DailyPlanItem.Create(profile.Id, "en", monday.AddDays(6), 0, "Domingo", "Gramática",
+            10, DailyPlanStatus.Pending, "grammar-simple-past-01");
+        db.DailyPlanItems.AddRange(afternoon, morning, lastDay,
+            DailyPlanItem.Create(profile.Id, "en", monday.AddDays(-1), 0, "Domingo anterior", "Escuta", 10,
+                DailyPlanStatus.Available, "listening-coffee-01"),
+            DailyPlanItem.Create(profile.Id, "en", monday.AddDays(7), 0, "Segunda seguinte", "Escuta", 10,
+                DailyPlanStatus.Available, "listening-coffee-01"),
+            DailyPlanItem.Create(profile.Id, "en", monday, 2, "Item antigo", "Sem lição associada", 10,
+                DailyPlanStatus.Pending),
+            DailyPlanItem.Create(otherProfile.Id, "en", monday, 0, "Plano de outra conta", "Leitura", 10,
+                DailyPlanStatus.Available, "reading-park-01"));
+        await db.SaveChangesAsync();
+
+        var week = await learner.GetFromJsonAsync<StudyWeekResponse>(route);
+        Assert.NotNull(week);
+        Assert.Equal([morning.Id, afternoon.Id], week.Days[0].Activities.Select(activity => activity.Id));
+        Assert.Equal(["Completed", "Available"], week.Days[0].Activities.Select(activity => activity.Status));
+        Assert.Equal("vocabulary-journey-01", week.Days[0].Activities[1].ActivityCode);
+        Assert.All(week.Days.Skip(1).Take(5), day => Assert.Empty(day.Activities));
+        Assert.Equal(lastDay.Id, Assert.Single(week.Days[6].Activities).Id);
+    }
+
+    [Fact]
     public async Task AuthenticatedLearners_CannotAccessEachOthersLearningResources_AndSubmissionsAreIdempotent()
     {
         var connectionString = RequiredIsolatedTestConnectionString();
@@ -550,6 +613,9 @@ public sealed class LearningApiOwnershipTests
     private sealed record SpeakingHistoryResponse(Guid Id);
     private sealed record DashboardResponse(long TotalXp, int GameLevel, int StreakDays, IReadOnlyList<DashboardPlanResponse> DailyPlan);
     private sealed record DashboardPlanResponse(Guid Id, string? ActivityCode, string Status, int DurationMinutes);
+    private sealed record StudyWeekResponse(DateOnly Today, IReadOnlyList<StudyDayResponse> Days);
+    private sealed record StudyDayResponse(DateOnly Date, IReadOnlyList<StudyActivityResponse> Activities);
+    private sealed record StudyActivityResponse(Guid Id, string Status, string ActivityCode);
     private sealed record AchievementResponse(string Code, string Name, string Description, DateTimeOffset? EarnedAt);
     private sealed record ProgressResponse(int TotalActivities, bool HistoryCapped, IReadOnlyList<ProgressSkillResponse> Skills);
     private sealed record ProgressSkillResponse(string Skill, decimal? Value, int EvidenceCount);

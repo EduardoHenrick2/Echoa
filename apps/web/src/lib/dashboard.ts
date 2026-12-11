@@ -8,6 +8,21 @@ export type SkillName =
 
 export type PlanStatus = "Pending" | "Available" | "InProgress" | "Completed";
 
+export function planStatusLabel(status: PlanStatus) {
+  switch (status) {
+    case "Available": return "Disponível";
+    case "InProgress": return "Em andamento";
+    case "Completed": return "Concluída";
+    default: return "Pendente";
+  }
+}
+
+export function planActivityHref(item: Pick<DashboardPlanItem, "id" | "activityCode" | "status">) {
+  if (!item.activityCode || item.id.startsWith("demo-")) return null;
+  if (item.status !== "Available" && item.status !== "InProgress") return null;
+  return `/licoes/${encodeURIComponent(item.activityCode)}?planItemId=${encodeURIComponent(item.id)}`;
+}
+
 export interface DashboardSkill {
   skill: SkillName;
   value: number | null;

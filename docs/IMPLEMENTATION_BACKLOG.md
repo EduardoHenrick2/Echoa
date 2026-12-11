@@ -32,7 +32,7 @@ The product prompt authorizes the full build and orders work in phases. Keep thi
 
 ## Phase 5 — Dashboard and learning journey
 
-- [ ] Implement data-backed greeting, daily plan, next activity, journey, separate proficiency/game metrics, six skill summaries and Echoa insight. (Dashboard creates a plan once per learner/day and allocates the selected time target, prioritizing the weakest supported estimate. Completing a linked activity opens the next lesson and Dashboard repairs existing stalled plans for today. A goal change applies to the next generated plan. The Agenda navigation still needs a real view of stored plans.)
+- [ ] Implement data-backed greeting, daily plan, next activity, journey, separate proficiency/game metrics, six skill summaries and Echoa insight. (Dashboard creates a plan once per learner/day and allocates the selected time target, prioritizing the weakest supported estimate. Completing a linked activity opens the next lesson and Dashboard repairs existing stalled plans for today. A goal change applies to the next generated plan. Agenda reads the learner's stored plans for the current UTC week.)
 - [x] Add an owner-scoped progress history view with weekly activity totals, skill estimate confidence and recent scored evidence. (API limits the recent history window, excludes answer text, and displays the provisional-estimate caveat.)
 - [x] Seed clearly identified demo learner/content fixtures; no demo scores presented as production assessments. (Development-only seed and live PostgreSQL data verified; Dashboard labels it as demonstration.)
 
@@ -72,4 +72,4 @@ The product prompt authorizes the full build and orders work in phases. Keep thi
 
 ## Immediate next task
 
-Connect Agenda in the Dashboard navigation to a weekly view of the signed-in learner's stored plans and their real activity states. Verify the browser journey through an available plan item and the next unlocked lesson when the local web server can run. Accessibility work still includes keyboard focus across all modules and failure states. Audio playback and microphone permission also need dedicated checks. Local PostgreSQL 18.7 runs from ignored `.env` on port 5433; use only `echoa_integration_test` for test resets. The pinned local .NET 10 SDK is under ignored `work/.tools`.
+Make the Dashboard journey and insight distinguish real learner progress from illustrative scores and messages. Cover a new learner with no proficiency estimate, the scale endpoints and the difference between a seeded demo learner's real streak and the illustrative preview. Accessibility work still includes keyboard focus across all modules and failure states. Audio playback and microphone permission also need dedicated checks. Local PostgreSQL 18.7 runs from ignored `.env` on port 5433; use only `echoa_integration_test` for test resets. The pinned local .NET 10 SDK is under ignored `work/.tools`.

@@ -1,0 +1,135 @@
+.content {
+  max-width: 930px;
+}
+
+.content h1 {
+  margin: 0 0 14px;
+  font-size: clamp(1.8rem, 5vw, 2.75rem);
+}
+
+.weekRange {
+  margin: 0 0 22px;
+  color: #bac5dc;
+}
+
+.days {
+  display: grid;
+  gap: 12px;
+}
+
+.day {
+  display: grid;
+  grid-template-columns: 10rem minmax(0, 1fr);
+  gap: 16px;
+  padding: 16px 18px;
+}
+
+.day[data-today] {
+  border-color: var(--cyan);
+}
+
+.dayHeading h2 {
+  margin: 0;
+  font-size: 0.95rem;
+  overflow-wrap: anywhere;
+}
+
+.dayHeading h2::first-letter {
+  text-transform: uppercase;
+}
+
+.dayHeading p {
+  margin: 6px 0 0;
+  color: #abb9d4;
+  font-size: 0.82rem;
+}
+
+.today {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--cyan);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.activities {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style-type: none;
+}
+
+.activity {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  padding: 10px 12px;
+  border: 1px solid #314061;
+  border-radius: 6px;
+}
+
+.activityName {
+  display: grid;
+  flex: 1 1 9rem;
+  gap: 3px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 0.88rem;
+}
+
+.activityName span,
+.activityMeta,
+.empty {
+  color: #bac5dc;
+  font-size: 0.82rem;
+}
+
+.activityMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.status {
+  border: 1px solid #465678;
+  border-radius: 4px;
+  padding: 3px 6px;
+}
+
+.status[data-status="Available"],
+.status[data-status="InProgress"] {
+  color: var(--cyan);
+  border-color: #398794;
+}
+
+.status[data-status="Completed"] {
+  color: #aaf2df;
+  border-color: #3c796c;
+}
+
+.action {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 0;
+  color: var(--cyan);
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.empty p {
+  margin: 0;
+}
+
+@media (max-width: 600px) {
+  .day {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 14px;
+  }
+}

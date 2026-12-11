@@ -330,7 +330,7 @@ app.MapGet("/api/v1/goals", async (
     var user = await users.GetUserAsync(principal);
     if (user is null) return Results.NotFound();
     var today = DateOnly.FromDateTime(DateTime.UtcNow);
-    var monday = today.AddDays(-(((int)today.DayOfWeek + 6) % 7));
+    var monday = StartOfWeek(today);
     var weekStart = new DateTimeOffset(monday.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc));
     var attempts = await db.ActivityAttempts.AsNoTracking()
         .Where(item => item.LearnerId == user.Id && item.Status == ActivityAttemptStatus.Completed
@@ -473,6 +473,47 @@ app.MapGet("/api/v1/dashboard", async (
         })
     });
 }).RequireAuthorization().WithName("GetLearnerDashboard").WithTags("Dashboard");
+
+app.MapGet("/api/v1/study-plan/week", async (
+    ClaimsPrincipal principal, UserManager<EchoaUser> users, EchoaDbContext db,
+    HttpContext httpContext, CancellationToken cancellationToken) =>
+{
+    var user = await users.GetUserAsync(principal);
+    if (user is null) return Results.NotFound();
+
+    var today = DateOnly.FromDateTime(DateTime.UtcNow);
+    var monday = StartOfWeek(today);
+    var nextMonday = monday.AddDays(7);
+    var items = await db.DailyPlanItems.AsNoTracking()
+        .Where(item => item.LearnerId == user.Id && item.LanguageCode == user.LearningLanguage
+            && item.PlanDate >= monday && item.PlanDate < nextMonday && item.ActivityCode != null)
+        .OrderBy(item => item.PlanDate).ThenBy(item => item.Position)
+        .Select(item => new
+        {
+            item.PlanDate, item.Id, item.Title, item.Detail, item.ActivityCode,
+            item.DurationMinutes, Status = item.Status.ToString()
+        })
+        .ToListAsync(cancellationToken);
+    var itemsByDate = items.ToLookup(item => item.PlanDate);
+
+    httpContext.Response.Headers.CacheControl = "private, no-store";
+    return Results.Ok(new
+    {
+        today,
+        days = Enumerable.Range(0, 7).Select(offset =>
+        {
+            var date = monday.AddDays(offset);
+            return new
+            {
+                date,
+                activities = itemsByDate[date].Select(item => new
+                {
+                    item.Id, item.Title, item.Detail, item.ActivityCode, item.DurationMinutes, item.Status
+                })
+            };
+        })
+    });
+}).RequireAuthorization().WithName("GetLearnerStudyWeek").WithTags("LearningPlans");
 
 app.MapGet("/api/v1/achievements", async (
     ClaimsPrincipal principal, UserManager<EchoaUser> users, EchoaDbContext db,
@@ -1003,6 +1044,8 @@ if (app.Environment.IsDevelopment() && app.Configuration.GetValue<bool>("Echoa:S
 }
 
 app.Run();
+
+static DateOnly StartOfWeek(DateOnly date) => date.AddDays(-(((int)date.DayOfWeek + 6) % 7));
 
 record UpdateCurrentLearnerRequest(string? DisplayName, string? PreferredUiLanguage);
 record DeleteLearnerRequest(string? Password);

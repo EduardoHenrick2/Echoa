@@ -1,6 +1,3 @@
-"use client";
-
-import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { EchoaBrand } from "@/components/echoa-brand";
@@ -9,13 +6,18 @@ import {
   Flame, Headphones, House, Layers3, Lightbulb,
   MessageCircle, Pencil, Play, Sparkles, Trophy, ChartNoAxesColumnIncreasing,
 } from "lucide-react";
-import type { DashboardData, DashboardPlanItem, PlanStatus, SkillName } from "@/lib/dashboard";
+import { planActivityHref, planStatusLabel, type DashboardData, type DashboardPlanItem, type SkillName } from "@/lib/dashboard";
 
 const navigation = [
-  { label: "Início", icon: House }, { label: "Lições", icon: BookOpen },
-  { label: "Músicas", icon: AudioLines }, { label: "Tutor IA", icon: MessageCircle },
-  { label: "Vocabulário", icon: Layers3 }, { label: "Evolução", icon: ChartNoAxesColumnIncreasing },
-  { label: "Conquistas", icon: Trophy }, { label: "Metas", icon: CalendarDays }, { label: "Agenda", icon: CalendarDays },
+  { label: "Início", href: "#inicio", icon: House },
+  { label: "Lições", href: "/licoes", icon: BookOpen },
+  { label: "Músicas", href: "/musicas", icon: AudioLines },
+  { label: "Tutor IA", href: "/tutor", icon: MessageCircle },
+  { label: "Vocabulário", href: "/vocabulario", icon: Layers3 },
+  { label: "Evolução", href: "/evolucao", icon: ChartNoAxesColumnIncreasing },
+  { label: "Conquistas", href: "/conquistas", icon: Trophy },
+  { label: "Metas", href: "/metas", icon: CalendarDays },
+  { label: "Agenda", href: "/agenda", icon: CalendarDays },
 ];
 
 const mobileNavigationLabels: Record<string, string> = {
@@ -47,22 +49,11 @@ function formatScore(value: number | null) {
   return value === null ? "—" : value.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 }
 
-function statusLabel(status: PlanStatus) {
-  switch (status) {
-    case "Available": return "Disponível";
-    case "InProgress": return "Em andamento";
-    case "Completed": return "Concluída";
-    default: return "Pendente";
-  }
-}
-
 function PlanRow({ task, index }: { task: DashboardPlanItem; index: number }) {
   const isNext = task.status === "Available" || task.status === "InProgress";
   const isDone = task.status === "Completed";
-  const href = isNext && task.activityCode && !task.id.startsWith("demo-")
-    ? `/licoes/${task.activityCode}?planItemId=${task.id}`
-    : null;
-  const status = statusLabel(task.status);
+  const href = planActivityHref(task);
+  const status = planStatusLabel(task.status);
   const classes = `plan-row ${isNext ? "task-active" : ""} ${isDone ? "task-done" : ""}`;
   const content = (
     <>
@@ -107,7 +98,6 @@ function EchoMascot() {
 }
 
 export default function DashboardView({ data }: { data: DashboardData }) {
-  const [activeNav, setActiveNav] = useState("Início");
   const planItems = data.planDate === "demo" ? data.dailyPlan : data.dailyPlan.filter(item => item.activityCode !== null);
   const completedCount = planItems.filter((item) => item.status === "Completed").length;
   const totalMinutes = planItems.reduce((total, item) => total + item.durationMinutes, 0);
@@ -123,8 +113,20 @@ export default function DashboardView({ data }: { data: DashboardData }) {
         <Link href="/perfil" className="profile-button" aria-label={`Perfil de ${data.learner.displayName || "aprendiz"}`}><span>{(data.learner.displayName || "E").charAt(0).toUpperCase()}</span><ChevronDown size={17} /></Link>
       </header>
 
-      <aside className="sidebar" aria-label="Navegação principal">
-        <nav>{navigation.map(({ label, icon: Icon }) => ["Vocabulário", "Tutor IA", "Lições", "Músicas", "Evolução", "Conquistas", "Metas"].includes(label) ? <Link key={label} href={label === "Vocabulário" ? "/vocabulario" : label === "Tutor IA" ? "/tutor" : label === "Lições" ? "/licoes" : label === "Músicas" ? "/musicas" : label === "Evolução" ? "/evolucao" : label === "Metas" ? "/metas" : "/conquistas"} aria-label={label} aria-current={activeNav === label ? "page" : undefined} className={`nav-item ${activeNav === label ? "selected" : ""}`}><Icon size={22} strokeWidth={2.1} /><NavigationLabel label={label} /></Link> : <button key={label} aria-label={label} aria-current={activeNav === label ? "page" : undefined} className={`nav-item ${activeNav === label ? "selected" : ""}`} onClick={() => setActiveNav(label)}><Icon size={22} strokeWidth={2.1} /><NavigationLabel label={label} />{activeNav === label && <span className="nav-current" />}</button>)}</nav>
+      <aside className="sidebar">
+        <nav aria-label="Navegação principal">
+          {navigation.map(({ label, href, icon: Icon }) => {
+            const isHome = href === "#inicio";
+            return (
+              <Link key={href} href={href} aria-label={label} aria-current={isHome ? "page" : undefined}
+                className={isHome ? "nav-item selected" : "nav-item"}>
+                <Icon size={22} strokeWidth={2.1} aria-hidden="true" />
+                <NavigationLabel label={label} />
+                {isHome && <span className="nav-current" aria-hidden="true" />}
+              </Link>
+            );
+          })}
+        </nav>
         <div className="sidebar-art" aria-hidden="true"><span>◢</span><span>◢</span><span>▰</span></div>
       </aside>
 
