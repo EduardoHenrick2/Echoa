@@ -128,3 +128,9 @@ Discover and document actual commands for build, typecheck, lint, tests, API con
 - Reused the shared section header, panel, icon, badge, action and loading/empty/error primitives on `/vocabulario`. The review queue stays first on narrow screens; the six-point recall controls reflow to two rows at 334/390px. The existing card, review, CSRF, idempotency and deterministic scheduling logic and API paths are unchanged.
 - Synthetic browser tests verify the queue at all six responsive viewports, recording an actual selected grade and interval response, adding and refreshing a card, and the unauthorized/login state. Desktop and 334px mobile screenshots were visually reviewed. No database was contacted.
 - Post-change web typecheck, lint, seven Node tests and build passed. Full production Chromium E2E passed 21 tests; one authenticated database-dependent test was skipped. No API or PostgreSQL change was made.
+
+## Music catalog adopts the shared pixel system (2026-12-11)
+
+- `/musicas` now uses shared header, panel, badge, button and loading/empty/error primitives. Track title, artist, description, tempo, rights badge, track link and original wave motif remain; playback stays on the detail route and no media provider or rights behavior changed.
+- The catalog has responsive browser coverage at all six specified viewports, including overflow, rights/tempo metadata and track access. Existing tests still cover 401/sign-in, keyboard retry, empty catalog and track detail. Desktop and 334px mobile captures were visually reviewed.
+- Post-change web typecheck, lint, seven Node tests and production build passed. Full production Chromium E2E passed 22 tests; the authenticated database-dependent flow was skipped. No database was contacted.

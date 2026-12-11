@@ -71,3 +71,10 @@ Record durable choices with date, status, context, decision, and consequences. P
 - **Context:** `/vocabulario` already provides a learner-owned review queue, word creation, recall grades and deterministic next-review intervals. These data and interaction rules must remain the source of truth while its presentation joins the new visual system.
 - **Decision:** Reuse shared panels, section headings, badges, buttons and loading/empty/error states in Vocabulary. Keep the existing review and card endpoints, CSRF and idempotency behavior; present only the returned due queue and the learner's submitted grades. Keep the review queue first on narrow screens and preserve visible keyboard focus.
 - **Consequences:** Vocabulary now shares the Echoa pixel frame and token vocabulary without changing the spaced-repetition model or implying proficiency progress from recall grades.
+
+## 2026-12-11 — Apply shared pixel system to Music catalog
+
+- **Status:** Accepted and implemented incrementally.
+- **Context:** The original Music catalog is backed by the local original-track API and identifies rights and tempo. Playback, listening, lyrics and vocabulary exercises live on the separate track-detail route.
+- **Decision:** Apply shared header, panel, badge, button and loading/empty/error primitives to `/musicas`; keep rights and tempo metadata, original-demo artwork treatment and routes. Do not pull track playback or content onto Dashboard, call an external media service, or alter licensing policy.
+- **Consequences:** The catalog shares the current Echoa frames and responsive behavior. Track detail remains the next Music route to review independently.
