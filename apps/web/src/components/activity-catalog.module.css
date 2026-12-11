@@ -1,0 +1,43 @@
+.shell { background: var(--bg); }
+.topbar { position: sticky; top: 0; z-index: 2; height: 64px; padding: 0 clamp(16px, 4vw, 40px); border-bottom-color: var(--line-bright); background: var(--bg); }
+.content { width: min(1180px, 100%); padding: clamp(28px, 5vw, 56px) clamp(14px, 4vw, 36px) 40px; }
+.progressLink { display: inline-flex; align-items: center; gap: 7px; color: var(--cyan); font-size: var(--text-sm); font-weight: 700; text-decoration: none; white-space: nowrap; }
+.progressLink:hover { color: var(--text); text-decoration: underline; text-underline-offset: 4px; }
+.catalogControls { display: grid; gap: var(--space-3); margin: 0 0 var(--space-5); }
+.catalogSummary { display: flex; justify-content: space-between; gap: var(--space-3); color: var(--muted); font-size: var(--text-xs); }
+.catalogSummary span:first-child { color: var(--text); font-weight: 700; }
+.catalogSummary a { color: var(--cyan); }
+.filters { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.filter, .filterSelected { display: inline-flex; min-height: 38px; align-items: center; gap: var(--space-2); padding: 5px 10px; border: 1px solid var(--line-bright); border-radius: var(--radius-control); background: var(--surface-2); color: var(--muted); font: inherit; font-size: var(--text-xs); cursor: pointer; }
+.filter:hover { border-color: var(--cyan); color: var(--text); }
+.filterSelected { border-color: var(--cyan); background: #103544; color: var(--cyan); box-shadow: 2px 2px 0 #040817; }
+.filter span { min-width: 20px; padding: 2px 4px; border: 1px solid var(--line); color: var(--text); text-align: center; font-size: 10px; }
+.lessonGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+.lessonCard { display: flex; flex-direction: column; padding: var(--space-4); }
+.cardTop { display: flex; align-items: center; gap: var(--space-3); }
+.cardTop > span:first-child { width: 36px; height: 36px; }
+.cardTop > span:first-child svg { width: 18px; height: 18px; }
+.badges { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.lessonCard h2 { margin: var(--space-4) 0 var(--space-2); color: var(--text); font-size: var(--text-lg); line-height: 1.25; }
+.objective { min-height: 58px; color: var(--muted); font-size: var(--text-sm); line-height: 1.55; }
+.objective > span { color: var(--subtle); font-size: 10px; font-weight: 700; letter-spacing: .08em; }
+.objective p { margin-top: var(--space-2); }
+.question { margin: var(--space-4) 0; padding: var(--space-3); border: 1px solid var(--line); background: var(--surface-2); }
+.question > span { color: var(--subtle); font-size: 10px; font-weight: 700; letter-spacing: .08em; }
+.question p { margin-top: var(--space-2); color: var(--text); font-size: var(--text-sm); line-height: 1.5; }
+.practiceNote { margin: 0 0 var(--space-3); color: var(--warning); font-size: var(--text-xs); line-height: 1.4; }
+.startButton { align-self: flex-start; margin-top: auto; }
+.footnote { margin: var(--space-6) 0 0; color: var(--subtle); font-size: var(--text-xs); text-align: center; }
+.filter:focus-visible, .filterSelected:focus-visible, .progressLink:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+@media (max-width: 700px) {
+  .topbar { height: 58px; }
+  .lessonGrid { grid-template-columns: 1fr; }
+  .catalogSummary { flex-direction: column; }
+  .objective { min-height: 0; }
+}
+@media (max-width: 420px) {
+  .progressLink { gap: 4px; font-size: var(--text-xs); }
+  .cardTop { align-items: flex-start; }
+  .filters { gap: 6px; }
+  .filter, .filterSelected { min-height: 36px; padding-inline: 7px; }
+}
