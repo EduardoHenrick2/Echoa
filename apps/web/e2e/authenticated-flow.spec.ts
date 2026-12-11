@@ -184,6 +184,23 @@ test("authenticated synthetic learner completes the browser-to-API flow @authent
   expect((await loginResponse).status()).toBe(200);
   await expect(page).toHaveURL("http://localhost:3000/");
   await expect(page.getByText("CONTA DE DEMONSTRAÇÃO")).toBeVisible();
+  const footerContrast = await page.locator(".page-footer > span").first().evaluate(element => {
+    const channels = (value: string) => value.match(/[\d.]+/g)!.slice(0, 3).map(Number).map(channel => {
+      const normalized = channel / 255;
+      return normalized <= 0.04045 ? normalized / 12.92 : ((normalized + 0.055) / 1.055) ** 2.4;
+    });
+    const luminance = (value: string) => {
+      const [red, green, blue] = channels(value);
+      return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+    };
+    const foreground = getComputedStyle(element).color;
+    const background = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
+    const hex = background.replace("#", "");
+    const backgroundRgb = `rgb(${parseInt(hex.slice(0, 2), 16)}, ${parseInt(hex.slice(2, 4), 16)}, ${parseInt(hex.slice(4, 6), 16)})`;
+    const [lighter, darker] = [luminance(foreground), luminance(backgroundRgb)].sort((a, b) => b - a);
+    return (lighter + 0.05) / (darker + 0.05);
+  });
+  expect(footerContrast).toBeGreaterThanOrEqual(4.5);
   expect(await page.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches)).toBe(true);
   const reducedMotionStyles = await page.evaluate(() => {
     const button = document.createElement("button");

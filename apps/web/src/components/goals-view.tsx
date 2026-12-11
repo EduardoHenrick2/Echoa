@@ -27,6 +27,7 @@ export default function GoalsView() {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [loadAttempt, setLoadAttempt] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -41,7 +42,7 @@ export default function GoalsView() {
     }).catch(reason => { if (active) setError(reason instanceof Error ? reason.message : "Falha ao carregar metas."); })
       .finally(() => { if (active) setBusy(false); });
     return () => { active = false; };
-  }, []);
+  }, [loadAttempt]);
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -66,7 +67,11 @@ export default function GoalsView() {
   return <main className="lesson-content goals-content">
     <Link className="profile-back" href="/"><ArrowLeft size={15} /> Voltar ao início</Link>
     <header className="vocabulary-heading"><span className="title-icon cyan"><Target size={21} /></span><div><h1>Metas de aprendizagem</h1><p>Escolha um ritmo que funcione para você. Você pode mudar quando quiser.</p></div></header>
-    {busy ? <section className="panel goals-panel" aria-live="polite">Carregando suas metas…</section> : <>
+    {busy ? <section className="panel goals-panel" aria-live="polite">Carregando suas metas…</section> : !goals ? <section className="panel goals-panel goals-load-error">
+      <p className="profile-error" role="alert">{error || "Não foi possível carregar suas metas."}</p>
+      <button className="primary-button" type="button" onClick={() => { setError(""); setBusy(true); setLoadAttempt(attempt => attempt + 1); }}>Tentar novamente</button>
+      {error.startsWith("Entre na sua conta") && <Link className="profile-back" href="/entrar">Entrar</Link>}
+    </section> : <>
       <section className="panel goals-panel">
         <div className="panel-title"><span className="title-icon cyan"><Target size={19} /></span><h2>Sua meta semanal</h2></div>
         <form className="profile-form goals-form" onSubmit={save}>

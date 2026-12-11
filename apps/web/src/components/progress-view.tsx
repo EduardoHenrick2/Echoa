@@ -56,7 +56,15 @@ export default function ProgressView() {
 
     <section className="panel progress-panel"><div className="panel-title"><span className="title-icon cyan"><Sparkles size={20}/></span><h2>Competências</h2></div>
       <p className="progress-explainer">A escala de 0 a 10 é uma estimativa interna. Ela só aparece após três atividades distintas pontuadas na competência; não representa um nível CEFR.</p>
-      <div className="progress-skill-grid">{progress.skills.map(item => <article className="progress-skill" key={item.skill}><div><h3>{item.skill}</h3><strong>{item.value === null ? "Aguardando evidências" : `${numberFormat.format(item.value)} / 10`}</strong></div><div className="progress-skill-track" aria-label={item.value === null ? `${item.skill}: sem estimativa` : `${item.skill}: ${numberFormat.format(item.value)} de 10`}><i style={{ width: `${item.value === null ? 0 : Math.max(0, Math.min(100, item.value * 10))}%` }}/></div><span>{item.evidenceCount} atividades independentes{item.confidence !== null ? ` · confiança heurística ${Math.round(item.confidence * 100)}%` : ""}</span></article>)}</div>
+      <div className="progress-skill-grid">{progress.skills.map(item => <article className="progress-skill" key={item.skill}><div><h3>{item.skill}</h3><strong>{item.value === null ? "Aguardando evidências" : `${numberFormat.format(item.value)} / 10`}</strong></div><div
+        className="progress-skill-track"
+        role="progressbar"
+        aria-label={`${item.skill}: estimativa de competência`}
+        aria-valuemin={0}
+        aria-valuemax={10}
+        aria-valuenow={item.value ?? undefined}
+        aria-valuetext={item.value === null ? "Aguardando evidências" : `${numberFormat.format(item.value)} de 10`}
+      ><i aria-hidden="true" style={{ width: `${item.value === null ? 0 : Math.max(0, Math.min(100, item.value * 10))}%` }}/></div><span>{item.evidenceCount} atividades independentes{item.confidence !== null ? ` · confiança heurística ${Math.round(item.confidence * 100)}%` : ""}</span></article>)}</div>
       <p className="progress-caveat"><CircleHelp size={15}/> Os pesos são regras provisórias e ainda não foram calibrados como avaliação de proficiência.</p>
     </section>
 

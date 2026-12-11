@@ -55,3 +55,46 @@ test("tutor opt-in and scenario choices fit a narrow mobile viewport", async ({ 
   const overflowsHorizontally = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   expect(overflowsHorizontally).toBe(false);
 });
+
+test("goals load errors are announced and can be retried with the keyboard", async ({ page }) => {
+  let requests = 0;
+  await page.route("**/api/echoa/goals", async route => {
+    requests += 1;
+    if (requests === 1) return route.fulfill({ status: 503 });
+    return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({
+      weekStartsAt: "2026-12-07", dailyMinutesTarget: 30, weeklyActiveDaysTarget: 4,
+      dailyMinutesCompleted: 0, weeklyActiveDaysCompleted: 0, activeDays: [],
+    }) });
+  });
+
+  await page.goto("/metas");
+  await expect(page.locator(".goals-load-error [role=alert]")).toHaveText("Não foi possível carregar suas metas.");
+  await expect(page.getByRole("heading", { name: "Sua meta semanal" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Hoje" })).toHaveCount(0);
+  const retry = page.getByRole("button", { name: "Tentar novamente" });
+  await retry.focus();
+  await expect(retry).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { name: "Sua meta semanal" })).toBeVisible();
+  expect(requests).toBe(2);
+});
+
+test("progress skills expose progressbar semantics when no estimate exists", async ({ page }) => {
+  await page.route("**/api/echoa/progress", route => route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    body: JSON.stringify({
+      language: "en", windowStart: "2026-10-12", generatedAt: "2026-12-11T00:00:00Z",
+      totalActivities: 0, historyCapped: false, skills: [
+        "Grammar", "Vocabulary", "Listening", "Speaking", "Reading", "Writing",
+      ].map(skill => ({ skill, value: null, confidence: null, evidenceCount: 0, updatedAt: null })),
+      weeklyActivity: [], recentEvidence: [],
+    }),
+  }));
+
+  await page.goto("/evolucao");
+  const bars = page.getByRole("progressbar");
+  await expect(bars).toHaveCount(6);
+  await expect(bars.first()).toHaveAttribute("aria-valuetext", "Aguardando evidências");
+  await expect(bars.first()).not.toHaveAttribute("aria-valuenow", /.+/);
+});
