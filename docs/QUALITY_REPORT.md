@@ -42,6 +42,7 @@ Each implementation commit was checked with `git diff --check` before push.
 - OpenAPI configuration regression: production `/openapi/v1.json` responds only when `Echoa:OpenApi:Enabled` is explicitly true; development remains enabled by default.
 - Learner-goal regression: domain checks cover target bounds and UTC timestamps; PostgreSQL integration checks unset defaults, owner isolation and validation errors. The .NET Release suite passed (79 tests), web typecheck/lint/production build passed, and EF reports no pending model changes. Integration tests apply the new migration only to the disposable `echoa_integration_test` database; the local development database was not migrated.
 - Goal-personalized plan regression: deterministic planner tests verify the chosen target controls plan duration and activity count; PostgreSQL integration verifies a 30-minute goal generates a 30-minute plan while a learner without a configured goal receives the default 60-minute plan. Full suite: 85 tests.
+- Contextual vocabulary integration: the learner can add an original music-track term to their spaced-review deck. PostgreSQL API integration verifies creation, case-insensitive duplicate rejection and learner isolation. The 85-test .NET Release suite and Web typecheck, lint and production build passed.
 
 ## Required validation as the application appears
 

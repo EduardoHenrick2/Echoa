@@ -40,7 +40,7 @@ The product prompt authorizes the full build and orders work in phases. Keep thi
 
 - [ ] Implement Listening, Speaking, Reading, Writing, Grammar and Vocabulary activity contracts and attempt lifecycle. (Grammar/three Reading passages/Vocabulary, two browser-synthesized original Listening dialogues, and two cue-based Writing compositions use the idempotent one-answer lifecycle; Speaking and open-ended Writing still need richer assessment. Listening voice/accent coverage remains limited.)
 - [ ] Persist answers/evidence idempotently and implement deterministic feedback for local content. (Only correctness and timing are persisted; raw answer text is discarded. Completion appends evidence transactionally; proficiency updates remain separate.)
-- [x] Implement a documented spaced-review scheduler with deterministic unit tests and due queue. (Vocabulary card creation, owner-scoped due queue, idempotent grade-4 review persisted in PostgreSQL; next interval was one day.)
+- [x] Implement a documented spaced-review scheduler with deterministic unit tests and due queue. (Vocabulary card creation, owner-scoped due queue, idempotent grade-4 review persisted in PostgreSQL; next interval was one day. Original music-track vocabulary can now be added directly to the learner's review deck; ownership and duplicate behavior are covered by API integration checks.)
 
 ## Phase 8 — Music
 

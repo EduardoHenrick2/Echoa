@@ -99,9 +99,17 @@ public sealed class LearningApiOwnershipTests
         var card = await newCardResponse.Content.ReadFromJsonAsync<CardResponse>();
         Assert.NotNull(card);
 
+        using var contextualCardResponse = await SendJsonAsync(learnerA, HttpMethod.Post,
+            "/api/v1/vocabulary/cards", new { term = "further", meaning = "mais longe; adiante" });
+        Assert.Equal(HttpStatusCode.Created, contextualCardResponse.StatusCode);
+        using var duplicateContextualCard = await SendJsonAsync(learnerA, HttpMethod.Post,
+            "/api/v1/vocabulary/cards", new { term = "FURTHER", meaning = "uma definição diferente" });
+        Assert.Equal(HttpStatusCode.Conflict, duplicateContextualCard.StatusCode);
+
         var learnerBQueue = await learnerB.GetFromJsonAsync<ReviewQueueResponse>("/api/v1/vocabulary/reviews");
         Assert.NotNull(learnerBQueue);
         Assert.DoesNotContain(learnerBQueue.Cards, item => item.Id == card.Id);
+        Assert.DoesNotContain(learnerBQueue.Cards, item => item.Term.Equals("further", StringComparison.OrdinalIgnoreCase));
 
         var foreignReview = await SendJsonAsync(learnerB, HttpMethod.Post,
             $"/api/v1/vocabulary/cards/{card.Id}/review", new { grade = 4 },
@@ -237,7 +245,7 @@ public sealed class LearningApiOwnershipTests
         Assert.Equal(emailA, exportARoot.GetProperty("account").GetProperty("email").GetString());
         Assert.Equal(3, exportARoot.GetProperty("learning").GetProperty("attempts").GetArrayLength());
         Assert.Equal(3, exportARoot.GetProperty("learning").GetProperty("evidence").GetArrayLength());
-        Assert.Equal(1, exportARoot.GetProperty("vocabulary").GetProperty("cards").GetArrayLength());
+        Assert.Equal(2, exportARoot.GetProperty("vocabulary").GetProperty("cards").GetArrayLength());
         Assert.Empty(exportBRoot.GetProperty("learning").GetProperty("attempts").EnumerateArray());
         Assert.Empty(exportBRoot.GetProperty("vocabulary").GetProperty("cards").EnumerateArray());
         Assert.DoesNotContain("by the river", exportAText, StringComparison.OrdinalIgnoreCase);
@@ -426,7 +434,7 @@ public sealed class LearningApiOwnershipTests
     private sealed record CsrfResponse(string RequestToken);
     private sealed record ProfileResponse(Guid Id, string DisplayName, string PreferredUiLanguage);
     private sealed record CardResponse(Guid Id);
-    private sealed record DueCardResponse(Guid Id);
+    private sealed record DueCardResponse(Guid Id, string Term);
     private sealed record ReviewQueueResponse(IReadOnlyList<DueCardResponse> Cards);
     private sealed record ReviewResponse(bool Replayed);
     private sealed record AttemptResponse(Guid AttemptId);
