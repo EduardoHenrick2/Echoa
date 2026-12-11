@@ -2,6 +2,13 @@
 
 Last audited: 2026-12-11 (America/Sao_Paulo).
 
+## GitHub handoff and next visual direction
+
+- The current source and its implementation, regression and visual-review records are maintained on `codex/echoa-autonomous-development`; `main` was not changed. The repository has been kept clean and synchronized to the work branch at handoff.
+- The user wants the next design iteration to be more 2D and pixelated. The detailed references and assets are on another machine and are not present in this checkout. This is recorded as the next visual direction, not as an implemented or fully specified redesign.
+- On the other machine, fetch this branch, add/locate the visual references, update the visual specification, then implement the redesign and retain the existing accessibility, no-music-on-Dashboard and responsive checks. Do not guess pixel scale, palette, typography or component treatment before reviewing those references.
+- `docs/DECISIONS.md` records the design direction and its pending-reference status; `docs/IMPLEMENTATION_BACKLOG.md` has the next actionable design phase; `docs/QUALITY_REPORT.md` contains the tested work and remaining quality limits.
+
 ## Baseline audit
 
 - GitHub remote: `https://github.com/EduardoHenrick2/Echoa.git`, public, connected account reports push permission.

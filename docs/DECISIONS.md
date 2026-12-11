@@ -43,3 +43,10 @@ Record durable choices with date, status, context, decision, and consequences. P
 - **Context:** The approved product requires a music-learning experience, while third-party catalogs, media rights and provider credentials remain unapproved.
 - **Decision:** Provide one original Echoa verse, a locally synthesized instrumental backing, browser/device spoken lyrics, a cloze attempt and contextual vocabulary. Store separate rights metadata for audio, lyrics, translation and AI processing. Do not call a third-party media catalog or use unlicensed lyrics.
 - **Consequences:** The demo proves the learning flow without implying a licensed catalog integration. Browser speech synthesis may rely on a voice supplied by the user's device/browser; terms and availability vary. Production playback providers and recorded media require a separate review.
+
+## 2026-12-11 — Prepare a 2D pixel-art visual redesign
+
+- **Status:** Direction accepted by the user; detailed visual specification and reference assets are pending from the user's other machine.
+- **Context:** The current implementation follows the earlier high-fidelity dashboard reference and has been reviewed and validated. The user now wants the next design iteration to feel more 2D and pixelated; the supporting design material is not in this checkout.
+- **Decision:** Record 2D/pixelated as the next visual direction. Do not invent a new palette, typography, pixel scale, component style or layout from the short description alone. Once the references are available in the repository, inspect them, update the visual specification and implement the redesign as a separate reviewed phase. Keep the existing Dashboard rule: no music player, artist imagery or album art there.
+- **Consequences:** The current design remains the shipped working baseline in this branch. The next machine should first fetch this branch and bring the visual references into the repository; this redesign has not yet been implemented.

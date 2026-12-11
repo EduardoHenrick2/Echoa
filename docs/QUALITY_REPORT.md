@@ -16,6 +16,10 @@ Each implementation commit was checked with `git diff --check` before push.
 
 ## Current implementation checks
 
+### Handoff note
+
+- The implementation and validation history is committed on `codex/echoa-autonomous-development`; see this report, `PROJECT_STATUS.md` and `IMPLEMENTATION_BACKLOG.md` for feature coverage, checks, limitations and remaining work. The user has requested a future 2D/pixelated visual redesign. Its detailed references are on another machine and are not present here, so no redesign was attempted in this handoff. Current UI behavior and accessibility checks remain the baseline until that material is available.
+
 ### Latest local verification (2026-12-11)
 
 - Goals/Evolution mobile error review found Evolution's loading/error branch omitted the page heading, unlike Goals. `ProgressView` now retains “Sua evolução” and its context before data loads; Playwright asserts the title is present in 401 and 503 states and after retry. At 334×796 the corrected 503 screen keeps the heading, explanation and retry panel visible without overflow. Typecheck, lint, 7 unit tests, build, and non-authenticated Playwright (14/14) passed. Screenshot used intercepted synthetic responses and was removed; no database/account was used. Next review decorative border/graphic contrast and remaining authenticated mobile visual states.
