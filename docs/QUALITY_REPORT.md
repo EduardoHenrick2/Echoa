@@ -134,3 +134,9 @@ Discover and document actual commands for build, typecheck, lint, tests, API con
 - `/musicas` now uses shared header, panel, badge, button and loading/empty/error primitives. Track title, artist, description, tempo, rights badge, track link and original wave motif remain; playback stays on the detail route and no media provider or rights behavior changed.
 - The catalog has responsive browser coverage at all six specified viewports, including overflow, rights/tempo metadata and track access. Existing tests still cover 401/sign-in, keyboard retry, empty catalog and track detail. Desktop and 334px mobile captures were visually reviewed.
 - Post-change web typecheck, lint, seven Node tests and production build passed. Full production Chromium E2E passed 22 tests; the authenticated database-dependent flow was skipped. No database was contacted.
+
+## Music track detail adopts the shared pixel system (2026-12-11)
+
+- `/musicas/[trackCode]` now uses shared pixel panels, section headers, buttons, badges and accessible loading/error states with a route-scoped responsive layout. Existing browser-generated backing, spoken original lyrics, cloze attempt, saved vocabulary and rights disclosure are retained; API and database contracts are unchanged.
+- Synthetic browser coverage opens the rights disclosure and checks study sections plus document overflow at 334×796, 390×844, 640×796, 768×1024, 1024×1024 and 1440×900. Existing retry tests now return success only after the explicit keyboard retry, so development Strict Mode and production share the same reliable expectation.
+- Web typecheck, lint, seven Node tests and production build passed. The complete production Chromium suite passed 23 tests; the authenticated database-dependent flow was skipped because the demo password was unset. No database was contacted.

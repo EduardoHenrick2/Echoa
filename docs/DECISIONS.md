@@ -78,3 +78,10 @@ Record durable choices with date, status, context, decision, and consequences. P
 - **Context:** The original Music catalog is backed by the local original-track API and identifies rights and tempo. Playback, listening, lyrics and vocabulary exercises live on the separate track-detail route.
 - **Decision:** Apply shared header, panel, badge, button and loading/empty/error primitives to `/musicas`; keep rights and tempo metadata, original-demo artwork treatment and routes. Do not pull track playback or content onto Dashboard, call an external media service, or alter licensing policy.
 - **Consequences:** The catalog shares the current Echoa frames and responsive behavior. Track detail remains the next Music route to review independently.
+
+## 2026-12-11 — Apply shared pixel system to Music track detail
+
+- **Status:** Accepted and implemented incrementally.
+- **Context:** `/musicas/[trackCode]` owns original local playback, lyrics, the Listening cloze attempt, vocabulary saving and separate rights/source metadata. Those behaviors and their data contracts must remain intact while the route adopts the shared visual language.
+- **Decision:** Use the shared pixel panels, section headers, buttons, badges and loading/error states with route-scoped responsive layout. Preserve browser-synthesized backing and speech, existing CSRF-protected attempt/vocabulary calls, original lyrics and rights details. Do not introduce an external media source or change API/database contracts.
+- **Consequences:** The player and study areas share the common Echoa frames while retaining their route-specific behavior. Tutor is the next screen in the incremental visual review.
