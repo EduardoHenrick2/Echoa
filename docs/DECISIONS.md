@@ -64,3 +64,10 @@ Record durable choices with date, status, context, decision, and consequences. P
 - **Context:** The Dashboard pixel treatment is implemented, and the next ready screen is the existing Lessons catalog. The API catalog contains published activity content and difficulty/practice metadata, but does not include a learner's per-activity attempt history.
 - **Decision:** Keep a single shared CSS token source and provide reusable panel, button, progress, badge, icon, section-header and loading/empty/error primitives. Apply them to Lessons while keeping its existing routes and API behavior. Filter only by skills returned from the API, and direct learners to Evolution for evidence-backed progress. Do not invent item completion or progress percentages until a learner-scoped API contract supports them.
 - **Consequences:** Visual treatment can be expanded screen by screen without duplicating primitives. `/licoes/[activityCode]` and the activity APIs remain unchanged; progress details stay in Evolution for now.
+
+## 2026-12-11 — Apply shared pixel system to Vocabulary
+
+- **Status:** Accepted and implemented incrementally.
+- **Context:** `/vocabulario` already provides a learner-owned review queue, word creation, recall grades and deterministic next-review intervals. These data and interaction rules must remain the source of truth while its presentation joins the new visual system.
+- **Decision:** Reuse shared panels, section headings, badges, buttons and loading/empty/error states in Vocabulary. Keep the existing review and card endpoints, CSRF and idempotency behavior; present only the returned due queue and the learner's submitted grades. Keep the review queue first on narrow screens and preserve visible keyboard focus.
+- **Consequences:** Vocabulary now shares the Echoa pixel frame and token vocabulary without changing the spaced-repetition model or implying proficiency progress from recall grades.
