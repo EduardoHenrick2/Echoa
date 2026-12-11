@@ -31,7 +31,7 @@ Each implementation commit was checked with `git diff --check` before push.
 - Web validation after the journey-art and mobile-navigation changes: `npm run typecheck`, `npm run lint`, `npm run build`, and `git diff --check` passed. The local SVG uses Next.js `Image` and loads eagerly above the fold. The 334×796 device-emulated review confirmed the corrected grid order and complete mobile labels.
 - On the 334×796 emulated `/licoes` route, the proxy returned 503 because no local API service was running. The page now shows an unavailable/retry state for 503 and network errors; only 401 displays the sign-in action. The former behavior was visually reproduced, and the corrected 503 state was visually confirmed.
 - `npm ci` reports peer-range warnings because ESLint 10 is current while several ESLint plugins nested under `eslint-config-next@16.5.1` still declare support only through ESLint 9. ESLint typecheck/lint/build all pass; keep this compatibility watch visible.
-- XP ledger validation: domain tests verify bounded points and level thresholds; the PostgreSQL integration test verifies atomic one-per-attempt awards, replay returns the same points, and Dashboard XP/level remain isolated by learner. Full .NET Release suite (50 tests) and Web typecheck/lint/production build pass with the XP migration included.
+- Gamification validation: domain tests verify bounded XP, level thresholds and UTC streak boundaries/deduplication; the PostgreSQL integration test verifies one award per attempt, replay returns the same points, and Dashboard XP/level/streak remain isolated by learner. Full .NET Release suite (53 tests) and Web typecheck/lint/production build pass.
 
 ## Required validation as the application appears
 

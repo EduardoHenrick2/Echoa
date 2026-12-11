@@ -154,8 +154,10 @@ public sealed class LearningApiOwnershipTests
         var dashboardB = await learnerB.GetFromJsonAsync<DashboardResponse>("/api/v1/dashboard");
         Assert.Equal(await verificationDb.ExperienceLedger.Where(item => item.LearnerId == learnerAId).SumAsync(item => (long)item.Points), dashboardA!.TotalXp);
         Assert.Equal(Echoa.Domain.Learning.ExperienceLedgerEntry.LevelForTotalXp(dashboardA.TotalXp), dashboardA.GameLevel);
+        Assert.True(dashboardA.StreakDays >= 1);
         Assert.Equal(0, dashboardB!.TotalXp);
         Assert.Equal(1, dashboardB.GameLevel);
+        Assert.Equal(0, dashboardB.StreakDays);
 
         using var forgot = await SendJsonAsync(learnerA, HttpMethod.Post, "/api/v1/auth/forgotPassword", new { email = emailA });
         Assert.Equal(HttpStatusCode.OK, forgot.StatusCode);
@@ -286,7 +288,7 @@ public sealed class LearningApiOwnershipTests
     private sealed record AttemptResponse(Guid AttemptId);
     private sealed record AnswerResponse(bool IsCorrect, bool Replayed);
     private sealed record CompletionResponse(bool Replayed, int XpAwarded);
-    private sealed record DashboardResponse(long TotalXp, int GameLevel);
+    private sealed record DashboardResponse(long TotalXp, int GameLevel, int StreakDays);
     private sealed record ProgressResponse(int TotalActivities, bool HistoryCapped, IReadOnlyList<ProgressSkillResponse> Skills);
     private sealed record ProgressSkillResponse(string Skill, decimal? Value, int EvidenceCount);
 

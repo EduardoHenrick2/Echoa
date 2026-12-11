@@ -217,6 +217,12 @@ app.MapGet("/api/v1/dashboard", async (
     var totalXp = await db.ExperienceLedger.AsNoTracking()
         .Where(entry => entry.LearnerId == user.Id)
         .SumAsync(entry => (long?)entry.Points, cancellationToken) ?? 0L;
+    var activityTimestamps = await db.ExperienceLedger.AsNoTracking()
+        .Where(entry => entry.LearnerId == user.Id)
+        .Select(entry => entry.EarnedAt)
+        .ToListAsync(cancellationToken);
+    var streakDays = GamificationProgress.CurrentStreakDays(
+        activityTimestamps.Select(timestamp => DateOnly.FromDateTime(timestamp.UtcDateTime)), today);
     var competencies = Enum.GetValues<LearningSkill>().Select(skill =>
     {
         var estimate = estimates.Where(item => item.Skill == skill).OrderByDescending(item => item.UpdatedAt).FirstOrDefault();
@@ -233,6 +239,7 @@ app.MapGet("/api/v1/dashboard", async (
         fluencyUpdatedAt = proficiency?.UpdatedAt,
         totalXp,
         gameLevel = ExperienceLedgerEntry.LevelForTotalXp(totalXp),
+        streakDays,
         competencies,
         dailyPlan = items.Select(item => new
         {
