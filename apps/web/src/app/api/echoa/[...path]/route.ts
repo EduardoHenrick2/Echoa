@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 
 type RouteContext = { params: Promise<{ path: string[] }> };
 
-const GET_ROUTES = new Set(["auth/csrf", "me", "dashboard", "progress", "goals", "speaking/history", "vocabulary/reviews", "music/catalog"]);
+const GET_ROUTES = new Set(["auth/csrf", "me", "dashboard", "progress", "goals", "achievements", "speaking/history", "vocabulary/reviews", "music/catalog"]);
 const POST_ROUTES = new Set([
   "auth/register",
   "auth/login",

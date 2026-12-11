@@ -83,10 +83,10 @@ export default function GoalsView() {
       </section>
       <section className="goals-progress-grid" aria-label="Progresso das metas desta semana">
         <article className="panel goal-progress-card"><div className="panel-title"><span className="title-icon cyan"><Clock3 size={19} /></span><h2>Hoje</h2></div>
-          {goals?.dailyMinutesTarget ? <><p className="goal-number">{goals.dailyMinutesCompleted}<span> / {goals.dailyMinutesTarget} min</span></p><progress aria-label="Minutos estudados hoje" max={100} value={minuteProgress} /><p className="goals-note">Tempo aproximado com base nas atividades concluídas.</p></> : <p className="goals-note">Defina sua meta diária para acompanhar o progresso aqui.</p>}
+          {goals?.dailyMinutesTarget ? <><p className="goal-number">{goals.dailyMinutesCompleted}<span> / {goals.dailyMinutesTarget} min</span></p><progress aria-label="Minutos estudados hoje" max={100} value={minuteProgress} /><p className="goals-note">Tempo aproximado com base nas atividades concluídas.</p></> : <p className="goals-note">Salve uma meta diária acima para acompanhar o progresso aqui.</p>}
         </article>
         <article className="panel goal-progress-card"><div className="panel-title"><span className="title-icon cyan"><CalendarDays size={19} /></span><h2>Esta semana</h2></div>
-          {goals?.weeklyActiveDaysTarget ? <><p className="goal-number">{goals.weeklyActiveDaysCompleted}<span> / {goals.weeklyActiveDaysTarget} dias</span></p><progress aria-label="Dias ativos nesta semana" max={100} value={dayProgress} /><p className="goals-note">Conta os dias com atividade concluída ou revisão de vocabulário.</p></> : <p className="goals-note">Defina sua meta de dias ativos para acompanhar o progresso aqui.</p>}
+          {goals?.weeklyActiveDaysTarget ? <><p className="goal-number">{goals.weeklyActiveDaysCompleted}<span> / {goals.weeklyActiveDaysTarget} dias</span></p><progress aria-label="Dias ativos nesta semana" max={100} value={dayProgress} /><p className="goals-note">Conta os dias com atividade concluída ou revisão de vocabulário.</p></> : <p className="goals-note">Salve uma meta de dias ativos acima para acompanhar o progresso aqui.</p>}
           <p className="goals-week-label">Semana iniciada em {goals?.weekStartsAt ?? "—"} (UTC)</p>
         </article>
       </section>
