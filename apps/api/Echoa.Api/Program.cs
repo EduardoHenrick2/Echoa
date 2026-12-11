@@ -89,9 +89,11 @@ if (builder.Environment.IsDevelopment())
 
 var app = builder.Build();
 
+if (app.Environment.IsDevelopment() || builder.Configuration.GetValue<bool>("Echoa:OpenApi:Enabled"))
+    app.MapOpenApi();
+
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
     app.UseCors("web-development");
 }
 

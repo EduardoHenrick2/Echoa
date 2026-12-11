@@ -28,6 +28,24 @@ public sealed class LearningApiOwnershipTests
         Assert.Contains("ConnectionStrings:Echoa", exception.Message);
     }
 
+    [Theory]
+    [InlineData(true, HttpStatusCode.OK)]
+    [InlineData(false, HttpStatusCode.NotFound)]
+    public async Task ProductionOpenApi_IsControlledByExplicitConfiguration(bool enabled, HttpStatusCode expectedStatus)
+    {
+        await using var factory = new OpenApiConfigurationFactory(enabled);
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+
+        using var response = await client.GetAsync("/openapi/v1.json");
+
+        Assert.Equal(expectedStatus, response.StatusCode);
+        if (enabled)
+        {
+            var specification = await response.Content.ReadAsStringAsync();
+            Assert.Contains("/api/v1/dashboard", specification, StringComparison.Ordinal);
+        }
+    }
+
     [Fact]
     public async Task AuthenticatedLearners_CannotAccessEachOthersLearningResources_AndSubmissionsAreIdempotent()
     {
@@ -431,6 +449,21 @@ public sealed class LearningApiOwnershipTests
                 new Dictionary<string, string?>
                 {
                     ["ConnectionStrings:Echoa"] = "",
+                    ["Echoa:SeedDemoData"] = "false"
+                }));
+        }
+    }
+
+    private sealed class OpenApiConfigurationFactory(bool enabled) : WebApplicationFactory<Program>
+    {
+        protected override void ConfigureWebHost(IWebHostBuilder builder)
+        {
+            builder.UseEnvironment("Production");
+            builder.ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(
+                new Dictionary<string, string?>
+                {
+                    ["ConnectionStrings:Echoa"] = "Host=127.0.0.1;Database=unused;Username=unused;Password=unused",
+                    ["Echoa:OpenApi:Enabled"] = enabled.ToString(),
                     ["Echoa:SeedDemoData"] = "false"
                 }));
         }

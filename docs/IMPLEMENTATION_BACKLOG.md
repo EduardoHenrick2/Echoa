@@ -14,7 +14,7 @@ The product prompt authorizes the full build and orders work in phases. Keep thi
 - [x] Create Next.js/React/TypeScript/Tailwind app with stable pinned dependencies and UI quality scripts.
 - [x] Create ASP.NET Core API and Domain/Application/Infrastructure projects targeting .NET 10 LTS / EF Core 10 LTS.
 - [x] Add PostgreSQL 18 local container configuration. Docker Compose config parses and PostgreSQL 18.7 ran healthy locally on port 5433 because 5432 was occupied.
-- [ ] Add health/readiness, configuration validation, structured safe logging and OpenAPI. (Liveness/readiness and development OpenAPI are implemented; database connection options now validate on startup; compact JSON console logs are enabled with Identity logs restricted to warnings and errors. Production OpenAPI and deployment logging review remain.)
+- [ ] Add health/readiness, configuration validation, structured safe logging and OpenAPI. (Liveness/readiness work; database connection options validate on startup; compact JSON console logs are enabled with Identity logs restricted to warnings and errors; OpenAPI is available in development and explicitly configurable in production. Production logging/proxy review remains.)
 - [x] Add CI that runs the existing web/API checks and migration script generation. (Dependency audit runs for web production dependencies; secret scanning depends on GitHub repository settings.)
 - [x] Run and record web/backend builds and baseline tests.
 
