@@ -1,37 +1,63 @@
+using Echoa.Application.Activities;
 using Echoa.Domain.Learning;
 
 namespace Echoa.Application.Learning;
 
 public sealed record DailyPlanSuggestion(string Title, string Detail, int DurationMinutes, string ActivityCode, LearningSkill Skill);
+public sealed record CompletedPlanActivity(string Code, string Version, DateTimeOffset CompletedAt);
 
-/// <summary>Builds a balanced daily plan, prioritizing the weakest supported skill estimate.</summary>
-public sealed class DailyPlanPlanner
+/// <summary>Builds a balanced daily plan around the learner's evidence and study time.</summary>
+public sealed class DailyPlanPlanner(LearningActivityCatalog catalog)
 {
-    private static readonly DailyPlanSuggestion[] Activities =
+    private static readonly (LearningSkill Skill, string Title, int Minutes)[] SkillSlots =
     [
-        new("Escuta", "Compreensão oral", 10, "listening-coffee-01", LearningSkill.Listening),
-        new("Vocabulário", "Palavras de viagem", 10, "vocabulary-journey-01", LearningSkill.Vocabulary),
-        new("Gramática", "Passado simples", 15, "grammar-simple-past-01", LearningSkill.Grammar),
-        new("Leitura", "Compreensão de texto", 15, "reading-park-01", LearningSkill.Reading),
-        new("Escrita", "Uma frase sobre ontem", 10, "writing-yesterday-01", LearningSkill.Writing)
+        (LearningSkill.Listening, "Escuta", 10),
+        (LearningSkill.Vocabulary, "Vocabulário", 10),
+        (LearningSkill.Grammar, "Gramática", 15),
+        (LearningSkill.Reading, "Leitura", 15),
+        (LearningSkill.Writing, "Escrita", 10)
     ];
 
-    public IReadOnlyList<DailyPlanSuggestion> Create(IEnumerable<SkillEstimate> estimates, int dailyMinutesTarget = 60)
+    public IReadOnlyList<DailyPlanSuggestion> Create(string languageCode, IEnumerable<SkillEstimate> estimates,
+        IEnumerable<CompletedPlanActivity> completedActivities, int dailyMinutesTarget = 60)
     {
         ArgumentNullException.ThrowIfNull(estimates);
+        ArgumentNullException.ThrowIfNull(completedActivities);
         if (dailyMinutesTarget is < 5 or > 240)
             throw new ArgumentOutOfRangeException(nameof(dailyMinutesTarget), "Daily target must be between 5 and 240 minutes.");
-        var supportedSkills = Activities.Select(activity => activity.Skill).ToHashSet();
-        var weakestSkill = estimates.Where(estimate => supportedSkills.Contains(estimate.Skill))
+
+        var completedAt = completedActivities.GroupBy(activity => (activity.Code, activity.Version))
+            .ToDictionary(group => group.Key, group => (DateTimeOffset?)group.Max(activity => activity.CompletedAt));
+        var choicesBySkill = catalog.GetPublished(languageCode)
+            .Where(activity => !activity.PracticeOnly && activity.PlanDetail is not null)
+            .Select(activity => new { Activity = activity, LastCompleted = completedAt.GetValueOrDefault((activity.Code, activity.Version)) })
+            .ToLookup(choice => choice.Activity.Skill);
+        var weakestSkill = estimates
+            .Where(estimate => choicesBySkill.Contains(estimate.Skill))
+            .GroupBy(estimate => estimate.Skill)
+            .Select(group => group.OrderByDescending(estimate => estimate.UpdatedAt)
+                .ThenBy(estimate => estimate.AlgorithmVersion, StringComparer.Ordinal).First())
             .OrderBy(estimate => estimate.Value)
             .ThenBy(estimate => estimate.Skill)
             .Select(estimate => (LearningSkill?)estimate.Skill)
             .FirstOrDefault();
 
-        var ordered = Activities
-            .OrderBy(activity => activity.Skill == weakestSkill ? 0 : 1)
-            .ThenBy(activity => Array.IndexOf(Activities, activity))
+        var ordered = SkillSlots.Where(slot => choicesBySkill.Contains(slot.Skill))
+            .Select(slot => new
+            {
+                Slot = slot,
+                Choice = choicesBySkill[slot.Skill].OrderBy(choice => choice.LastCompleted)
+                    .ThenBy(choice => choice.Activity.Difficulty).First(),
+                CompletedCount = choicesBySkill[slot.Skill].Count(choice => choice.LastCompleted.HasValue)
+            })
+            .OrderBy(item => item.Choice.LastCompleted.HasValue)
+            .ThenBy(item => item.Slot.Skill == weakestSkill ? 0 : 1)
+            .ThenBy(item => item.CompletedCount)
+            .Select(item => new DailyPlanSuggestion(item.Slot.Title, item.Choice.Activity.PlanDetail!,
+                item.Slot.Minutes, item.Choice.Activity.Code, item.Slot.Skill))
             .ToArray();
+        if (ordered.Length == 0) return [];
+
         var activityCount = Math.Min(ordered.Length, (dailyMinutesTarget + 11) / 12);
         var selected = ordered.Take(activityCount).ToArray();
         var weightTotal = selected.Sum(activity => activity.DurationMinutes);

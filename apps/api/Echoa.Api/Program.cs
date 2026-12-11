@@ -418,7 +418,14 @@ app.MapGet("/api/v1/dashboard", async (
             .Where(goal => goal.LearnerId == user.Id)
             .Select(goal => (int?)goal.DailyMinutesTarget)
             .SingleOrDefaultAsync(cancellationToken) ?? 60;
-        var suggestions = planPlanner.Create(estimates, dailyMinutesTarget);
+        var completedActivities = await db.ActivityAttempts.AsNoTracking()
+            .Where(attempt => attempt.LearnerId == user.Id && attempt.LanguageCode == user.LearningLanguage
+                && attempt.Status == ActivityAttemptStatus.Completed && attempt.Score != null && attempt.CompletedAt != null)
+            .GroupBy(attempt => new { attempt.ActivityCode, attempt.ActivityVersion })
+            .Select(group => new CompletedPlanActivity(group.Key.ActivityCode, group.Key.ActivityVersion,
+                group.Max(attempt => attempt.CompletedAt!.Value)))
+            .ToListAsync(cancellationToken);
+        var suggestions = planPlanner.Create(user.LearningLanguage, estimates, completedActivities, dailyMinutesTarget);
         db.DailyPlanItems.AddRange(suggestions.Select((suggestion, index) => DailyPlanItem.Create(
             user.Id, user.LearningLanguage, today, index, suggestion.Title, suggestion.Detail,
             suggestion.DurationMinutes, index == 0 ? DailyPlanStatus.Available : DailyPlanStatus.Pending,

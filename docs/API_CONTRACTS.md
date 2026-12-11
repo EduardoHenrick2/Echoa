@@ -43,6 +43,8 @@ Music's original local-demo catalog and detail routes are implemented. Third-par
 
 The Dashboard repairs a plan for the current UTC date if a prior completion left linked items pending with no activity available or in progress. Older development fixture rows that have no linked activity code are skipped.
 
+When creating a plan, the Dashboard uses the caller's last scored completion for each activity code and version. Each assessed skill contributes at most one published lesson: choose a version without evidence first, then rotate back to the least recently completed version. Short plans favor new evidence before repeats, then the weakest supported estimate and skills with fewer distinct completions. The selected lessons share the configured duration, and a plan already saved for today keeps its contents.
+
 The activity catalog is authored in code at version `v1`; it has no external or copyrighted content. The deterministic scorer compares normalized answers to accepted strings. Scored text attempts store 0/1 evidence; practice-only Speaking attempts store completion with a null score, append XP for participation, and never enter proficiency estimates. Speaking offers one original repeat-after-me phrase; an optional recording remains in a browser Blob, is not persisted, and is revoked when the practice ends or the page closes. History stores only the activity code and timestamps. It has no automated pronunciation assessment. Listening uses browser/device speech synthesis and does not record or upload learner audio. Writing currently has controlled sentence compositions; open-ended feedback remains future work.
 
 ### Spaced review scheduler (v1)

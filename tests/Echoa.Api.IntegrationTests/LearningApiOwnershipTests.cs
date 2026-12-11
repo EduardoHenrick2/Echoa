@@ -48,6 +48,52 @@ public sealed class LearningApiOwnershipTests
     }
 
     [Fact]
+    public async Task DailyPlan_SelectsUnseenListeningAndMakesTheThirdIndependentEvidenceReachable()
+    {
+        await using var factory = new EchoaApiFactory(RequiredIsolatedTestConnectionString());
+        using var learner = factory.CreateClient();
+        using var otherLearner = factory.CreateClient();
+        await using var setup = factory.Services.CreateAsyncScope();
+        var db = setup.ServiceProvider.GetRequiredService<EchoaDbContext>();
+        await db.Database.EnsureDeletedAsync();
+        await db.Database.MigrateAsync();
+        await LoginAsync(learner, await CreateConfirmedLearnerAsync(setup.ServiceProvider, "rotating-plan"));
+        await LoginAsync(otherLearner, await CreateConfirmedLearnerAsync(setup.ServiceProvider, "fresh-plan"));
+        await CompleteActivityAsync(learner, "listening-coffee-01", "black");
+        await CompleteActivityAsync(learner, "listening-station-01", "outside the station");
+        var before = await learner.GetFromJsonAsync<ProgressResponse>("/api/v1/progress");
+        Assert.Null(before!.Skills.Single(skill => skill.Skill == "Listening").Value);
+
+        var plan = (await learner.GetFromJsonAsync<DashboardResponse>("/api/v1/dashboard"))!.DailyPlan;
+        var freshPlan = (await otherLearner.GetFromJsonAsync<DashboardResponse>("/api/v1/dashboard"))!.DailyPlan;
+        Assert.Contains(plan, item => item.ActivityCode == "listening-workshop-01");
+        Assert.DoesNotContain(plan, item => item.ActivityCode is "listening-coffee-01" or "listening-station-01");
+        Assert.Equal("listening-coffee-01", freshPlan[0].ActivityCode);
+
+        var answers = new Dictionary<string, string>
+        {
+            ["vocabulary-journey-01"] = "journey",
+            ["grammar-simple-past-01"] = "went",
+            ["reading-park-01"] = "by the river",
+            ["writing-yesterday-01"] = "Yesterday, Maya baked a cake.",
+            ["listening-workshop-01"] = "half past four"
+        };
+        foreach (var item in plan)
+        {
+            Assert.NotNull(item.ActivityCode);
+            await CompleteActivityAsync(learner, item.ActivityCode, answers[item.ActivityCode], item.Id);
+        }
+
+        var progress = await learner.GetFromJsonAsync<ProgressResponse>("/api/v1/progress");
+        var listening = progress!.Skills.Single(skill => skill.Skill == "Listening");
+        Assert.NotNull(listening.Value);
+        Assert.Equal(3, listening.EvidenceCount);
+        var existingPlan = (await learner.GetFromJsonAsync<DashboardResponse>("/api/v1/dashboard"))!.DailyPlan;
+        Assert.Equal(plan.Select(item => item.Id), existingPlan.Select(item => item.Id));
+        Assert.All(existingPlan, item => Assert.Equal("Completed", item.Status));
+    }
+
+    [Fact]
     public async Task DailyPlan_UnlocksActivitiesInOrderAndRecoversPreviouslyStalledPlan()
     {
         await using var factory = new EchoaApiFactory(RequiredIsolatedTestConnectionString());
@@ -505,10 +551,10 @@ public sealed class LearningApiOwnershipTests
         }
     }
 
-    private static async Task CompleteActivityAsync(HttpClient client, string activityCode, string answer)
+    private static async Task CompleteActivityAsync(HttpClient client, string activityCode, string answer, Guid? dailyPlanItemId = null)
     {
         using var create = await SendJsonAsync(client, HttpMethod.Post,
-            $"/api/v1/activities/{activityCode}/attempts", new { dailyPlanItemId = (Guid?)null },
+            $"/api/v1/activities/{activityCode}/attempts", new { dailyPlanItemId },
             idempotencyKey: "adaptive-" + Guid.NewGuid().ToString("N"));
         Assert.Equal(HttpStatusCode.Created, create.StatusCode);
         var attempt = await create.Content.ReadFromJsonAsync<AttemptResponse>();

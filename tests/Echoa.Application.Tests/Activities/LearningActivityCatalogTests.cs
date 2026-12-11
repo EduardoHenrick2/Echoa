@@ -1,4 +1,5 @@
 using Echoa.Application.Activities;
+using Echoa.Application.Estimation;
 using Echoa.Domain.Learning;
 
 namespace Echoa.Application.Tests.Activities;
@@ -84,6 +85,41 @@ public sealed class LearningActivityCatalogTests
         var activity = _catalog.Find("en", "writing-last-night-01")!;
 
         Assert.Equal(LearningSkill.Writing, activity.Skill);
+        Assert.Equal(expected, _catalog.Evaluate(activity, answer).IsCorrect);
+    }
+
+    [Fact]
+    public void PublishedPlanLessons_ProvideIndependentEvidenceForEachAssessedSkill()
+    {
+        var planLessons = _catalog.GetPublished("en").Where(activity => activity.PlanDetail is not null)
+            .ToLookup(activity => activity.Skill);
+        var assessedSkills = Enum.GetValues<LearningSkill>().Where(skill => skill != LearningSkill.Speaking);
+        foreach (var skill in assessedSkills)
+        {
+            Assert.True(planLessons[skill].Select(activity => (activity.Code, activity.Version)).Distinct().Count()
+                >= AdaptiveSkillEstimator.MinimumIndependentActivities);
+            Assert.All(planLessons[skill], activity => Assert.False(activity.PracticeOnly));
+        }
+        Assert.All(planLessons[LearningSkill.Listening], activity => Assert.False(string.IsNullOrWhiteSpace(activity.AudioText)));
+        Assert.Empty(planLessons[LearningSkill.Speaking]);
+    }
+
+    [Theory]
+    [InlineData("listening-workshop-01", "half past four", true)]
+    [InlineData("listening-workshop-01", "16:30", true)]
+    [InlineData("listening-workshop-01", "four", false)]
+    [InlineData("vocabulary-forecast-01", "forecast", true)]
+    [InlineData("vocabulary-forecast-01", "climate", false)]
+    [InlineData("vocabulary-borrow-01", "borrow", true)]
+    [InlineData("vocabulary-borrow-01", "lend", false)]
+    [InlineData("grammar-first-conditional-01", "will stay", true)]
+    [InlineData("grammar-first-conditional-01", "will stayed", false)]
+    [InlineData("writing-routine-change-01", "Lena usually takes the bus, but today she’s walking.", true)]
+    [InlineData("writing-routine-change-01", "Lena usually take the bus but she walks today.", false)]
+    public void NewPlanLessons_ScoreTheirOwnOriginalPrompts(string code, string answer, bool expected)
+    {
+        var activity = _catalog.Find("en", code);
+        Assert.NotNull(activity);
         Assert.Equal(expected, _catalog.Evaluate(activity, answer).IsCorrect);
     }
 
