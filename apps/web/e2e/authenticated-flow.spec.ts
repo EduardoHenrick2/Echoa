@@ -346,6 +346,17 @@ test("authenticated synthetic learner completes the browser-to-API flow @authent
   ]) {
     await verifyKeyboardRoute(page, path, heading);
   }
+  const playTrack = page.getByRole("button", { name: "Reproduzir faixa original" });
+  await playTrack.focus();
+  await page.keyboard.press("Enter");
+  const stopTrack = page.getByRole("button", { name: "Parar reprodução" });
+  await expect(stopTrack).toBeFocused();
+  await expect(page.locator(".music-lyrics")).toHaveAttribute("aria-live", "polite");
+  await expect(page.locator(".music-lyrics .lyric-active")).toBeVisible();
+  await page.keyboard.press("Enter");
+  const stoppedTrack = page.getByRole("button", { name: "Reproduzir faixa original" });
+  await expect(stoppedTrack).toBeFocused();
+  await expect(page.locator(".music-lyrics .lyric-active")).toHaveCount(0);
   const anonymousContext = await browser.newContext();
   try {
     const anonymousPage = await anonymousContext.newPage();
