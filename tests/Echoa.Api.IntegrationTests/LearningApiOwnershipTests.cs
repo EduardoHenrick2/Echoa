@@ -1,11 +1,16 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Collections.Concurrent;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.AspNetCore.WebUtilities;
 using Echoa.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Npgsql;
 
 namespace Echoa.Api.IntegrationTests;
@@ -19,6 +24,7 @@ public sealed class LearningApiOwnershipTests
         await using var factory = new EchoaApiFactory(connectionString);
         using var learnerA = factory.CreateClient();
         using var learnerB = factory.CreateClient();
+        string emailA;
         Guid learnerAId;
 
         await using (var setupScope = factory.Services.CreateAsyncScope())
@@ -26,9 +32,8 @@ public sealed class LearningApiOwnershipTests
             var db = setupScope.ServiceProvider.GetRequiredService<EchoaDbContext>();
             await db.Database.EnsureDeletedAsync();
             await db.Database.MigrateAsync();
-            var emailA = await CreateConfirmedLearnerAsync(setupScope.ServiceProvider, "owner-a");
+            emailA = await RegisterAndConfirmAsync(factory, learnerA);
             var emailB = await CreateConfirmedLearnerAsync(setupScope.ServiceProvider, "owner-b");
-            await LoginAsync(learnerA, emailA);
             await LoginAsync(learnerB, emailB);
 
         var originalProfileA = await learnerA.GetFromJsonAsync<ProfileResponse>("/api/v1/me");
@@ -138,6 +143,30 @@ public sealed class LearningApiOwnershipTests
         Assert.Equal(3, progressA.Skills.Single(item => item.Skill == "Reading").EvidenceCount);
         Assert.Equal(0, progressB!.TotalActivities);
         Assert.All(progressB.Skills, item => Assert.Null(item.Value));
+
+        using var forgot = await SendJsonAsync(learnerA, HttpMethod.Post, "/api/v1/auth/forgotPassword", new { email = emailA });
+        Assert.Equal(HttpStatusCode.OK, forgot.StatusCode);
+        var resetMessage = factory.EmailSender.Messages.Last(message => message.Subject.Contains("Reset", StringComparison.OrdinalIgnoreCase));
+        var resetCode = resetMessage.LinkOrCode.Contains('?', StringComparison.Ordinal)
+            ? QueryHelpers.ParseQuery(new Uri(new Uri("http://localhost"), resetMessage.LinkOrCode).Query)["code"].ToString()
+            : resetMessage.LinkOrCode;
+        Assert.False(string.IsNullOrWhiteSpace(resetCode));
+
+        using var reset = await SendJsonAsync(learnerA, HttpMethod.Post, "/api/v1/auth/resetPassword",
+            new { email = emailA, resetCode, newPassword = "EchoaIntegration9NewPass" });
+        Assert.Equal(HttpStatusCode.OK, reset.StatusCode);
+
+        using var oldPasswordClient = factory.CreateClient();
+        var oldPasswordLogin = await SendJsonAsync(oldPasswordClient, HttpMethod.Post,
+            "/api/v1/auth/login?useCookies=true", new { email = emailA, password = "EchoaIntegration9Pass" });
+        Assert.Equal(HttpStatusCode.Unauthorized, oldPasswordLogin.StatusCode);
+
+        using var newPasswordClient = factory.CreateClient();
+        await LoginAsync(newPasswordClient, emailA, "EchoaIntegration9NewPass");
+        using var logout = await SendJsonAsync(newPasswordClient, HttpMethod.Post, "/api/v1/auth/logout", body: null);
+        Assert.Equal(HttpStatusCode.OK, logout.StatusCode);
+        using var afterLogout = await newPasswordClient.GetAsync("/api/v1/me");
+        Assert.Equal(HttpStatusCode.Unauthorized, afterLogout.StatusCode);
     }
 
     private static async Task CompleteActivityAsync(HttpClient client, string activityCode, string answer)
@@ -154,6 +183,32 @@ public sealed class LearningApiOwnershipTests
         using var completed = await SendJsonAsync(client, HttpMethod.Post,
             $"/api/v1/attempts/{attempt.AttemptId}/complete", body: null);
         Assert.Equal(HttpStatusCode.OK, completed.StatusCode);
+    }
+
+    private static async Task<string> RegisterAndConfirmAsync(EchoaApiFactory factory, HttpClient client)
+    {
+        var email = $"owner-a-{Guid.NewGuid():N}@integration.echoa.local";
+        using var registration = await SendJsonAsync(client, HttpMethod.Post, "/api/v1/auth/register",
+            new { email, password = "EchoaIntegration9Pass", displayName = "Owner A", preferredUiLanguage = "pt-BR" });
+        Assert.Equal(HttpStatusCode.OK, registration.StatusCode);
+
+        using var unconfirmedClient = factory.CreateClient();
+        var unconfirmedLogin = await SendJsonAsync(unconfirmedClient, HttpMethod.Post,
+            "/api/v1/auth/login?useCookies=true", new { email, password = "EchoaIntegration9Pass" });
+        Assert.Equal(HttpStatusCode.Unauthorized, unconfirmedLogin.StatusCode);
+
+        using var resend = await SendJsonAsync(client, HttpMethod.Post, "/api/v1/auth/resendConfirmationEmail", new { email });
+        Assert.Equal(HttpStatusCode.OK, resend.StatusCode);
+
+        var message = factory.EmailSender.Messages.Last(item => item.Subject.Contains("confirm", StringComparison.OrdinalIgnoreCase));
+        var confirmationUri = new Uri(new Uri("http://localhost"), message.LinkOrCode);
+        using var confirmation = await client.GetAsync(confirmationUri.PathAndQuery);
+        Assert.True(confirmation.StatusCode == HttpStatusCode.OK,
+            $"Confirmation endpoint {confirmationUri.AbsolutePath} returned {(int)confirmation.StatusCode}.");
+        await LoginAsync(client, email);
+        var profile = await client.GetFromJsonAsync<ProfileResponse>("/api/v1/me");
+        Assert.Equal("Owner A", profile!.DisplayName);
+        return email;
     }
 
     private static string RequiredIsolatedTestConnectionString()
@@ -182,11 +237,11 @@ public sealed class LearningApiOwnershipTests
         return email;
     }
 
-    private static async Task LoginAsync(HttpClient client, string email)
+    private static async Task LoginAsync(HttpClient client, string email, string password = "EchoaIntegration9Pass")
     {
         var csrf = await RequestCsrfAsync(client);
         using var response = await SendJsonAsync(client, HttpMethod.Post,
-            "/api/v1/auth/login?useCookies=true", new { email, password = "EchoaIntegration9Pass" }, csrfToken: csrf);
+            "/api/v1/auth/login?useCookies=true", new { email, password }, csrfToken: csrf);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
@@ -223,9 +278,16 @@ public sealed class LearningApiOwnershipTests
 
     private sealed class EchoaApiFactory(string connectionString) : WebApplicationFactory<Program>
     {
+        public RecordingEmailSender EmailSender { get; } = new();
+
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             builder.UseEnvironment("Development");
+            builder.ConfigureTestServices(services =>
+            {
+                services.RemoveAll<IEmailSender<EchoaUser>>();
+                services.AddSingleton<IEmailSender<EchoaUser>>(EmailSender);
+            });
             builder.ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(
                 new Dictionary<string, string?>
                 {
@@ -234,4 +296,29 @@ public sealed class LearningApiOwnershipTests
                 }));
         }
     }
+
+    private sealed class RecordingEmailSender : IEmailSender<EchoaUser>
+    {
+        public ConcurrentQueue<RecordedMessage> Messages { get; } = new();
+
+        public Task SendConfirmationLinkAsync(EchoaUser user, string email, string confirmationLink)
+        {
+            Messages.Enqueue(new RecordedMessage(email, "Confirm Echoa account", WebUtility.HtmlDecode(confirmationLink)));
+            return Task.CompletedTask;
+        }
+
+        public Task SendPasswordResetLinkAsync(EchoaUser user, string email, string resetLink)
+        {
+            Messages.Enqueue(new RecordedMessage(email, "Reset Echoa password", resetLink));
+            return Task.CompletedTask;
+        }
+
+        public Task SendPasswordResetCodeAsync(EchoaUser user, string email, string resetCode)
+        {
+            Messages.Enqueue(new RecordedMessage(email, "Reset Echoa password", resetCode));
+            return Task.CompletedTask;
+        }
+    }
+
+    private sealed record RecordedMessage(string Recipient, string Subject, string LinkOrCode);
 }

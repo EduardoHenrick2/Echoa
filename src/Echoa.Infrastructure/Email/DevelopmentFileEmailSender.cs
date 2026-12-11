@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Net;
 using Echoa.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
 
@@ -22,7 +23,7 @@ public sealed class DevelopmentFileEmailSender : IEmailSender<EchoaUser>
     private static async Task WriteAsync(string recipient, string subject, string linkOrCode)
     {
         Directory.CreateDirectory(MailboxPath);
-        var message = new DevelopmentEmail(DateTimeOffset.UtcNow, recipient, subject, linkOrCode);
+        var message = new DevelopmentEmail(DateTimeOffset.UtcNow, recipient, subject, WebUtility.HtmlDecode(linkOrCode));
         var fileName = $"{DateTimeOffset.UtcNow:yyyyMMddHHmmssfff}-{Guid.NewGuid():N}.json";
         var contents = JsonSerializer.Serialize(message, JsonOptions);
         await File.WriteAllTextAsync(Path.Combine(MailboxPath, fileName), contents);

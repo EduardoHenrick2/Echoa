@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import "./progress.css";
+import "./account.css";
 
 export const metadata: Metadata = {
   title: "Echoa — sua jornada no inglês",

@@ -15,6 +15,13 @@
 | `GET /api/v1/health/live` | Process liveness only. | Public, no sensitive dependency details. Implemented. |
 | `GET /api/v1/health/ready` | Readiness including PostgreSQL connectivity. | Internal/operational surface; do not disclose connection data. Implemented; returns generic 503 while DB is unavailable. |
 | `GET /api/v1/me` | Current account/profile summary. | Authenticated learner; implemented. |
+| `POST /api/v1/auth/register` | Create an English-learning account with display name and UI language; send a confirmation link. | Development-only Identity surface; duplicate email receives a generic success response; local email sink only. |
+| `GET /api/v1/auth/confirmEmail` | Confirm an account using the single-use Identity user/code query parameters. | Development-only; valid confirmation is required before login. |
+| `POST /api/v1/auth/resendConfirmationEmail` | Resend confirmation instructions. | Development-only; generic response avoids revealing unknown addresses. |
+| `POST /api/v1/auth/login?useCookies=true` | Start a same-origin cookie session. | Development-only Identity surface; valid antiforgery token required. |
+| `POST /api/v1/auth/logout` | End the current cookie session. | Development-only, authenticated and antiforgery-protected. |
+| `POST /api/v1/auth/forgotPassword` | Request a reset code without confirming whether the address exists. | Development-only; confirmed accounts only; local email sink only. |
+| `POST /api/v1/auth/resetPassword` | Replace the password using email, reset code and new password. | Development-only Identity surface; antiforgery-protected. |
 | `PATCH /api/v1/me` | Updates display name and preferred UI language (`pt-BR` or `en-US`). Does not accept account IDs or learning-language changes. | Authenticated learner with valid antiforgery token; implemented. |
 | `GET /api/v1/dashboard` | Today's persisted plan and six persisted skill estimates for the authenticated learner. | Authenticated learner, own data; implemented. No CEFR score is inferred from the 0–10 estimate scale. |
 | `GET /api/v1/progress` | Eight-week activity counts, current per-skill estimates and recent scored evidence (skill, difficulty, correctness and time; no answer text). At most 500 recent evidence records are included in the activity history. | Authenticated learner, own data; implemented. Estimate values are provisional, not CEFR or calibrated proficiency. |

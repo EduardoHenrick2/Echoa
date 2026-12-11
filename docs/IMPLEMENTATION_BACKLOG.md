@@ -22,7 +22,7 @@ The product prompt authorizes the full build and orders work in phases. Keep thi
 
 - [ ] Add initial Identity schema and EF migration; fresh database and upgrade tests. (All six migrations applied successfully to a new PostgreSQL 18.7 database and EF reports no pending model changes; repeatable upgrade/restore tests remain.)
 - [x] Implement protected profile/preferences endpoints and resource ownership tests. (`GET`/`PATCH /api/v1/me` and `/perfil` are implemented; authenticated profile isolation, vocabulary ownership and activity-attempt ownership are covered by PostgreSQL-backed API tests.)
-- [ ] Add registration, login/logout, confirmation and recovery flows with development mail sink; gate public production email on approved provider. (Development Identity UI and same-origin proxy exist; seeded confirmed-account login passed; registration/confirmation/recovery and logout end-to-end tests remain.)
+- [ ] Add registration, login/logout, confirmation and recovery flows with development mail sink; gate public production email on approved provider. (UI supports registration, login, confirmation link, code-based password reset and logout; PostgreSQL-backed tests cover register/unconfirmed login/resend/confirm/reset/old-password rejection/logout. Production registration/email remains disabled pending an approved mail provider and UX review.)
 
 ## Phase 4 — Design system and frontend shell
 
@@ -72,4 +72,4 @@ The product prompt authorizes the full build and orders work in phases. Keep thi
 
 ## Immediate next task
 
-Add end-to-end coverage for registration, confirmation, logout and recovery flows, then continue validating adaptive rules against broader synthetic histories. Speaking remains gated on a modality that honors the no-private-data-to-providers constraint. Local PostgreSQL 18.7 runs from ignored `.env` on port 5433; do not use the existing process on port 5432. The pinned local .NET 10 SDK is under ignored `work/.tools`.
+Inspect authenticated journeys at desktop/tablet/mobile sizes and keyboard navigation, then add browser-level coverage for confirmation and password-recovery links. Continue testing adaptive rules against broader synthetic histories before presenting them as assessment. Speaking remains gated on a modality that honors the no-private-data-to-providers constraint. Local PostgreSQL 18.7 runs from ignored `.env` on port 5433; do not use the existing process on port 5432. The pinned local .NET 10 SDK is under ignored `work/.tools`.

@@ -103,6 +103,46 @@ if (app.Environment.IsDevelopment())
         var tokens = antiforgery.GetAndStoreTokens(context);
         return Results.Ok(new { requestToken = tokens.RequestToken });
     }).WithName("GetCsrfToken").WithTags("Authentication");
+    auth.MapPost("/logout", async (SignInManager<EchoaUser> signIn) =>
+    {
+        await signIn.SignOutAsync();
+        return Results.Ok();
+    }).RequireAuthorization().WithName("LogoutLearner").WithTags("Authentication");
+    auth.MapPost("/register", async (
+        RegisterLearnerRequest request, UserManager<EchoaUser> users,
+        IEmailSender<EchoaUser> emailSender, HttpRequest httpRequest) =>
+    {
+        var email = request.Email?.Trim();
+        var displayName = request.DisplayName?.Trim();
+        if (string.IsNullOrWhiteSpace(email) || email.Length > 256
+            || string.IsNullOrWhiteSpace(displayName) || displayName.Length > 100
+            || request.PreferredUiLanguage is not ("pt-BR" or "en-US"))
+            return Results.ValidationProblem(new Dictionary<string, string[]>
+            {
+                ["profile"] = ["Informe e-mail válido, nome de 1 a 100 caracteres e idioma de interface suportado."]
+            });
+
+        if (await users.FindByEmailAsync(email) is not null)
+            return Results.Ok(); // keep duplicate-account responses indistinguishable
+
+        var learner = new EchoaUser
+        {
+            UserName = email, Email = email, DisplayName = displayName,
+            PreferredUiLanguage = request.PreferredUiLanguage, LearningLanguage = "en"
+        };
+        var result = await users.CreateAsync(learner, request.Password ?? string.Empty);
+        if (!result.Succeeded)
+            return Results.ValidationProblem(result.Errors.GroupBy(error => error.Code)
+                .ToDictionary(group => group.Key, group => group.Select(error => error.Description).ToArray()));
+
+        var code = await users.GenerateEmailConfirmationTokenAsync(learner);
+        var encodedCode = Microsoft.AspNetCore.WebUtilities.WebEncoders.Base64UrlEncode(System.Text.Encoding.UTF8.GetBytes(code));
+        var confirmationLink = Microsoft.AspNetCore.WebUtilities.QueryHelpers.AddQueryString(
+            $"{httpRequest.Scheme}://{httpRequest.Host}/api/v1/auth/confirmEmail",
+            new Dictionary<string, string?> { ["userId"] = learner.Id.ToString(), ["code"] = encodedCode });
+        await emailSender.SendConfirmationLinkAsync(learner, email, confirmationLink);
+        return Results.Ok();
+    }).WithOrder(-1).WithName("RegisterLearner").WithTags("Authentication");
     auth.MapIdentityApi<EchoaUser>();
 }
 app.MapGet("/api/v1/health/live", () => Results.Ok(new { status = "ok" }))
@@ -640,5 +680,6 @@ if (app.Environment.IsDevelopment() && app.Configuration.GetValue<bool>("Echoa:S
 app.Run();
 
 record UpdateCurrentLearnerRequest(string? DisplayName, string? PreferredUiLanguage);
+record RegisterLearnerRequest(string? Email, string? Password, string? DisplayName, string? PreferredUiLanguage);
 
 public partial class Program;

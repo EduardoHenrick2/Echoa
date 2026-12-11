@@ -45,6 +45,17 @@ export default function ProfileView() {
     finally { setBusy(false); }
   }
 
+  async function logout() {
+    setError(""); setNotice(""); setBusy(true);
+    try {
+      const token = await csrfToken();
+      const response = await fetch("/api/echoa/auth/logout", { method: "POST", headers: { "X-CSRF-TOKEN": token } });
+      if (!response.ok) throw new Error("Não foi possível encerrar a sessão. Tente novamente.");
+      window.location.replace("/entrar");
+    } catch (reason) { setError(reason instanceof Error ? reason.message : "Falha ao sair."); }
+    finally { setBusy(false); }
+  }
+
   return <main className="lesson-shell"><div className="lesson-content profile-content">
     <Link href="/" className="profile-back"><ArrowLeft size={16}/> Voltar ao início</Link>
     <header className="vocabulary-heading"><div><span className="eyebrow"><span className="eyebrow-dot"/> SUA CONTA</span><h1>Perfil e preferências</h1><p>Atualize como a Echoa se dirige a você.</p></div></header>
@@ -55,6 +66,7 @@ export default function ProfileView() {
         <label>Idioma de aprendizagem<input value={profile.learningLanguage.toUpperCase()} readOnly aria-describedby="learning-language-note"/><small id="learning-language-note">O idioma de aprendizagem não pode ser alterado enquanto o catálogo disponível é inglês.</small></label>
         {error && <p className="profile-error" role="alert">{error}</p>}{notice && <p className="profile-success" role="status"><Check size={15}/>{notice}</p>}
         <button className="primary-button" type="submit" disabled={busy || !name.trim()}>{busy ? "Salvando…" : "Salvar preferências"}</button>
+        <button className="profile-logout" type="button" disabled={busy} onClick={logout}>Sair da conta</button>
       </form> : <p className="lesson-loading" role={error ? "alert" : "status"}>{error || "Carregando perfil…"}</p>}
     </section>
   </div></main>;

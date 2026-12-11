@@ -4,17 +4,20 @@ import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { AudioLines, ArrowLeft, LoaderCircle } from "lucide-react";
 
-type FormMode = "login" | "register" | "reset";
+type FormMode = "login" | "register" | "reset" | "setPassword";
 
 const labels: Record<FormMode, string> = {
   login: "Entrar",
   register: "Criar conta",
   reset: "Enviar instruções",
+  setPassword: "Atualizar senha",
 };
 
 export default function AuthForm() {
   const [mode, setMode] = useState<FormMode>("login");
   const [email, setEmail] = useState("");
+  const [displayName, setDisplayName] = useState("");
+  const [resetCode, setResetCode] = useState("");
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState("");
   const [isBusy, setIsBusy] = useState(false);
@@ -31,8 +34,10 @@ export default function AuthForm() {
         ? "/api/echoa/auth/login?useCookies=true"
         : mode === "register"
           ? "/api/echoa/auth/register"
-          : "/api/echoa/auth/forgotPassword";
-      const body = mode === "reset" ? { email } : { email, password };
+          : mode === "setPassword" ? "/api/echoa/auth/resetPassword" : "/api/echoa/auth/forgotPassword";
+      const body = mode === "reset" ? { email } : mode === "setPassword"
+        ? { email, resetCode, newPassword: password }
+        : mode === "register" ? { email, password, displayName, preferredUiLanguage: "pt-BR" } : { email, password };
       const response = await fetch(endpoint, {
         method: "POST",
         headers: { "content-type": "application/json", "X-CSRF-TOKEN": requestToken },
@@ -44,7 +49,8 @@ export default function AuthForm() {
           ? "Não foi possível entrar. Confira seus dados e se o e-mail está confirmado."
           : mode === "register"
             ? "Não foi possível criar a conta. Confira o e-mail e use uma senha com ao menos 12 caracteres, incluindo letras maiúsculas, minúsculas e números."
-            : "Se houver uma conta para esse e-mail, as instruções serão enviadas.");
+            : mode === "setPassword" ? "Não foi possível atualizar a senha. Confira o código e use uma senha com ao menos 12 caracteres."
+              : "Se houver uma conta para esse e-mail, as instruções serão enviadas.");
         return;
       }
 
@@ -53,9 +59,15 @@ export default function AuthForm() {
         return;
       }
 
-      setMessage(mode === "register"
-        ? "Seus dados foram recebidos. Em desenvolvimento, o link de confirmação fica na caixa local em %TEMP%\\echoa-dev-mail."
-        : "Se houver uma conta para esse e-mail, as instruções serão enviadas.");
+      if (mode === "register") {
+        setMessage("Seus dados foram recebidos. Em desenvolvimento, o link de confirmação fica na caixa local em %TEMP%\\echoa-dev-mail.");
+      } else if (mode === "reset") {
+        setMode("setPassword");
+        setMessage("Se houver uma conta confirmada, o código foi enviado. Em desenvolvimento, consulte %TEMP%\\echoa-dev-mail.");
+      } else {
+        setMode("login"); setPassword(""); setResetCode("");
+        setMessage("Senha atualizada. Entre com sua nova senha.");
+      }
     } catch {
       setMessage("Não foi possível conectar à Echoa. Confira se a API local está em execução.");
     } finally {
@@ -69,12 +81,14 @@ export default function AuthForm() {
         <Link className="auth-back" href="/" aria-label="Voltar para o início"><ArrowLeft size={17} /> Voltar</Link>
         <div className="auth-brand"><span className="brand-mark"><b>E</b><AudioLines size={20} /></span><span>Echoa</span></div>
         <p className="eyebrow">SUA JORNADA NO INGLÊS</p>
-        <h1 id="auth-title">{mode === "login" ? "Que bom ter você de volta" : mode === "register" ? "Comece sua jornada" : "Recupere o acesso"}</h1>
-        <p className="auth-description">{mode === "login" ? "Entre para continuar aprendendo no seu ritmo." : mode === "register" ? "Crie sua conta e monte seu plano de estudos." : "Vamos enviar instruções para o e-mail cadastrado."}</p>
+        <h1 id="auth-title">{mode === "login" ? "Que bom ter você de volta" : mode === "register" ? "Comece sua jornada" : mode === "setPassword" ? "Defina uma nova senha" : "Recupere o acesso"}</h1>
+        <p className="auth-description">{mode === "login" ? "Entre para continuar aprendendo no seu ritmo." : mode === "register" ? "Crie sua conta e monte seu plano de estudos." : mode === "setPassword" ? "Informe o código recebido e escolha uma nova senha." : "Vamos enviar instruções para o e-mail cadastrado."}</p>
 
         <form onSubmit={submit}>
           <label htmlFor="email">E-mail</label>
           <input id="email" type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} />
+          {mode === "register" && <><label htmlFor="displayName">Como podemos chamar você?</label><input id="displayName" type="text" autoComplete="name" maxLength={100} required value={displayName} onChange={(event) => setDisplayName(event.target.value)} /></>}
+          {mode === "setPassword" && <><label htmlFor="resetCode">Código de recuperação</label><input id="resetCode" type="text" autoComplete="one-time-code" required value={resetCode} onChange={(event) => setResetCode(event.target.value)} /></>}
           {mode !== "reset" && <>
             <label htmlFor="password">Senha</label>
             <input id="password" type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} minLength={12} required value={password} onChange={(event) => setPassword(event.target.value)} />
