@@ -9,14 +9,29 @@ using Echoa.Application.Estimation;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
+using System.Threading.RateLimiting;
 using System.Text.Json;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("identity", context => RateLimitPartition.GetFixedWindowLimiter(
+        $"{context.Connection.RemoteIpAddress?.ToString() ?? "unknown"}:{context.Request.Path}",
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 30,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0,
+            AutoReplenishment = true
+        }));
+});
 builder.Services.AddDbContext<EchoaDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("Echoa")));
 builder.Services.AddSingleton<ITutorTextProvider, SyntheticTutorTextProvider>();
@@ -73,6 +88,7 @@ if (!app.Environment.IsDevelopment())
     app.UseHttpsRedirection();
 }
 app.UseAuthentication();
+app.UseRateLimiter();
 app.Use(async (context, next) =>
 {
     var method = context.Request.Method;
@@ -99,12 +115,12 @@ app.UseAuthorization();
 app.MapControllers();
 if (app.Environment.IsDevelopment())
 {
-    var auth = app.MapGroup("/api/v1/auth");
-    auth.MapGet("/csrf", (HttpContext context, IAntiforgery antiforgery) =>
+    app.MapGet("/api/v1/auth/csrf", (HttpContext context, IAntiforgery antiforgery) =>
     {
         var tokens = antiforgery.GetAndStoreTokens(context);
         return Results.Ok(new { requestToken = tokens.RequestToken });
     }).WithName("GetCsrfToken").WithTags("Authentication");
+    var auth = app.MapGroup("/api/v1/auth").RequireRateLimiting("identity");
     auth.MapPost("/logout", async (SignInManager<EchoaUser> signIn) =>
     {
         await signIn.SignOutAsync();

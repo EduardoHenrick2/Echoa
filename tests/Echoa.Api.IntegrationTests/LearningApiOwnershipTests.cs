@@ -221,6 +221,15 @@ public sealed class LearningApiOwnershipTests
         using var replayedReset = await SendJsonAsync(learnerA, HttpMethod.Post, "/api/v1/auth/resetPassword",
             new { email = emailA, resetCode, newPassword = "EchoaIntegration9AnotherPass" });
         Assert.Equal(HttpStatusCode.BadRequest, replayedReset.StatusCode);
+        for (var index = 0; index < 28; index++)
+        {
+            using var withinLimit = await SendJsonAsync(learnerA, HttpMethod.Post, "/api/v1/auth/forgotPassword",
+                new { email = $"rate-limit-{index}-{Guid.NewGuid():N}@integration.echoa.local" });
+            Assert.Equal(HttpStatusCode.OK, withinLimit.StatusCode);
+        }
+        using var rateLimitedForgot = await SendJsonAsync(learnerA, HttpMethod.Post, "/api/v1/auth/forgotPassword",
+            new { email = $"rate-limited-{Guid.NewGuid():N}@integration.echoa.local" });
+        Assert.Equal(HttpStatusCode.TooManyRequests, rateLimitedForgot.StatusCode);
 
         using var oldPasswordClient = factory.CreateClient();
         var oldPasswordLogin = await SendJsonAsync(oldPasswordClient, HttpMethod.Post,

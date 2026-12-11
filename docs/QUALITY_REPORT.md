@@ -36,6 +36,7 @@ Each implementation commit was checked with `git diff --check` before push.
 - Privacy export regression: two authenticated test learners receive only their own export, expected learning/vocabulary data is present, submitted answer text is absent, the response is a JSON attachment, and logout makes the endpoint return 401.
 - Privacy deletion regression: a wrong password leaves the learner signed in; a correct password deletes one synthetic learner and all scoped attempts/evidence/XP/achievements/vocabulary, ends the session, and leaves the second learner intact.
 - Activity-content regression: a second original Listening script and cue-based Writing composition have deterministic accepted-answer and rejection cases; learner answer text continues to be discarded.
+- Identity abuse control: a fixed-window limiter returns HTTP 429 after 30 requests per minute for an IP/route pair; development CSRF token retrieval is exempt so the helper request does not consume identity-action capacity. Limiter state is process-local pending trusted-proxy/deployment design.
 
 ## Required validation as the application appears
 

@@ -65,7 +65,7 @@ The product prompt authorizes the full build and orders work in phases. Keep thi
 
 ## Phases 13–14 — Security, performance and production readiness
 
-- [ ] Threat model, abuse/rate controls, dependency/secret scan, resource-level auth checks, privacy export/deletion. (Authenticated, no-store JSON export covers account, learning, vocabulary and gamification data while excluding answer records. Authenticated account deletion rechecks password, removes owned learning records transactionally and ends the session; broader threat-model controls remain open.)
+- [ ] Threat model, abuse/rate controls, dependency/secret scan, resource-level auth checks, privacy export/deletion. (Identity routes now use a 30-per-minute fixed-window limit per IP and route; limiter state is per process and trusted-proxy deployment configuration remains open. Authenticated no-store JSON export and password-confirmed transactional account deletion are implemented and covered against isolated accounts.)
 - [ ] Measure performance and add cache/queue/storage only for a proved bottleneck/use case.
 - [ ] Complete E2E, responsive, accessibility, migration/restore and recovery checks.
 - [ ] Production hosting, paid services and deployment require separate authorization.
