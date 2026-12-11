@@ -13,16 +13,16 @@ The product prompt authorizes the full build and orders work in phases. Keep thi
 
 - [x] Create Next.js/React/TypeScript/Tailwind app with stable pinned dependencies and UI quality scripts.
 - [x] Create ASP.NET Core API and Domain/Application/Infrastructure projects targeting .NET 10 LTS / EF Core 10 LTS.
-- [x] Add PostgreSQL 18 local container configuration. Docker Compose config parses; Docker daemon startup remains unverified on this host.
-- [ ] Add health/readiness, configuration validation, structured safe logging and OpenAPI. (Liveness and readiness endpoints and development OpenAPI exist; production logging/configuration validation remain.)
+- [x] Add PostgreSQL 18 local container configuration. Docker Compose config parses and PostgreSQL 18.7 ran healthy locally on port 5433 because 5432 was occupied.
+- [ ] Add health/readiness, configuration validation, structured safe logging and OpenAPI. (Liveness/readiness and development OpenAPI work; database readiness returned 200; production logging/configuration validation remain.)
 - [x] Add CI that runs the existing web/API checks and migration script generation. (Dependency audit runs for web production dependencies; secret scanning depends on GitHub repository settings.)
 - [x] Run and record web/backend builds and baseline tests.
 
 ## Phase 3 — Persistence, authentication and users
 
-- [ ] Add initial Identity schema and EF migration; fresh database and upgrade tests. (Migration and idempotent SQL generation pass; database apply/upgrade test awaits a running PostgreSQL instance.)
-- [ ] Implement protected profile/preferences endpoints and resource ownership tests. (`GET` and validated `PATCH /api/v1/me` plus `/perfil` UI support display name and UI language; database-backed ownership tests remain.)
-- [ ] Add registration, login/logout, confirmation and recovery flows with development mail sink; gate public production email on approved provider. (Development Identity UI and same-origin proxy exist; API endpoints remain Development-only. Database-backed flow tests and production delivery remain.)
+- [ ] Add initial Identity schema and EF migration; fresh database and upgrade tests. (All six migrations applied successfully to a new PostgreSQL 18.7 database and EF reports no pending model changes; repeatable upgrade/restore tests remain.)
+- [ ] Implement protected profile/preferences endpoints and resource ownership tests. (`GET`/`PATCH /api/v1/me` and `/perfil` are implemented; authenticated update-and-restore passed against PostgreSQL; cross-account ownership tests remain.)
+- [ ] Add registration, login/logout, confirmation and recovery flows with development mail sink; gate public production email on approved provider. (Development Identity UI and same-origin proxy exist; seeded confirmed-account login passed; registration/confirmation/recovery and logout end-to-end tests remain.)
 
 ## Phase 4 — Design system and frontend shell
 
@@ -32,18 +32,18 @@ The product prompt authorizes the full build and orders work in phases. Keep thi
 
 ## Phase 5 — Dashboard and learning journey
 
-- [ ] Implement data-backed greeting, daily plan, next activity, journey, separate proficiency/game metrics, six skill summaries and Echoa insight. (Web reads authenticated API data server-side; the demo fixture is isolated to Development. Journey/game data and live PostgreSQL/auth verification remain.)
-- [ ] Seed clearly identified demo learner/content fixtures; no demo scores presented as production assessments.
+- [ ] Implement data-backed greeting, daily plan, next activity, journey, separate proficiency/game metrics, six skill summaries and Echoa insight. (Authenticated Dashboard API returned the seeded learner and five persisted plan items; XP, achievements and journey/game metrics remain demo-only.)
+- [x] Seed clearly identified demo learner/content fixtures; no demo scores presented as production assessments. (Development-only seed and live PostgreSQL data verified; Dashboard labels it as demonstration.)
 
 ## Phases 6–7 — Competencies, activities, vocabulary
 
 - [ ] Implement Listening, Speaking, Reading, Writing, Grammar and Vocabulary activity contracts and attempt lifecycle. (Grammar/Reading/Vocabulary, one browser-synthesized Listening dialogue, and one controlled Writing composition use the idempotent one-answer lifecycle; Speaking and open-ended Writing need richer assessment. Listening has only one item and voice/accent coverage remains limited.)
 - [ ] Persist answers/evidence idempotently and implement deterministic feedback for local content. (Only correctness and timing are persisted; raw answer text is discarded. Completion appends evidence transactionally; proficiency updates remain separate.)
-- [ ] Implement a documented spaced-review scheduler with deterministic unit tests and due queue. (Vocabulary cards, bounded due queue, idempotent recall submission, v1 scheduler, and `/vocabulario` UI implemented; real database validation awaits PostgreSQL.)
+- [x] Implement a documented spaced-review scheduler with deterministic unit tests and due queue. (Vocabulary card creation, due queue and grade-4 review persisted in PostgreSQL; next interval was one day.)
 
 ## Phase 8 — Music
 
-- [ ] Implement provider-neutral catalog/playback/timed-text/exercise adapters and rights metadata. (Authenticated original demo catalog/detail APIs, local synthesized backing, browser/device spoken original lyrics, line highlighting, a cloze attempt and contextual vocabulary are implemented; provider adapters and actual timed source media remain.)
+- [ ] Implement provider-neutral catalog/playback/timed-text/exercise adapters and rights metadata. (Authenticated original demo catalog/detail APIs, local synthesized backing, browser/device spoken original lyrics, line highlighting, a persisted cloze attempt and contextual vocabulary are implemented; provider adapters and licensed timed source media remain.)
 - [x] Start with original/demo material only. No scraping or copyrighted lyrics without separate rights. (Current catalog is original Echoa content; audio, lyrics, translation and AI-processing rights are declared separately.)
 - [ ] Review YouTube API compliance, quota and required credentials before enabling any real provider.
 
@@ -71,4 +71,4 @@ The product prompt authorizes the full build and orders work in phases. Keep thi
 
 ## Immediate next task
 
-Bring up PostgreSQL 18 with Docker, apply migrations and exercise demo login, the authenticated Dashboard, and persisted vocabulary review flow. Local .NET 10.0.405 SDK is pinned in `global.json` and installed under the task's ignored `work/.tools` directory. Docker Engine remains unavailable or unverified, so validate container startup before claiming PostgreSQL runtime checks.
+Add automated PostgreSQL-backed API integration tests for learner resource ownership, idempotency, and authenticated profile/activity/vocabulary flows, and run them in CI using an isolated service database. The local PostgreSQL 18.7 slice is already running from the ignored `.env` configuration on port 5433; do not use the pre-existing process on port 5432. Local .NET 10.0.405 SDK is pinned in `global.json` and installed under the ignored `work/.tools` directory.

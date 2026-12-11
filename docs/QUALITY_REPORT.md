@@ -4,7 +4,7 @@ Audit date: 2026-12-10.
 
 ## Baseline
 
-The repository was empty when audited. The baseline had no application sources, dependency manifests, CI workflows, test projects, or validation scripts. Subsequent implementation checks are recorded below; integration against a running database, browser responsive inspection, and production security review remain open.
+The repository was empty when audited. The baseline had no application sources, dependency manifests, CI workflows, test projects, or validation scripts. Current checks are recorded below; cross-account automated integration tests, full browser visual/responsive inspection, and production security review remain open.
 
 ## Setup checks performed
 
@@ -16,19 +16,16 @@ Each implementation commit was checked with `git diff --check` before push.
 
 ## Current implementation checks
 
-- Web: `npm run typecheck`, `npm run lint`, and `npm run build` passed after the Dashboard, auth, and vocabulary integration.
+- Web: `npm run typecheck`, `npm run lint`, and `npm run build` passed with `/musicas` and `/musicas/[trackCode]` routes included.
 - Web production dependency audit: `npm audit --omit=dev --audit-level=moderate` reported zero vulnerabilities.
 - API: .NET 10 solution build passed with zero warnings/errors; latest suite has 19 domain and 18 application tests passing (includes activity modality and original music catalog scoring).
-- API smoke check: liveness returned HTTP 200; readiness returned generic HTTP 503 because PostgreSQL is unavailable. Via the local Next.js server, `/`, `/entrar`, `/tutor`, `/vocabulario`, `/licoes` and `/licoes/grammar-simple-past-01` returned 200; CSRF returned a token/cookie, login without CSRF returned 400, and unauthenticated Dashboard/vocabulary/tutor/activity API routes returned 401; the removed direct-completion route returns 404. OpenAPI lists tutor and activity-attempt endpoints.
-- Development Identity routes appear in OpenAPI. The CSRF endpoint issued a request token/cookie and a login POST without the token returned HTTP 400 before touching the database. Registration, confirmation delivery and sign-in have not been end-to-end tested without PostgreSQL.
-- Authenticated profile/dashboard routes return HTTP 401 without a session; no learner or email data is returned in that case. The web server forwards only approved auth/session routes and authentication/antiforgery cookies. No live database sign-in or authenticated browser session has been tested.
-- Profile update smoke: unauthenticated `PATCH /api/v1/me` is included in OpenAPI and requires a session (HTTP 401). The request model limits changes to display name and UI language; authenticated persistence awaits PostgreSQL.
-- Listening activity slice: original catalog content and scoring tests pass; unauthenticated catalog/detail calls return 401 and health liveness returns 200. The detail endpoint requires an authenticated database-backed learner, which remains unavailable locally.
-- Music demo: web typecheck, lint, production build and route generation pass, including `/musicas` and `/musicas/[trackCode]`. Local HTTP smoke returned 200 for both pages, 401 for unauthenticated catalog/detail APIs, and OpenAPI includes both endpoints. Playback itself requires a browser with speech synthesis and Web Audio; no learner session or PostgreSQL could be tested here.
-- EF: Identity, demo marker, skills, overall proficiency, daily-plan, vocabulary/review-history, activity-attempt and evidence migrations generated; model snapshot reports no pending changes and idempotent SQL generation succeeded (22,857 bytes). No live database apply/upgrade has been run.
-- Domain: 19 tests passed for skill/proficiency bounds, daily-plan transitions, activity attempt/evidence invariants, vocabulary validation and deterministic review intervals. Application: nine tests passed for activity scoring and the local tutor's bounded input, fixed response, language fallback and non-echo behavior.
-- Compose: `docker compose config --quiet` passed. Docker daemon and container startup are unavailable/unverified.
-- CI for Node 24 and .NET 10: activity-attempt implementation passed both jobs in GitHub Actions run `48673374824`, including tests and migration SQL generation. CI runs on every branch push.
+- API/EF: .NET 10 Release build passed with zero warnings/errors; 19 domain and 18 application tests passed. EF applied all six migrations to a fresh PostgreSQL 18.7 database, readiness returned HTTP 200, and `has-pending-model-changes` reports no pending changes.
+- Database-backed local flow: Development demo login set the Identity cookie; authenticated Dashboard returned Gabriel and five plan items. Profile PATCH changed and restored the display name. Music catalog/detail returned the original demo content; its cloze attempt scored 1, completed, and wrote one evidence row. Vocabulary card creation appeared in the due queue; grade 4 persisted a one-day interval. PostgreSQL row counts after the checks were one demo user, one vocabulary card, one review record and one evidence record.
+- Same-origin web proxy: CSRF/login returned 200 with the `echoa.auth` cookie; Dashboard and Music APIs returned authenticated data. `/`, `/perfil`, `/musicas` and `/musicas/morning-steps-01` returned HTTP 200. HTTP checks do not execute browser hydration or verify visual responsiveness/audio playback.
+- Unauthenticated API checks returned 401 for protected profile, dashboard, vocabulary and music routes. OpenAPI lists both music routes and `PATCH /api/v1/me`. A login POST without CSRF returned 400 before touching the database.
+- Compose: PostgreSQL 18.7 became healthy on port 5433 because port 5432 was already occupied; that existing local service was left untouched. The ignored root `.env` uses the repository's local-only example values.
+- Music playback remains browser-dependent: the backing is generated by Web Audio and original lyrics are spoken by the configured browser/device voice. No learner audio is captured or uploaded. Actual browser playback has not been manually inspected.
+- CI for Node 24 and .NET 10: prior activity-attempt workflow run `48673374824` passed both jobs. The GitHub Actions tools returned no runs/statuses for the latest music commit `bd51078`; remote CI for recent commits is therefore unverified.
 - `npm ci` reports peer-range warnings because ESLint 10 is current while several ESLint plugins nested under `eslint-config-next@16.5.1` still declare support only through ESLint 9. ESLint typecheck/lint/build all pass; keep this compatibility watch visible.
 
 ## Required validation as the application appears
