@@ -86,4 +86,15 @@ public sealed class LearningActivityCatalogTests
         Assert.Equal(LearningSkill.Writing, activity.Skill);
         Assert.Equal(expected, _catalog.Evaluate(activity, answer).IsCorrect);
     }
+
+    [Fact]
+    public void SpeakingRepeat_IsOriginalAndMarkedAsParticipationWithoutAssessment()
+    {
+        var activity = _catalog.Find("en", "speaking-repeat-01")!;
+
+        Assert.Equal(LearningSkill.Speaking, activity.Skill);
+        Assert.True(activity.PracticeOnly);
+        Assert.Contains("Could you tell me", activity.AudioText);
+        Assert.Contains("not a pronunciation assessment", activity.CorrectFeedback);
+    }
 }

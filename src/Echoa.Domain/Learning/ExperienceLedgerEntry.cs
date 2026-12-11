@@ -17,11 +17,11 @@ public sealed class ExperienceLedgerEntry
     public static ExperienceLedgerEntry ForCompletedAttempt(LearningActivityAttempt attempt)
     {
         ArgumentNullException.ThrowIfNull(attempt);
-        if (attempt.Status != ActivityAttemptStatus.Completed || attempt.Score is null || attempt.CompletedAt is null)
-            throw new InvalidOperationException("XP requires a completed, scored attempt.");
+        if (attempt.Status != ActivityAttemptStatus.Completed || attempt.CompletedAt is null)
+            throw new InvalidOperationException("XP requires a completed attempt.");
 
         // Participation earns a base reward; correctness and difficulty add a bounded bonus.
-        var points = 5 + (int)Math.Round(attempt.Score.Value * 10m, MidpointRounding.AwayFromZero) + attempt.Difficulty;
+        var points = 5 + (int)Math.Round((attempt.Score ?? 0m) * 10m, MidpointRounding.AwayFromZero) + attempt.Difficulty;
         return new ExperienceLedgerEntry
         {
             Id = Guid.NewGuid(), LearnerId = attempt.LearnerId, AttemptId = attempt.Id,

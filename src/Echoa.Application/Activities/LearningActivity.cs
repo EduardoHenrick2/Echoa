@@ -15,7 +15,8 @@ public sealed record LearningActivity(
     string CorrectFeedback,
     string IncorrectFeedback,
     IReadOnlyList<string> AcceptedAnswers,
-    string? AudioText = null);
+    string? AudioText = null,
+    bool PracticeOnly = false);
 
 public sealed record ActivityEvaluation(bool IsCorrect, decimal Score, string Feedback);
 
@@ -75,7 +76,12 @@ public sealed class LearningActivityCatalog
         new("music-morning-steps-01", "v1", "en", LearningSkill.Listening, 2,
             "Music: Morning Steps", "Listen to the original Echoa demo track and complete one missing lyric word.",
             "Morning ___ is on the window.", "Correct. ‘Light’ completes the original lyric.",
-            "The missing word is ‘light’: ‘Morning light is on the window.’", ["light"])
+            "The missing word is ‘light’: ‘Morning light is on the window.’", ["light"]),
+        new("speaking-repeat-01", "v1", "en", LearningSkill.Speaking, 1,
+            "Speaking: asking for directions", "Listen to an original phrase, say it aloud, then compare your local recording with the reference.",
+            "Could you tell me how to get to the nearest station?", "Practice recorded. This activity is not a pronunciation assessment.",
+            "Repeat the phrase at your own pace. Your recording stays in this browser and is not assessed.",
+            ["practiced"], "Could you tell me how to get to the nearest station?", PracticeOnly: true)
     ];
 
     public IReadOnlyList<LearningActivity> GetPublished(string languageCode) =>

@@ -1,0 +1,9 @@
+.actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:22px}
+.recordButton,.stopButton{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:42px;padding:0 13px;border:1px solid #287d91;border-radius:6px;background:#102838;color:#8df2ef;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.stopButton{border-color:#a54d69;background:#421c31;color:#ffd8e2}
+.recordButton:disabled,.stopButton:disabled{opacity:.55;cursor:not-allowed}
+.recordButton:focus-visible,.stopButton:focus-visible{outline:2px solid #21e2e6;outline-offset:2px}
+.audio{display:block;width:min(100%,520px);margin-top:18px}
+.privacy{max-width:78ch;margin:18px 0 0;color:#91a0be;font-size:11px;line-height:1.65}
+.notice{color:#aaf2df;font-size:11px;line-height:1.6}
+.empty{color:#99a8c5;font-size:12px;line-height:1.6}

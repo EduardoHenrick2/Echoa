@@ -47,9 +47,16 @@ public sealed class LearningActivityAttempt
 
     public void Complete(decimal score, DateTimeOffset completedAt)
     {
+        if (score is < 0m or > 1m) throw new ArgumentOutOfRangeException(nameof(score));
+        CompleteCore(score, completedAt);
+    }
+
+    public void CompletePractice(DateTimeOffset completedAt) => CompleteCore(null, completedAt);
+
+    private void CompleteCore(decimal? score, DateTimeOffset completedAt)
+    {
         if (Status != ActivityAttemptStatus.InProgress)
             throw new InvalidOperationException("Only an in-progress attempt can be completed.");
-        if (score is < 0m or > 1m) throw new ArgumentOutOfRangeException(nameof(score));
         var utc = completedAt.ToUniversalTime();
         if (utc < StartedAt) throw new ArgumentOutOfRangeException(nameof(completedAt));
         Status = ActivityAttemptStatus.Completed;

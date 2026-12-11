@@ -250,6 +250,43 @@ public sealed class LearningApiOwnershipTests
         Assert.Empty(exportBRoot.GetProperty("vocabulary").GetProperty("cards").EnumerateArray());
         Assert.DoesNotContain("by the river", exportAText, StringComparison.OrdinalIgnoreCase);
 
+        using (var speakingDetail = await learnerA.GetAsync("/api/v1/activities/speaking-repeat-01"))
+        {
+            Assert.Equal(HttpStatusCode.OK, speakingDetail.StatusCode);
+            using var detailJson = System.Text.Json.JsonDocument.Parse(await speakingDetail.Content.ReadAsStringAsync());
+            Assert.True(detailJson.RootElement.GetProperty("practiceOnly").GetBoolean());
+        }
+        var speakingKey = "speaking-" + Guid.NewGuid().ToString("N");
+        using var speakingStart = await SendJsonAsync(learnerA, HttpMethod.Post,
+            "/api/v1/activities/speaking-repeat-01/attempts", new { dailyPlanItemId = (Guid?)null }, idempotencyKey: speakingKey);
+        Assert.Equal(HttpStatusCode.Created, speakingStart.StatusCode);
+        var speakingAttempt = await speakingStart.Content.ReadFromJsonAsync<AttemptResponse>();
+        Assert.NotNull(speakingAttempt);
+        using var submittedSpeakingText = await SendJsonAsync(learnerA, HttpMethod.Put,
+            $"/api/v1/attempts/{speakingAttempt.AttemptId}/answer", new { answer = "my private transcript" });
+        Assert.Equal(HttpStatusCode.BadRequest, submittedSpeakingText.StatusCode);
+        using var speakingComplete = await SendJsonAsync(learnerA, HttpMethod.Post,
+            $"/api/v1/attempts/{speakingAttempt.AttemptId}/complete", body: null);
+        Assert.Equal(HttpStatusCode.OK, speakingComplete.StatusCode);
+        var speakingResult = await speakingComplete.Content.ReadFromJsonAsync<SpeakingPracticeResult>();
+        Assert.True(speakingResult!.PracticeOnly);
+        Assert.Null(speakingResult.Score);
+        using var speakingReplay = await SendJsonAsync(learnerA, HttpMethod.Post,
+            $"/api/v1/attempts/{speakingAttempt.AttemptId}/complete", body: null);
+        Assert.True((await speakingReplay.Content.ReadFromJsonAsync<SpeakingPracticeResult>())!.Replayed);
+        var speakingHistoryA = await learnerA.GetFromJsonAsync<SpeakingHistoryResponse[]>("/api/v1/speaking/history");
+        var speakingHistoryB = await learnerB.GetFromJsonAsync<SpeakingHistoryResponse[]>("/api/v1/speaking/history");
+        Assert.Contains(speakingHistoryA!, item => item.Id == speakingAttempt.AttemptId);
+        Assert.Empty(speakingHistoryB!);
+        await using (var speakingScope = factory.Services.CreateAsyncScope())
+        {
+            var speakingDb = speakingScope.ServiceProvider.GetRequiredService<EchoaDbContext>();
+            Assert.False(await speakingDb.ActivityAnswers.AnyAsync(item => item.AttemptId == speakingAttempt.AttemptId));
+            Assert.False(await speakingDb.LearningEvidence.AnyAsync(item => item.AttemptId == speakingAttempt.AttemptId));
+            Assert.True(await speakingDb.ExperienceLedger.AnyAsync(item => item.AttemptId == speakingAttempt.AttemptId));
+            Assert.False(await speakingDb.SkillEstimates.AnyAsync(item => item.LearnerId == learnerAId && item.Skill == Echoa.Domain.Learning.LearningSkill.Speaking));
+        }
+
         using var forgot = await SendJsonAsync(learnerA, HttpMethod.Post, "/api/v1/auth/forgotPassword", new { email = emailA });
         Assert.Equal(HttpStatusCode.OK, forgot.StatusCode);
         var mailCountAfterKnownRequest = factory.EmailSender.Messages.Count;
@@ -440,6 +477,8 @@ public sealed class LearningApiOwnershipTests
     private sealed record AttemptResponse(Guid AttemptId);
     private sealed record AnswerResponse(bool IsCorrect, bool Replayed);
     private sealed record CompletionResponse(bool Replayed, int XpAwarded);
+    private sealed record SpeakingPracticeResult(decimal? Score, bool PracticeOnly, bool Replayed);
+    private sealed record SpeakingHistoryResponse(Guid Id);
     private sealed record DashboardResponse(long TotalXp, int GameLevel, int StreakDays, IReadOnlyList<DashboardPlanResponse> DailyPlan);
     private sealed record DashboardPlanResponse(Guid Id, string? ActivityCode, string Status, int DurationMinutes);
     private sealed record AchievementResponse(string Code, string Name, string Description, DateTimeOffset? EarnedAt);

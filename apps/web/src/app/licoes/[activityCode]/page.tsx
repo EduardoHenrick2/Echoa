@@ -1,11 +1,15 @@
 import ActivitySessionView from "@/components/activity-session-view";
+import SpeakingPracticeView from "@/components/speaking-practice-view";
 import { Suspense } from "react";
+import "./speaking.css";
 
 type PageProps = { params: Promise<{ activityCode: string }>; searchParams: Promise<{ planItemId?: string }> };
 
 async function ActivityContent({ params, searchParams }: PageProps) {
   const [{ activityCode }, { planItemId }] = await Promise.all([params, searchParams]);
-  return <ActivitySessionView activityCode={activityCode} planItemId={planItemId ?? null} />;
+  return activityCode === "speaking-repeat-01"
+    ? <SpeakingPracticeView activityCode={activityCode} />
+    : <ActivitySessionView activityCode={activityCode} planItemId={planItemId ?? null} />;
 }
 
 function ActivityLoading() {

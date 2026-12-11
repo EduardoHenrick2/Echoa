@@ -688,9 +688,25 @@ app.MapGet("/api/v1/activities", async (
     return Results.Ok(catalog.GetPublished(user.LearningLanguage).Select(activity => new
     {
         activity.Code, activity.Version, skill = activity.Skill.ToString(), activity.Difficulty,
-        activity.Title, activity.Introduction, activity.Question
+        activity.Title, activity.Introduction, activity.Question, activity.PracticeOnly
     }));
 }).RequireAuthorization().WithName("GetActivities").WithTags("Activities");
+
+app.MapGet("/api/v1/speaking/history", async (
+    ClaimsPrincipal principal, UserManager<EchoaUser> users, EchoaDbContext db,
+    CancellationToken cancellationToken) =>
+{
+    var user = await users.GetUserAsync(principal);
+    if (user is null) return Results.NotFound();
+    var sessions = await db.ActivityAttempts.AsNoTracking()
+        .Where(item => item.LearnerId == user.Id && item.Skill == LearningSkill.Speaking
+            && item.Status == ActivityAttemptStatus.Completed)
+        .OrderByDescending(item => item.CompletedAt)
+        .Take(20)
+        .Select(item => new { item.Id, item.ActivityCode, item.StartedAt, item.CompletedAt })
+        .ToListAsync(cancellationToken);
+    return Results.Ok(sessions);
+}).RequireAuthorization().WithName("GetSpeakingPracticeHistory").WithTags("Speaking");
 
 app.MapGet("/api/v1/activities/{activityCode}", async (
     string activityCode, ClaimsPrincipal principal, UserManager<EchoaUser> users,
@@ -702,7 +718,7 @@ app.MapGet("/api/v1/activities/{activityCode}", async (
     return activity is null ? Results.NotFound() : Results.Ok(new
     {
         activity.Code, activity.Version, skill = activity.Skill.ToString(), activity.Difficulty,
-        activity.Title, activity.Introduction, activity.Question, activity.AudioText
+        activity.Title, activity.Introduction, activity.Question, activity.AudioText, activity.PracticeOnly
     });
 }).RequireAuthorization().WithName("GetActivity").WithTags("Activities");
 
@@ -807,6 +823,8 @@ app.MapPut("/api/v1/attempts/{attemptId:guid}/answer", async (
     var activity = catalog.Find(attempt.LanguageCode, attempt.ActivityCode);
     if (activity is null || activity.Version != attempt.ActivityVersion)
         return Results.StatusCode(StatusCodes.Status410Gone);
+    if (activity.PracticeOnly)
+        return Results.BadRequest(new { error = "speaking_practice_does_not_accept_text_answers" });
     var prior = await db.ActivityAnswers.AsNoTracking()
         .SingleOrDefaultAsync(answer => answer.AttemptId == attemptId && answer.LearnerId == user.Id, cancellationToken);
     if (prior is not null)
@@ -836,31 +854,79 @@ app.MapPut("/api/v1/attempts/{attemptId:guid}/answer", async (
 
 app.MapPost("/api/v1/attempts/{attemptId:guid}/complete", async (
     Guid attemptId, ClaimsPrincipal principal, UserManager<EchoaUser> users,
-    EchoaDbContext db, AdaptiveSkillEstimator estimator, CancellationToken cancellationToken) =>
+    EchoaDbContext db, AdaptiveSkillEstimator estimator, LearningActivityCatalog catalog,
+    CancellationToken cancellationToken) =>
 {
     var user = await users.GetUserAsync(principal);
     if (user is null) return Results.NotFound();
     var attempt = await db.ActivityAttempts.SingleOrDefaultAsync(
         item => item.Id == attemptId && item.LearnerId == user.Id, cancellationToken);
     if (attempt is null) return Results.NotFound();
+    var activity = catalog.Find(attempt.LanguageCode, attempt.ActivityCode);
+    if (activity is null || activity.Version != attempt.ActivityVersion)
+        return Results.StatusCode(StatusCodes.Status410Gone);
     if (attempt.Status == ActivityAttemptStatus.Completed)
     {
         var previousEvidence = await db.LearningEvidence.AsNoTracking()
             .SingleOrDefaultAsync(evidence => evidence.AttemptId == attemptId, cancellationToken);
+        if (activity.PracticeOnly)
+            return Results.Ok(new { attempt.Id, status = attempt.Status.ToString(), score = attempt.Score,
+                xpAwarded = await db.ExperienceLedger.AsNoTracking().Where(entry => entry.AttemptId == attemptId).Select(entry => (int?)entry.Points).SingleOrDefaultAsync(cancellationToken), replayed = true, practiceOnly = true });
         return previousEvidence is null
             ? Results.Conflict(new { error = "completed_attempt_evidence_missing" })
             : Results.Ok(new { attempt.Id, status = attempt.Status.ToString(), score = previousEvidence.Score,
                 xpAwarded = await db.ExperienceLedger.AsNoTracking().Where(entry => entry.AttemptId == attemptId).Select(entry => (int?)entry.Points).SingleOrDefaultAsync(cancellationToken), replayed = true });
     }
-    var answer = await db.ActivityAnswers.SingleOrDefaultAsync(
-        item => item.AttemptId == attemptId && item.LearnerId == user.Id, cancellationToken);
-    if (answer is null) return Results.Conflict(new { error = "answer_required_before_completion" });
-
     var completedAt = DateTimeOffset.UtcNow;
-    var score = answer.IsCorrect ? 1m : 0m;
-    attempt.Complete(score, completedAt);
-    var newEvidence = LearningEvidence.FromCompletedAttempt(attempt, "deterministic-text-v1");
-    db.LearningEvidence.Add(newEvidence);
+    decimal? score = null;
+    if (activity.PracticeOnly)
+    {
+        attempt.CompletePractice(completedAt);
+    }
+    else
+    {
+        var answer = await db.ActivityAnswers.SingleOrDefaultAsync(
+            item => item.AttemptId == attemptId && item.LearnerId == user.Id, cancellationToken);
+        if (answer is null) return Results.Conflict(new { error = "answer_required_before_completion" });
+        score = answer.IsCorrect ? 1m : 0m;
+        attempt.Complete(score.Value, completedAt);
+    }
+    if (!activity.PracticeOnly)
+    {
+        var newEvidence = LearningEvidence.FromCompletedAttempt(attempt, "deterministic-text-v1");
+        db.LearningEvidence.Add(newEvidence);
+        var observations = await (from evidence in db.LearningEvidence.AsNoTracking()
+                                  join sourceAttempt in db.ActivityAttempts.AsNoTracking() on evidence.AttemptId equals sourceAttempt.Id
+                                  where evidence.LearnerId == user.Id
+                                      && evidence.LanguageCode == attempt.LanguageCode
+                                      && evidence.Skill == attempt.Skill
+                                  select new SkillEvidenceObservation(
+                                      sourceAttempt.ActivityCode, sourceAttempt.ActivityVersion, evidence.Skill,
+                                      evidence.Difficulty, evidence.Score, evidence.ObservedAt))
+            .ToListAsync(cancellationToken);
+        observations.Add(new SkillEvidenceObservation(
+            attempt.ActivityCode, attempt.ActivityVersion, newEvidence.Skill,
+            newEvidence.Difficulty, newEvidence.Score, newEvidence.ObservedAt));
+        var currentEstimate = await db.SkillEstimates
+            .Where(item => item.LearnerId == user.Id && item.LanguageCode == attempt.LanguageCode && item.Skill == attempt.Skill)
+            .OrderByDescending(item => item.UpdatedAt)
+            .FirstOrDefaultAsync(cancellationToken);
+        var estimateUpdate = estimator.Update(attempt.Skill, currentEstimate?.Value, observations, completedAt);
+        if (estimateUpdate is not null)
+        {
+            if (currentEstimate is null)
+            {
+                db.SkillEstimates.Add(SkillEstimate.Create(
+                    user.Id, attempt.LanguageCode, attempt.Skill, estimateUpdate.Value, estimateUpdate.Confidence,
+                    AdaptiveSkillEstimator.AlgorithmVersion, completedAt, estimateUpdate.EvidenceCount));
+            }
+            else
+            {
+                currentEstimate.ApplyEvidenceUpdate(estimateUpdate.Value, estimateUpdate.Confidence,
+                    estimateUpdate.EvidenceCount, AdaptiveSkillEstimator.AlgorithmVersion, completedAt);
+            }
+        }
+    }
     var xpAward = ExperienceLedgerEntry.ForCompletedAttempt(attempt);
     db.ExperienceLedger.Add(xpAward);
     var previousActivityDays = await db.ExperienceLedger.AsNoTracking()
@@ -878,37 +944,6 @@ app.MapPost("/api/v1/attempts/{attemptId:guid}/complete", async (
     foreach (var code in AchievementCatalog.NewlyEarned(
         completedActivities, currentXp + xpAward.Points, streakDays).Except(existingAchievementCodes))
         db.AchievementAwards.Add(AchievementAward.Create(user.Id, code, completedAt));
-    var observations = await (from evidence in db.LearningEvidence.AsNoTracking()
-                              join sourceAttempt in db.ActivityAttempts.AsNoTracking() on evidence.AttemptId equals sourceAttempt.Id
-                              where evidence.LearnerId == user.Id
-                                  && evidence.LanguageCode == attempt.LanguageCode
-                                  && evidence.Skill == attempt.Skill
-                              select new SkillEvidenceObservation(
-                                  sourceAttempt.ActivityCode, sourceAttempt.ActivityVersion, evidence.Skill,
-                                  evidence.Difficulty, evidence.Score, evidence.ObservedAt))
-        .ToListAsync(cancellationToken);
-    observations.Add(new SkillEvidenceObservation(
-        attempt.ActivityCode, attempt.ActivityVersion, newEvidence.Skill,
-        newEvidence.Difficulty, newEvidence.Score, newEvidence.ObservedAt));
-    var currentEstimate = await db.SkillEstimates
-        .Where(item => item.LearnerId == user.Id && item.LanguageCode == attempt.LanguageCode && item.Skill == attempt.Skill)
-        .OrderByDescending(item => item.UpdatedAt)
-        .FirstOrDefaultAsync(cancellationToken);
-    var estimateUpdate = estimator.Update(attempt.Skill, currentEstimate?.Value, observations, completedAt);
-    if (estimateUpdate is not null)
-    {
-        if (currentEstimate is null)
-        {
-            db.SkillEstimates.Add(SkillEstimate.Create(
-                user.Id, attempt.LanguageCode, attempt.Skill, estimateUpdate.Value, estimateUpdate.Confidence,
-                AdaptiveSkillEstimator.AlgorithmVersion, completedAt, estimateUpdate.EvidenceCount));
-        }
-        else
-        {
-            currentEstimate.ApplyEvidenceUpdate(estimateUpdate.Value, estimateUpdate.Confidence,
-                estimateUpdate.EvidenceCount, AdaptiveSkillEstimator.AlgorithmVersion, completedAt);
-        }
-    }
     if (attempt.DailyPlanItemId is Guid planItemId)
     {
         var planItem = await db.DailyPlanItems.SingleAsync(
@@ -921,6 +956,15 @@ app.MapPost("/api/v1/attempts/{attemptId:guid}/complete", async (
     catch (DbUpdateException)
     {
         db.ChangeTracker.Clear();
+        if (activity.PracticeOnly)
+        {
+            var completedPractice = await db.ActivityAttempts.AsNoTracking()
+                .SingleOrDefaultAsync(item => item.Id == attemptId && item.LearnerId == user.Id
+                    && item.Status == ActivityAttemptStatus.Completed, cancellationToken);
+            if (completedPractice is not null)
+                return Results.Ok(new { attemptId, status = completedPractice.Status.ToString(), score = completedPractice.Score,
+                    xpAwarded = await db.ExperienceLedger.AsNoTracking().Where(entry => entry.AttemptId == attemptId).Select(entry => (int?)entry.Points).SingleOrDefaultAsync(cancellationToken), replayed = true, practiceOnly = true });
+        }
         var concurrent = await db.LearningEvidence.AsNoTracking()
             .SingleOrDefaultAsync(item => item.AttemptId == attemptId && item.LearnerId == user.Id, cancellationToken);
         if (concurrent is null) return Results.Conflict(new { error = "attempt_completion_conflict" });
@@ -928,7 +972,7 @@ app.MapPost("/api/v1/attempts/{attemptId:guid}/complete", async (
             .Select(entry => (int?)entry.Points).SingleOrDefaultAsync(cancellationToken);
         return Results.Ok(new { attemptId, status = ActivityAttemptStatus.Completed.ToString(), score = concurrent.Score, xpAwarded = concurrentXp, replayed = true });
     }
-    return Results.Ok(new { attemptId, status = attempt.Status.ToString(), score, xpAwarded = xpAward.Points, replayed = false });
+    return Results.Ok(new { attemptId, status = attempt.Status.ToString(), score, xpAwarded = xpAward.Points, replayed = false, practiceOnly = activity.PracticeOnly });
 }).RequireAuthorization().WithName("CompleteActivityAttempt").WithTags("Activities");
 
 if (app.Environment.IsDevelopment() && app.Configuration.GetValue<bool>("Echoa:SeedDemoData"))

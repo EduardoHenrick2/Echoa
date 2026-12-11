@@ -19,6 +19,21 @@ public sealed class ActivityAttemptTests
     }
 
     [Fact]
+    public void CompletePractice_RecordsParticipationWithoutAnAssessmentScore()
+    {
+        var started = DateTimeOffset.UtcNow;
+        var attempt = LearningActivityAttempt.Start(Guid.NewGuid(), "en", "speaking-repeat-01", "v1",
+            LearningSkill.Speaking, 1, null, "speaking-practice-1", started);
+
+        attempt.CompletePractice(started.AddMinutes(1));
+
+        Assert.Equal(ActivityAttemptStatus.Completed, attempt.Status);
+        Assert.Null(attempt.Score);
+        Assert.Throws<InvalidOperationException>(() => LearningEvidence.FromCompletedAttempt(attempt, "test-v1"));
+        Assert.Equal(6, ExperienceLedgerEntry.ForCompletedAttempt(attempt).Points);
+    }
+
+    [Fact]
     public void Evidence_RequiresCompletedAttemptAndCopiesAssessmentProvenance()
     {
         var attempt = LearningActivityAttempt.Start(Guid.NewGuid(), "en", "reading-park-01", "v1",
