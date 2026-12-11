@@ -18,11 +18,12 @@ Each implementation commit was checked with `git diff --check` before push.
 
 ### Latest local verification (2026-12-11)
 
-- Setup: `npm ci` installed 352 packages and reported peer-range warnings for ESLint 10 versus plugins declaring support through ESLint 9. The lockfile was preserved.
-- Web: `npm run typecheck`, `npm run lint`, `npm run build`, and `npm test` passed. The new proxy tests verify GET export forwarding with `private, no-store`, DELETE account forwarding with auth/antiforgery cookies, CSRF header and body, and rejection of unrelated DELETE paths (3/3). Node emits a non-failing module-type warning while importing the Next route in the built-in test runner.
-- API/.NET: using SDK 10.0.405 and an isolated NuGet package cache, `dotnet restore Echoa.sln`, `dotnet build Echoa.sln --no-restore -c Release`, Domain tests (39), and Application tests (70) passed. The idempotent EF migration script generated successfully; no database was contacted.
+- Setup: `npm ci` installed 355 packages and reported peer-range warnings for ESLint 10 versus plugins declaring support through ESLint 9. The lockfile was preserved; Playwright Chromium is cached under the user profile.
+- Web: `npm run typecheck`, `npm run lint`, `npm run build`, and `npm test` passed (7/7). Proxy tests cover export and deletion forwarding, and recommendation tests cover opt-in selection rules. Playwright E2E passed 3/3 in development and production-server CI mode: opt-in/fetch behavior, service failure fallback, and 334×796 mobile overflow. E2E progress is intercepted synthetic data; authenticated browser-to-API flow remains open. Node emits a non-failing module-type warning in the built-in test runner.
+- API/.NET: using SDK 10.0.405 and an isolated NuGet package cache, `dotnet restore Echoa.sln`, `dotnet build Echoa.sln --no-restore -c Release`, Domain tests (39), and Application tests (70) passed. The initial migration-script generation did not contact a database; later integration validation used only the isolated test database documented below.
 - Dependencies: `npm audit --omit=dev --audit-level=moderate` found zero production dependency vulnerabilities; `.NET list package --vulnerable --include-transitive` reported none across the solution.
-- Not run: PostgreSQL API integration tests, since Docker daemon is unavailable and the process on port 5432 is an unidentified existing `postgres.exe`; no database was modified. Browser E2E remains unconfigured.
+- .NET: isolated Release solution build passed with zero warnings/errors; all 117 tests passed (39 Domain, 70 Application, 8 PostgreSQL API integration). Integration tests connected only to `echoa_integration_test` on a new PostgreSQL 18.7 container at port 55432. Existing PostgreSQL on 5432 and PostgreSQL 17 on 5433 were not used or changed.
+- Database tooling: migration script generation passed; EF reports no pending model changes. npm production audit and .NET transitive package vulnerability scan reported none. No production service or credential was used.
 - Review: independent code review of the proxy change found no authorization-scope or forwarding defect. Its antiforgery-cookie coverage request was added and confirmed.
 
 - Web: `npm run typecheck`, `npm run lint`, and `npm run build` passed with `/evolucao`, `/musicas` and `/musicas/[trackCode]` routes included.

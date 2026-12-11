@@ -10,7 +10,7 @@ Last audited: 2026-12-11 (America/Sao_Paulo).
 - No application sources, manifests, DB schema, CI, API or tests existed at baseline. No pre-existing user modifications were found.
 - The master build prompt defines the product and stack; see `ARCHITECTURE.md` and `DECISIONS.md`.
 
-## Host tooling observed at initial setup
+## Host tooling observed at initial setup (historical snapshot)
 
 - Node.js `v26.13.1`; npm `11.20.0`. Repository CI/runtime target is Node 24 LTS (`.nvmrc`).
 - .NET 10.0.405 SDK installed locally under the ignored task `work/.tools/dotnet10`; repository pins it through `global.json`. The global host also has SDK `11.0.100` and runtimes 10.0.15 / 11.0.0.
@@ -20,10 +20,10 @@ Last audited: 2026-12-11 (America/Sao_Paulo).
 
 ## Current workstation verification (2026-12-11)
 
-- Node.js `v24.22.1` and npm `12.2.1` match the repository's Node 24 runtime target. `npm ci` installed 352 packages; it emitted peer-range warnings because ESLint 10.16.0 is newer than the ESLint 9 maximum declared by several plugins bundled under `eslint-config-next`.
+- Node.js `v24.22.1` and npm `12.2.1` match the repository's Node 24 runtime target. The latest reproducible `npm ci` installed 355 packages; it emitted peer-range warnings because ESLint 10.16.0 is newer than the ESLint 9 maximum declared by several plugins bundled under `eslint-config-next`.
 - The pinned .NET SDK 10.0.405 was installed user-locally at `C:\Users\Eduardo\.codex\tools\dotnet-sdk-10.0.405`; `global.json` was not changed. A dedicated NuGet cache at `C:\Users\Eduardo\.codex\tools\nuget-echoa` avoids an incomplete package already present in the shared global cache (`NU5037` for `Microsoft.CodeAnalysis.Workspaces.MSBuild` 5.0.0).
-- The Docker CLI is present, but Docker Desktop/daemon is unavailable. TCP port 5432 is owned by a `postgres.exe` process whose service/database could not be safely identified; no connection or write was made to it. Port 5433 is free. API integration tests remain blocked until an isolated disposable PostgreSQL instance is available.
-- Current safe checks: Web typecheck, lint, production build and three API-proxy unit tests passed; .NET Release solution build passed with zero warnings/errors; Domain tests passed (39), Application tests passed (70); EF idempotent migration script generation passed without connecting to a database. `npm audit --omit=dev --audit-level=moderate` and `.NET list package --vulnerable --include-transitive` found no reported vulnerable packages. The PostgreSQL-backed API integration suite was not run.
+- Docker Desktop is running an isolated PostgreSQL 18.7 Compose project on port 55432 with its own volume and random password stored only in ignored root `.env`. The unidentified host PostgreSQL process on port 5432 and existing PostgreSQL 17 container on port 5433 were left untouched. Integration tests targeted only the new `echoa_integration_test` database.
+- Web checks passed: `npm test` (7), typecheck, lint, production build, and Playwright E2E (3/3 in development and production-server CI mode); Chromium is installed in the user cache. The E2E tests use synthetic intercepted progress data and do not yet exercise a signed-in browser through the API. .NET Release build passed with zero warnings/errors and all 117 tests passed (39 Domain, 70 Application, 8 API integration). EF migration script generation passed and `has-pending-model-changes` found no model drift. npm production audit and .NET transitive vulnerability scan reported none.
 - The profile data-export and account-deletion web proxy paths were missing from the frontend method allowlist/handlers. The allowlist and DELETE handler are now covered by three Node built-in tests; account authorization and CSRF enforcement remain in the API.
 - Audit documentation was committed as `826c99b` and pushed only to `codex/echoa-autonomous-development`.
 
@@ -35,7 +35,7 @@ Last audited: 2026-12-11 (America/Sao_Paulo).
 
 ## Current implementation status
 
-- The local tutor now offers two original, three-stage simulations with fixed contextual feedback, a 1,000-character input bound, short-lived protected turn tokens and deterministic redirection for synthetic prompt-extraction, personal-detail and harmful-request cases. Messages are not stored or sent externally and create no scored evidence. The full Release suite passed (39 domain, 70 application, 8 API integration tests). Personalization from authorized learner history and broader safety evaluation remain open.
+- The local tutor now offers two original, three-stage simulations with fixed contextual feedback, a 1,000-character input bound, short-lived protected turn tokens and deterministic redirection for synthetic prompt-extraction, personal-detail and harmful-request cases. An unchecked opt-in can derive a suggested existing simulation from owner-scoped, recent progress; only the derived suggestion stays in browser memory, and no history or chat is sent to the tutor provider or stored. Node unit and Playwright tests cover selection, opt-in, fallback, and mobile overflow. Broader safety evaluation remains open.
 
 - Brand identity now uses an original transparent E/wave SVG and shared `EchoaBrand`/`EchoaMark` components across the Dashboard, authentication, fallback states and module headers; the supplied screenshots remain references, not production assets.
 - Gamification foundation: completed activity attempts append an idempotent XP ledger award transactionally with scored evidence; levels derive at 100 XP per level; current UTC streak and three user-scoped milestones (first activity, three-day streak, 100 XP) are exposed, with a dedicated achievements screen. XP remains separate from proficiency.

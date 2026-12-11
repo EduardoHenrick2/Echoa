@@ -2,6 +2,8 @@
 
 Data: 2026-12-11 (America/Sao_Paulo)
 
+This is a point-in-time initial audit, before local SDK, dependency, Docker, and isolated database setup. Later workstation state and validation are recorded in `docs/PROJECT_STATUS.md` and `docs/QUALITY_REPORT.md`.
+
 Escopo: diagnóstico somente leitura; nenhum código, configuração, banco de dados ou histórico Git foi alterado nesta auditoria.
 
 ## 1. Resumo executivo

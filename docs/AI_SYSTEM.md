@@ -23,6 +23,8 @@ delta = clamp((weighted_target - estimate) × 0.15 × confidence, -0.5, +0.5)
 new_estimate = clamp(estimate + delta, 0, 10)
 ```
 
+The tutor has a separate, optional scenario recommendation. It is off by default and reads the signed-in learner's existing progress summary only after explicit opt-in. A client-side selector considers supported skill evidence from the last 30 days and requires at least two incorrect results: Grammar/Writing can suggest the existing story simulation, while Vocabulary can suggest the café simulation. It retains only the derived scenario in browser memory. It does not send history to the tutor API/provider, store tutor conversation, alter scores, or claim proficiency. If progress cannot be loaded or evidence is insufficient, the generic scenario choices remain available.
+
 Persistence stores the independent evidence count, confidence, update time and algorithm version. Continue validating thresholds and synthetic histories; add calibrated quality/difficulty evidence before presenting this as an assessment. Do not claim CEFR alignment without expert-reviewed anchors and validation data.
 
 ## Spaced repetition

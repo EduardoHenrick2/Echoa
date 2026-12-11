@@ -4,6 +4,7 @@ import Link from "next/link";
 import { EchoaBrand } from "@/components/echoa-brand";
 import { type FormEvent, useRef, useState } from "react";
 import { ArrowLeft, ArrowUp, Bot, RotateCcw, ShieldCheck, UserRound } from "lucide-react";
+import { recommendTutorScenario, type TutorRecommendation, type TutorRecentEvidence } from "@/lib/tutor-recommendation";
 
 type Message = { id: number; role: "tutor" | "learner"; text: string };
 type ScenarioId = "cafe-order" | "yesterday-story";
@@ -12,6 +13,11 @@ const scenarios: Array<{ id: ScenarioId; title: string; description: string; ope
   { id: "cafe-order", title: "No café", description: "Faça um pedido com educação", opening: "Vamos simular um pedido em inglês. Você está em um café. Peça um chá e um sanduíche de forma educada. Escreva sua fala em inglês." },
   { id: "yesterday-story", title: "Ontem", description: "Conte o que aconteceu", opening: "Vamos contar uma história curta. O que você fez ontem? Escreva uma frase em inglês no passado." },
 ];
+const skillLabels: Record<TutorRecommendation["focusSkill"], string> = {
+  Grammar: "gramática",
+  Writing: "escrita",
+  Vocabulary: "vocabulário",
+};
 
 export default function TutorView() {
   const [messages, setMessages] = useState<Message[]>([
@@ -24,7 +30,41 @@ export default function TutorView() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [stateToken, setStateToken] = useState<string | null>(null);
+  const [useRecentHistory, setUseRecentHistory] = useState(false);
+  const [recommendation, setRecommendation] = useState<TutorRecommendation | null>(null);
+  const [contextNotice, setContextNotice] = useState("");
+  const [contextLoading, setContextLoading] = useState(false);
   const nextId = useRef(1);
+  const contextRequestId = useRef(0);
+
+  async function updateHistoryPreference(enabled: boolean) {
+    const requestId = ++contextRequestId.current;
+    setUseRecentHistory(enabled);
+    setRecommendation(null);
+    setContextNotice("");
+    if (!enabled) {
+      setContextLoading(false);
+      return;
+    }
+
+    setContextLoading(true);
+    try {
+      const response = await fetch("/api/echoa/progress", { cache: "no-store" });
+      if (!response.ok) throw new Error("progress_unavailable");
+      const progress = await response.json() as { recentEvidence?: TutorRecentEvidence[] };
+      if (requestId !== contextRequestId.current) return;
+      const suggested = recommendTutorScenario(progress.recentEvidence ?? []);
+      setRecommendation(suggested);
+      setContextNotice(suggested
+        ? `Os ${suggested.relatedResults} resultados recentes de ${skillLabels[suggested.focusSkill]} podem valer outra prática. Sugerimos “${scenarios.find(item => item.id === suggested.scenarioId)?.title}”.`
+        : "Ainda não há resultados recentes suficientes para sugerir um cenário específico.");
+    } catch {
+      if (requestId === contextRequestId.current)
+        setContextNotice("Não foi possível carregar seu histórico. Você ainda pode escolher qualquer cenário.");
+    } finally {
+      if (requestId === contextRequestId.current) setContextLoading(false);
+    }
+  }
 
   function addMessage(role: Message["role"], text: string) {
     const id = nextId.current++;
@@ -95,17 +135,24 @@ export default function TutorView() {
       <div className="tutor-content">
         <div className="tutor-heading"><span className="title-icon cyan"><Bot size={22}/></span><div><p className="eyebrow">PRÁTICA DE INGLÊS</p><h1>Tutor IA <span className="local-demo-badge">MODO LOCAL</span></h1><p>Simulações curtas com retorno sobre cada resposta.</p></div></div>
         <section className="panel tutor-panel" aria-label="Conversa com o tutor">
-          <div className="tutor-privacy"><ShieldCheck size={17}/><span>Mensagens ficam nesta sessão, não são salvas nem enviadas a serviços externos.</span></div>
+          <div className="tutor-privacy"><ShieldCheck size={17}/><span>Mensagens ficam nesta sessão. Se ativado, a sugestão consulta resultados recentes; nada é enviado a serviços externos.</span></div>
           <div className="tutor-scenario-bar">
             {scenarioId ? <><span>Simulação: {scenarios.find(item => item.id === scenarioId)?.title}</span><button type="button" className="tutor-reset" onClick={resetConversation} disabled={busy}><RotateCcw size={14}/> Trocar cenário</button></> : <span>Escolha como quer praticar</span>}
           </div>
-          {!scenarioId && <div className="tutor-scenarios" aria-label="Cenários de prática">{scenarios.map(scenario => <button key={scenario.id} type="button" onClick={() => beginScenario(scenario.id)}><strong>{scenario.title}</strong><span>{scenario.description}</span></button>)}</div>}
+          {!scenarioId && <div className="tutor-context-choice">
+            <label><input type="checkbox" checked={useRecentHistory} onChange={event => void updateHistoryPreference(event.target.checked)} disabled={contextLoading}/><span>Usar meu histórico recente para sugerir uma simulação</span></label>
+            <p id="tutor-context-status" role="status">{contextLoading ? "Consultando seu progresso…" : contextNotice || "Opcional. Usa apenas resultados pontuados; não altera notas nem salva mensagens."}</p>
+          </div>}
+          {!scenarioId && <div className="tutor-scenarios" aria-label="Cenários de prática">{scenarios.map(scenario => {
+            const suggested = recommendation?.scenarioId === scenario.id;
+            return <button key={scenario.id} type="button" className={suggested ? "tutor-scenario-suggested" : undefined} onClick={() => beginScenario(scenario.id)}><strong>{scenario.title}{suggested && <span className="tutor-suggested-label">Sugestão</span>}</strong><span>{scenario.description}</span></button>;
+          })}</div>}
           <div className="tutor-messages" aria-live="polite" aria-relevant="additions text">{messages.map(message => <article key={message.id} className={"tutor-message " + message.role}><span className="tutor-avatar" aria-hidden="true">{message.role === "tutor" ? <Bot size={17}/> : <UserRound size={16}/>}</span><div><span className="tutor-speaker">{message.role === "tutor" ? "Echoa · prática local" : "Você"}</span><p>{message.text}</p></div></article>)}{busy && <p className="tutor-thinking" role="status">Preparando um retorno local…</p>}</div>
           {scenarioId && !completed && <form className="tutor-composer" onSubmit={submit}><label className="sr-only" htmlFor="tutor-message">Sua resposta em inglês</label><textarea id="tutor-message" value={draft} onChange={event => setDraft(event.target.value)} maxLength={1000} rows={2} placeholder="Escreva sua resposta em inglês…" required disabled={busy}/><div className="tutor-compose-footer"><span>{draft.length}/1000 · somente a mensagem atual é processada</span><button aria-label="Enviar resposta" disabled={busy || !draft.trim()}><ArrowUp size={19}/></button></div></form>}
           {completed && <div className="tutor-finished"><span role="status">Simulação concluída. Nenhuma nota ou competência foi alterada.</span><button type="button" className="tutor-reset" onClick={resetConversation} disabled={busy}><RotateCcw size={14}/> Praticar novamente</button></div>}
           {error && <p className="tutor-error" role="alert">{error}</p>}
         </section>
-        <p className="tutor-note">As duas simulações usam exemplos originais e critérios simples de demonstração. O feedback não mede fluência; personalização por histórico e objetivos ainda depende de uma política de dados aprovada.</p>
+        <p className="tutor-note">As duas simulações usam exemplos originais e critérios simples de demonstração. A sugestão opcional usa somente respostas pontuadas recentes do seu histórico; o feedback não mede fluência nem altera sua proficiência.</p>
       </div>
     </main>
   );
