@@ -1,7 +1,10 @@
 import { expect, test } from "@playwright/test";
+import { readFile } from "node:fs/promises";
 
 const demoEmail = "gabriel.demo@echoa.local";
 const demoPassword = process.env.ECHOA_DEMO_PASSWORD;
+
+test.describe.configure({ retries: 0 });
 
 test("authenticated synthetic learner completes the browser-to-API flow @authenticated", async ({ page, context }) => {
   test.setTimeout(60_000);
@@ -73,6 +76,21 @@ test("authenticated synthetic learner completes the browser-to-API flow @authent
   expect(xpAfter).toBeGreaterThan(xpBefore);
 
   await page.goto("/perfil");
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Baixar uma cópia dos meus dados" }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe("echoa-data-export.json");
+  await expect(page.getByRole("status")).toContainText("Sua cópia de dados foi baixada.");
+  const exportPath = await download.path();
+  expect(exportPath).toBeTruthy();
+  const exported = JSON.parse(await readFile(exportPath!, "utf8"));
+  expect(exported.account).toMatchObject({ email: demoEmail, displayName: "Gabriel" });
+  expect(exported.learning.attempts).toEqual(expect.arrayContaining([
+    expect.objectContaining({ activityCode: "grammar-simple-past-01", status: "Completed" }),
+  ]));
+  expect(JSON.stringify(exported)).not.toMatch(/"answer"\s*:/i);
+
+  await page.goto("/perfil");
   await page.getByRole("button", { name: "Sair da conta" }).click();
   await expect(page).toHaveURL(/\/entrar$/);
   expect((await context.cookies("http://localhost:3000"))
@@ -83,7 +101,32 @@ test("authenticated synthetic learner completes the browser-to-API flow @authent
     return response.status;
   });
   expect(unauthenticated).toBe(401);
-  await expect(page.getByText("Entre na sua conta")).toHaveCount(0);
+
+  await page.getByLabel("E-mail").fill(demoEmail);
+  await page.getByLabel("Senha").fill(demoPassword!);
+  const secondLogin = page.waitForResponse(response =>
+    response.url().includes("/api/echoa/auth/login") && response.request().method() === "POST");
+  await page.getByRole("button", { name: "Entrar" }).click();
+  expect((await secondLogin).status()).toBe(200);
+  await expect(page).toHaveURL("http://localhost:3000/");
+  await page.goto("/perfil");
+  await page.getByLabel("Confirme sua senha").fill(demoPassword!);
+  await page.getByLabel("Entendo que esta ação é permanente.").check();
+  const deleteResponse = page.waitForResponse(response =>
+    response.url().endsWith("/api/echoa/me") && response.request().method() === "DELETE");
+  await page.getByRole("button", { name: "Excluir permanentemente" }).click();
+  expect((await deleteResponse).status()).toBe(204);
+  await expect(page).toHaveURL(/\/entrar$/);
+  expect((await context.cookies("http://localhost:3000"))
+    .some(cookie => cookie.name === "echoa.auth")).toBe(false);
+
+  await page.getByLabel("E-mail").fill(demoEmail);
+  await page.getByLabel("Senha").fill(demoPassword!);
+  const deletedLogin = page.waitForResponse(response =>
+    response.url().includes("/api/echoa/auth/login") && response.request().method() === "POST");
+  await page.getByRole("button", { name: "Entrar" }).click();
+  expect((await deletedLogin).status()).toBe(401);
+  await expect(page.getByRole("status")).toContainText("Não foi possível entrar");
 
   const observedCalls = proxyResponses.map(item => ({
     path: item.path.replace(/[0-9a-f-]{36}/gi, ":id"),
@@ -96,5 +139,7 @@ test("authenticated synthetic learner completes the browser-to-API flow @authent
   expect(proxyResponses.some(item => /\/api\/echoa\/activities\/[^/]+\/attempts$/.test(item.path) && item.status === 201), JSON.stringify(observedCalls)).toBe(true);
   expect(proxyResponses.some(item => /\/api\/echoa\/attempts\/[^/]+\/answer$/.test(item.path) && item.status === 200), JSON.stringify(observedCalls)).toBe(true);
   expect(proxyResponses.some(item => /\/api\/echoa\/attempts\/[^/]+\/complete$/.test(item.path) && item.status === 200), JSON.stringify(observedCalls)).toBe(true);
+  expect(proxyResponses.some(item => item.path === "/api/echoa/me/export" && item.status === 200), JSON.stringify(observedCalls)).toBe(true);
+  expect(proxyResponses.some(item => item.path === "/api/echoa/me" && item.status === 204), JSON.stringify(observedCalls)).toBe(true);
   expect(proxyResponses.some(item => item.path === "/api/echoa/me" && item.status === 401), JSON.stringify(observedCalls)).toBe(true);
 });
