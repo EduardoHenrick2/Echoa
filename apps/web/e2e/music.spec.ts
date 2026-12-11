@@ -11,6 +11,43 @@ const track = {
 };
 
 const alert = (page: import("@playwright/test").Page) => page.locator(".music-track-content .lesson-state [role=alert]");
+const catalogAlert = (page: import("@playwright/test").Page) => page.locator(".music-content .lesson-state [role=alert]");
+
+test("music catalog distinguishes 401 and offers sign in", async ({ page }) => {
+  await page.route("**/api/echoa/music/catalog", route => route.fulfill({ status: 401 }));
+  await page.goto("/musicas");
+
+  await expect(catalogAlert(page)).toHaveText("Entre na sua conta para acessar Música.");
+  await expect(page.getByRole("link", { name: "Entrar" })).toHaveAttribute("href", "/entrar");
+  await expect(page.getByRole("button", { name: "Tentar novamente" })).toHaveCount(0);
+});
+
+test("music catalog retries temporary failures with the keyboard", async ({ page }) => {
+  let requests = 0;
+  await page.route("**/api/echoa/music/catalog", route => {
+    requests += 1;
+    return requests === 1
+      ? route.fulfill({ status: 503 })
+      : route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify([track]) });
+  });
+  await page.goto("/musicas");
+
+  await expect(catalogAlert(page)).toHaveText("O catálogo está temporariamente indisponível.");
+  const retry = page.getByRole("button", { name: "Tentar novamente" });
+  await retry.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { name: "Morning Steps" })).toBeVisible();
+  expect(requests).toBe(2);
+});
+
+test("music catalog explains when no tracks are available", async ({ page }) => {
+  await page.route("**/api/echoa/music/catalog", route => route.fulfill({
+    status: 200, contentType: "application/json", body: JSON.stringify([]),
+  }));
+  await page.goto("/musicas");
+
+  await expect(page.locator(".music-content .lesson-state [role=status]")).toHaveText("Ainda não há faixas disponíveis.");
+});
 
 test("music track distinguishes 401 and offers sign in", async ({ page }) => {
   await page.route("**/api/echoa/music/tracks/morning-steps-01", route => route.fulfill({ status: 401 }));
