@@ -249,6 +249,22 @@ app.MapGet("/api/v1/dashboard", async (
     });
 }).RequireAuthorization().WithName("GetLearnerDashboard").WithTags("Dashboard");
 
+app.MapGet("/api/v1/achievements", async (
+    ClaimsPrincipal principal, UserManager<EchoaUser> users, EchoaDbContext db,
+    CancellationToken cancellationToken) =>
+{
+    var user = await users.GetUserAsync(principal);
+    if (user is null) return Results.NotFound();
+    var awards = await db.AchievementAwards.AsNoTracking()
+        .Where(award => award.LearnerId == user.Id)
+        .ToDictionaryAsync(award => award.AchievementCode, award => award.EarnedAt, cancellationToken);
+    return Results.Ok(AchievementCatalog.All.Select(definition => new
+    {
+        definition.Code, definition.Name, definition.Description,
+        earnedAt = awards.TryGetValue(definition.Code, out var earnedAt) ? (DateTimeOffset?)earnedAt : null
+    }));
+}).RequireAuthorization().WithName("GetLearnerAchievements").WithTags("Gamification");
+
 app.MapGet("/api/v1/progress", async (
     ClaimsPrincipal principal, UserManager<EchoaUser> users,
     EchoaDbContext db, CancellationToken cancellationToken) =>
@@ -635,6 +651,21 @@ app.MapPost("/api/v1/attempts/{attemptId:guid}/complete", async (
     db.LearningEvidence.Add(newEvidence);
     var xpAward = ExperienceLedgerEntry.ForCompletedAttempt(attempt);
     db.ExperienceLedger.Add(xpAward);
+    var previousActivityDays = await db.ExperienceLedger.AsNoTracking()
+        .Where(entry => entry.LearnerId == user.Id)
+        .Select(entry => entry.EarnedAt).ToListAsync(cancellationToken);
+    var streakDays = GamificationProgress.CurrentStreakDays(
+        previousActivityDays.Append(xpAward.EarnedAt)
+            .Select(timestamp => DateOnly.FromDateTime(timestamp.UtcDateTime)),
+        DateOnly.FromDateTime(xpAward.EarnedAt.UtcDateTime));
+    var currentXp = previousActivityDays.Count == 0 ? 0L : await db.ExperienceLedger.AsNoTracking()
+        .Where(entry => entry.LearnerId == user.Id).SumAsync(entry => (long)entry.Points, cancellationToken);
+    var completedActivities = previousActivityDays.Count + 1;
+    var existingAchievementCodes = await db.AchievementAwards.AsNoTracking()
+        .Where(award => award.LearnerId == user.Id).Select(award => award.AchievementCode).ToListAsync(cancellationToken);
+    foreach (var code in AchievementCatalog.NewlyEarned(
+        completedActivities, currentXp + xpAward.Points, streakDays).Except(existingAchievementCodes))
+        db.AchievementAwards.Add(AchievementAward.Create(user.Id, code, completedAt));
     var observations = await (from evidence in db.LearningEvidence.AsNoTracking()
                               join sourceAttempt in db.ActivityAttempts.AsNoTracking() on evidence.AttemptId equals sourceAttempt.Id
                               where evidence.LearnerId == user.Id

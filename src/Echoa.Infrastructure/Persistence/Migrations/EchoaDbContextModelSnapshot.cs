@@ -22,6 +22,33 @@ namespace Echoa.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Echoa.Domain.Learning.AchievementAward", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AchievementCode")
+                        .IsRequired()
+                        .HasMaxLength(48)
+                        .HasColumnType("character varying(48)");
+
+                    b.Property<DateTimeOffset>("EarnedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("LearnerId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LearnerId", "AchievementCode")
+                        .IsUnique();
+
+                    b.HasIndex("LearnerId", "EarnedAt");
+
+                    b.ToTable("achievement_awards", (string)null);
+                });
+
             modelBuilder.Entity("Echoa.Domain.Learning.ActivityAnswerRecord", b =>
                 {
                     b.Property<Guid>("Id")
@@ -692,6 +719,15 @@ namespace Echoa.Infrastructure.Persistence.Migrations
                     b.HasKey("UserId", "LoginProvider", "Name");
 
                     b.ToTable("AspNetUserTokens", (string)null);
+                });
+
+            modelBuilder.Entity("Echoa.Domain.Learning.AchievementAward", b =>
+                {
+                    b.HasOne("Echoa.Infrastructure.Persistence.EchoaUser", null)
+                        .WithMany()
+                        .HasForeignKey("LearnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Echoa.Domain.Learning.ActivityAnswerRecord", b =>

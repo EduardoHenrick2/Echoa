@@ -17,6 +17,7 @@ public sealed class EchoaDbContext(DbContextOptions<EchoaDbContext> options)
     public DbSet<ActivityAnswerRecord> ActivityAnswers => Set<ActivityAnswerRecord>();
     public DbSet<LearningEvidence> LearningEvidence => Set<LearningEvidence>();
     public DbSet<ExperienceLedgerEntry> ExperienceLedger => Set<ExperienceLedgerEntry>();
+    public DbSet<AchievementAward> AchievementAwards => Set<AchievementAward>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -186,6 +187,16 @@ public sealed class EchoaDbContext(DbContextOptions<EchoaDbContext> options)
             entity.HasOne<LearningActivityAttempt>().WithMany()
                 .HasForeignKey(entry => new { entry.AttemptId, entry.LearnerId })
                 .HasPrincipalKey(attempt => new { attempt.Id, attempt.LearnerId }).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<AchievementAward>(entity =>
+        {
+            entity.ToTable("achievement_awards");
+            entity.HasKey(award => award.Id);
+            entity.Property(award => award.AchievementCode).HasMaxLength(48).IsRequired();
+            entity.HasIndex(award => new { award.LearnerId, award.AchievementCode }).IsUnique();
+            entity.HasIndex(award => new { award.LearnerId, award.EarnedAt });
+            entity.HasOne<EchoaUser>().WithMany().HasForeignKey(award => award.LearnerId).OnDelete(DeleteBehavior.Restrict);
         });
     }
 }

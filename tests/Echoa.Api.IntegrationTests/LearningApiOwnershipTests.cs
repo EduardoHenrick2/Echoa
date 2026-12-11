@@ -114,6 +114,16 @@ public sealed class LearningApiOwnershipTests
         Assert.True(duplicateCompletionResult!.Replayed);
         Assert.Equal(completionResult.XpAwarded, duplicateCompletionResult.XpAwarded);
 
+        var achievementsAAfterFirstActivity = await learnerA.GetFromJsonAsync<AchievementResponse[]>("/api/v1/achievements");
+        var achievementsBAfterFirstActivity = await learnerB.GetFromJsonAsync<AchievementResponse[]>("/api/v1/achievements");
+        Assert.Equal("first-activity", Assert.Single(achievementsAAfterFirstActivity!, item => item.EarnedAt is not null).Code);
+        Assert.All(achievementsBAfterFirstActivity!, item => Assert.Null(item.EarnedAt));
+        await using (var firstAchievementScope = factory.Services.CreateAsyncScope())
+        {
+            var firstAchievementDb = firstAchievementScope.ServiceProvider.GetRequiredService<EchoaDbContext>();
+            Assert.Equal(1, await firstAchievementDb.AchievementAwards.CountAsync(item => item.LearnerId == learnerAId));
+        }
+
         await using var verificationScope = factory.Services.CreateAsyncScope();
         var verificationDb = verificationScope.ServiceProvider.GetRequiredService<EchoaDbContext>();
         var adaptiveBeforeIndependentEvidence = await verificationDb.SkillEstimates
@@ -289,6 +299,7 @@ public sealed class LearningApiOwnershipTests
     private sealed record AnswerResponse(bool IsCorrect, bool Replayed);
     private sealed record CompletionResponse(bool Replayed, int XpAwarded);
     private sealed record DashboardResponse(long TotalXp, int GameLevel, int StreakDays);
+    private sealed record AchievementResponse(string Code, string Name, string Description, DateTimeOffset? EarnedAt);
     private sealed record ProgressResponse(int TotalActivities, bool HistoryCapped, IReadOnlyList<ProgressSkillResponse> Skills);
     private sealed record ProgressSkillResponse(string Skill, decimal? Value, int EvidenceCount);
 

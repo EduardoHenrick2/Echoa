@@ -32,4 +32,21 @@ public sealed class GamificationProgressTests
         Assert.Equal(0, GamificationProgress.CurrentStreakDays(
             [today.AddDays(-2), today.AddDays(1)], today));
     }
+
+    [Theory]
+    [InlineData(0, 0, 0, "")]
+    [InlineData(1, 12, 1, "first-activity")]
+    [InlineData(3, 100, 3, "first-activity,three-day-streak,hundred-xp")]
+    public void Achievement_rules_return_earned_milestones(int activities, long xp, int streak, string expected)
+    {
+        var actual = AchievementCatalog.NewlyEarned(activities, xp, streak);
+
+        Assert.Equal(expected.Length == 0 ? [] : expected.Split(','), actual);
+    }
+
+    [Fact]
+    public void Achievement_award_rejects_unknown_codes()
+    {
+        Assert.Throws<ArgumentException>(() => AchievementAward.Create(Guid.NewGuid(), "invented", DateTimeOffset.UtcNow));
+    }
 }

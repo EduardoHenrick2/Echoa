@@ -56,7 +56,7 @@ The product prompt authorizes the full build and orders work in phases. Keep thi
 
 ## Phase 11 — Gamification
 
-- [ ] Add XP ledger, game levels, streak rules and achievement awards separately from proficiency with idempotent rules. (XP append-only is awarded once per completed attempt; levels derive per 100 lifetime XP; current streak counts unique consecutive UTC activity dates and preserves a streak through the day after the last activity. Achievement awards remain open.)
+- [ ] Add XP ledger, game levels, streak rules and achievement awards separately from proficiency with idempotent rules. (XP append-only is awarded once per completed attempt; levels derive per 100 lifetime XP; current streak counts unique consecutive UTC activity dates and preserves a streak through the day after the last activity. First-activity, three-day streak and 100-XP achievements are uniquely awarded and visible on `/conquistas`; broader achievement families remain open.)
 
 ## Phase 12 — Administration and Rastro integration
 
