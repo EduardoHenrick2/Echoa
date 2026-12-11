@@ -42,4 +42,39 @@ public sealed class SyntheticTutorTextProviderTests
         Assert.Contains("supports English only", reply.Text);
         Assert.Equal("synthetic-local-demo", reply.Mode);
     }
+
+    [Fact]
+    public void Reply_CafeScenarioGivesContextualFeedbackAndCompletesWithoutAssessment()
+    {
+        var first = _tutor.Reply("en", "Could I have tea, please?", "cafe-order", 0);
+        var second = _tutor.Reply("en", "To go, please", "cafe-order", first.NextTurn!.Value);
+        var third = _tutor.Reply("en", "That's all, thank you", "cafe-order", second.NextTurn!.Value);
+
+        Assert.Contains("Good polite request", first.Text);
+        Assert.Contains("answers the cashier clearly", second.Text);
+        Assert.True(third.Completed);
+        Assert.Null(third.NextTurn);
+        Assert.False(third.ConversationPersisted);
+        Assert.Equal("synthetic-local-dialogue", third.Mode);
+    }
+
+    [Fact]
+    public void Reply_WeekendScenarioExplainsPastAndNegativeForms()
+    {
+        var first = _tutor.Reply("en", "I watched a film", "yesterday-story", 0);
+        var second = _tutor.Reply("en", "I visited my friend", "yesterday-story", first.NextTurn!.Value);
+        var third = _tutor.Reply("en", "I didn't go out", "yesterday-story", second.NextTurn!.Value);
+
+        Assert.Contains("used a past-time form", first.Text);
+        Assert.Contains("adds another event", second.Text);
+        Assert.True(third.Completed);
+        Assert.Contains("base form", third.Text);
+    }
+
+    [Fact]
+    public void Reply_InvalidDialogueScenarioOrStepIsRejected()
+    {
+        Assert.Throws<ArgumentException>(() => _tutor.Reply("en", "hello", "unknown", 0));
+        Assert.Throws<ArgumentException>(() => _tutor.Reply("en", "hello", "cafe-order", 3));
+    }
 }

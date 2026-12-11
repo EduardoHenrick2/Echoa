@@ -4,4 +4,6 @@ namespace Echoa.Application.Tutor;
 public interface ITutorTextProvider
 {
     TutorReply Reply(string learningLanguage, string message);
+
+    TutorReply Reply(string learningLanguage, string message, string? scenarioId, int turn);
 }

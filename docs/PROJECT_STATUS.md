@@ -26,6 +26,8 @@ Last audited: 2026-12-11 (America/Sao_Paulo).
 
 ## Current implementation status
 
+- The local tutor now offers two original, three-stage simulations with fixed contextual feedback, a 1,000-character input bound and no conversation storage, external calls or scored evidence. Focused synthetic provider tests pass. Personalization from authorized learner history and broader safety evaluation remain open.
+
 - Brand identity now uses an original transparent E/wave SVG and shared `EchoaBrand`/`EchoaMark` components across the Dashboard, authentication, fallback states and module headers; the supplied screenshots remain references, not production assets.
 - Gamification foundation: completed activity attempts append an idempotent XP ledger award transactionally with scored evidence; levels derive at 100 XP per level; current UTC streak and three user-scoped milestones (first activity, three-day streak, 100 XP) are exposed, with a dedicated achievements screen. XP remains separate from proficiency.
 - Privacy portability: `/api/v1/me/export` provides a user-scoped, `no-store` JSON copy of account, activity/evidence/estimates, plans, vocabulary/reviews and gamification records. Raw answers are omitted. Account deletion now rechecks the password and transactionally removes owned product records before deleting the Identity account and ending the session.

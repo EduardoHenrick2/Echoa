@@ -9,6 +9,7 @@ using Echoa.Application.Estimation;
 using Echoa.Application.Learning;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
@@ -726,14 +727,37 @@ app.MapPost("/api/v1/tutor/reply", async (
     TutorRequest request,
     ClaimsPrincipal principal,
     UserManager<EchoaUser> users,
-    ITutorTextProvider tutor) =>
+    ITutorTextProvider tutor,
+    IDataProtectionProvider dataProtection) =>
 {
     var user = await users.GetUserAsync(principal);
     if (user is null) return Results.NotFound();
+    var stateProtector = dataProtection.CreateProtector("Echoa.Tutor.Dialogue.v1").ToTimeLimitedDataProtector();
+    if (request.ScenarioId is not null && (request.Turn != 0 || request.StateToken is not null))
+    {
+        if (string.IsNullOrWhiteSpace(request.StateToken) || request.StateToken.Length > 4096)
+            return Results.BadRequest(new { error = "dialogue_step_invalid" });
+        try
+        {
+            var state = stateProtector.Unprotect(request.StateToken, out _).Split('|', 2);
+            if (state.Length != 2
+                || !string.Equals(state[0], request.ScenarioId, StringComparison.Ordinal)
+                || !int.TryParse(state[1], out var expectedTurn)
+                || expectedTurn != request.Turn)
+                return Results.BadRequest(new { error = "dialogue_step_invalid" });
+        }
+        catch (System.Security.Cryptography.CryptographicException)
+        {
+            return Results.BadRequest(new { error = "dialogue_step_invalid" });
+        }
+    }
     try
     {
-        var reply = tutor.Reply(user.LearningLanguage, request.Message);
-        return Results.Ok(reply);
+        var reply = tutor.Reply(user.LearningLanguage, request.Message, request.ScenarioId, request.Turn);
+        var stateToken = reply.ScenarioId is not null && reply.NextTurn is not null
+            ? stateProtector.Protect($"{reply.ScenarioId}|{reply.NextTurn}", TimeSpan.FromMinutes(20))
+            : null;
+        return Results.Ok(new { reply.Text, reply.Mode, reply.ConversationPersisted, reply.ScenarioId, reply.NextTurn, reply.Completed, stateToken });
     }
     catch (ArgumentException)
     {

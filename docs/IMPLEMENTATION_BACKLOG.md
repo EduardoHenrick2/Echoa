@@ -50,7 +50,7 @@ The product prompt authorizes the full build and orders work in phases. Keep thi
 
 ## Phase 9 — AI tutor; Phase 10 — adaptive proficiency
 
-- [ ] Implement tutor contract and synthetic fake, history context minimization, safety rules and telemetry redaction. (Local deterministic contract, size bound, one-message context, no persistence/provider, and explicit demo UI implemented; safety evaluation against a broader synthetic set remains.)
+- [ ] Implement tutor contract and synthetic fake, history context minimization, safety rules and telemetry redaction. (Local deterministic contract supports two original three-turn dialogues with stage-specific feedback, a 1,000-character input bound, stateless protected turn tokens, no conversation persistence/provider, and no scored learning evidence. Focused provider and API tests cover progression and privacy; broader safety/privacy evaluation, personalization from authorized learner context and telemetry review remain.)
 - [x] Implement evidence aggregation, uncertainty/confidence, bounded decimal updates and independently test them. (`adaptive-v1` requires three independent activity versions, down-weights repeats/old evidence, stores confidence/count, caps updates and leaves overall proficiency unchanged; heuristic is not psychometrically calibrated.)
 - [ ] Approve age/minor, privacy, retention, international transfer and provider/cost policy before external LLM or speech data flow.
 
@@ -72,4 +72,4 @@ The product prompt authorizes the full build and orders work in phases. Keep thi
 
 ## Immediate next task
 
-Expand the local tutor from keyword hints into bounded original dialogues with contextual feedback and synthetic evaluation. Keep conversational practice separate from scored pronunciation and keep learner data local. Accessibility work still includes keyboard focus across all modules and failure states. Audio playback and microphone permission also need dedicated checks. Local PostgreSQL 18.7 runs from ignored `.env` on port 5433; use only `echoa_integration_test` for test resets. The pinned local .NET 10 SDK is under ignored `work/.tools`.
+Continue the tutor with an evaluated synthetic golden set for safety, prompt injection and off-topic inputs, then design personalization from only authorized learner context without persisting conversation messages. Keep conversational practice separate from scored pronunciation and keep learner data local. Accessibility work still includes keyboard focus across all modules and failure states. Audio playback and microphone permission also need dedicated checks. Local PostgreSQL 18.7 runs from ignored `.env` on port 5433; use only `echoa_integration_test` for test resets. The pinned local .NET 10 SDK is under ignored `work/.tools`.

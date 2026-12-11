@@ -133,6 +133,54 @@ public sealed class LearningApiOwnershipTests
     }
 
     [Fact]
+    public async Task TutorDialogue_RequiresSignedNextStepAndPersistsNoLearningEvidence()
+    {
+        await using var factory = new EchoaApiFactory(RequiredIsolatedTestConnectionString());
+        using var learner = factory.CreateClient();
+        await using var setup = factory.Services.CreateAsyncScope();
+        var db = setup.ServiceProvider.GetRequiredService<EchoaDbContext>();
+        await db.Database.EnsureDeletedAsync();
+        await db.Database.MigrateAsync();
+        var email = await CreateConfirmedLearnerAsync(setup.ServiceProvider, "tutor-dialogue");
+        await LoginAsync(learner, email);
+
+        using var firstResponse = await SendJsonAsync(learner, HttpMethod.Post, "/api/v1/tutor/reply",
+            new { message = "Could I have tea, please? private-marker", scenarioId = "cafe-order", turn = 0 });
+        Assert.Equal(HttpStatusCode.OK, firstResponse.StatusCode);
+        var first = await firstResponse.Content.ReadFromJsonAsync<TutorDialogueResponse>();
+        Assert.NotNull(first?.StateToken);
+        Assert.Contains("Good polite request", first.Text);
+
+        using var skippedStep = await SendJsonAsync(learner, HttpMethod.Post, "/api/v1/tutor/reply",
+            new { message = "That's all", scenarioId = "cafe-order", turn = 2 });
+        Assert.Equal(HttpStatusCode.BadRequest, skippedStep.StatusCode);
+
+        using var wrongScenario = await SendJsonAsync(learner, HttpMethod.Post, "/api/v1/tutor/reply",
+            new { message = "I watched a film", scenarioId = "yesterday-story", turn = 1, stateToken = first.StateToken });
+        Assert.Equal(HttpStatusCode.BadRequest, wrongScenario.StatusCode);
+
+        using var secondResponse = await SendJsonAsync(learner, HttpMethod.Post, "/api/v1/tutor/reply",
+            new { message = "To go, please", scenarioId = "cafe-order", turn = 1, stateToken = first.StateToken });
+        Assert.Equal(HttpStatusCode.OK, secondResponse.StatusCode);
+        var second = await secondResponse.Content.ReadFromJsonAsync<TutorDialogueResponse>();
+        Assert.NotNull(second?.StateToken);
+        Assert.Equal(2, second.NextTurn);
+
+        using var completion = await SendJsonAsync(learner, HttpMethod.Post, "/api/v1/tutor/reply",
+            new { message = "That's all, thank you", scenarioId = "cafe-order", turn = 2, stateToken = second.StateToken });
+        Assert.Equal(HttpStatusCode.OK, completion.StatusCode);
+        var final = await completion.Content.ReadFromJsonAsync<TutorDialogueResponse>();
+        Assert.True(final?.Completed);
+        Assert.Null(final?.StateToken);
+        Assert.False(final!.ConversationPersisted);
+
+        var learnerId = (await setup.ServiceProvider.GetRequiredService<UserManager<EchoaUser>>().FindByEmailAsync(email))!.Id;
+        Assert.Empty(await db.ActivityAttempts.Where(attempt => attempt.LearnerId == learnerId).ToListAsync());
+        Assert.Empty(await db.LearningEvidence.Where(evidence => evidence.LearnerId == learnerId).ToListAsync());
+        Assert.DoesNotContain("private-marker", first.Text + second.Text + final.Text);
+    }
+
+    [Fact]
     public async Task DailyPlan_UnlocksActivitiesInOrderAndRecoversPreviouslyStalledPlan()
     {
         await using var factory = new EchoaApiFactory(RequiredIsolatedTestConnectionString());
@@ -692,6 +740,8 @@ public sealed class LearningApiOwnershipTests
     private sealed record ReviewQueueResponse(IReadOnlyList<DueCardResponse> Cards);
     private sealed record ReviewResponse(bool Replayed);
     private sealed record AttemptResponse(Guid AttemptId);
+    private sealed record TutorDialogueResponse(string Text, string Mode, bool ConversationPersisted, string? ScenarioId,
+        int? NextTurn, bool Completed, string? StateToken);
     private sealed record AnswerResponse(bool IsCorrect, bool Replayed);
     private sealed record CompletionResponse(bool Replayed, int XpAwarded);
     private sealed record SpeakingPracticeResult(decimal? Score, bool PracticeOnly, bool Replayed);
