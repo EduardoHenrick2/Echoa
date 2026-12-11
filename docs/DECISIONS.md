@@ -92,3 +92,10 @@ Record durable choices with date, status, context, decision, and consequences. P
 - **Context:** `/tutor` already contains two fixed, original English role-play scenarios, corrections, a bounded composer, retryable API errors and explicit opt-in learner context. Its frontend behavior and local-only provider boundaries must remain in place during visual work.
 - **Decision:** Frame the existing Tutor view with shared Pixel UI components and tokens, keep the local synthetic/demo label visible, and reuse the Dashboard's Echoa mascot through a shared component. Do not change dialogue, endpoints, context consent, retention or provider configuration.
 - **Consequences:** Tutor now shares the same square pixel frames and responsive controls as Dashboard and Music. The functionality remains deterministic and local; progress context remains opt-in. Continue the visual review at Evolution.
+
+## 2026-12-11 — Redesign Evolution from evidence-backed progress
+
+- **Status:** Accepted and implemented as a visual slice.
+- **Context:** `GET /api/v1/progress` provides eight weeks of scored evidence counts, up to 500 evidence records, six latest per-skill estimates and a small recent-evidence list. It does not provide an overall score, a proficiency time series, CEFR level, or activity identifiers for the recent records.
+- **Decision:** Show weekly scored evidence separately from current per-skill estimates. Keep unavailable estimates distinct from numeric zero and explain the estimator's minimum three distinct activity code/version observations, provisional 0–10 scale, and lack of CEFR calibration. Identify capped history and avoid implying that participation or completion proves mastery. Preserve existing authentication, retry, and endpoint behavior; make no API or database changes.
+- **Consequences:** `/evolucao` reflects the current contract without fabricating a general score, trend, CEFR band, activity links, or missing estimates. The mixed `IMPLEMENTATION_BACKLOG.md` remains pending integration because it still contains staged and unstaged Tutor work; it was deliberately excluded from this slice.
