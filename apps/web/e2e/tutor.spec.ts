@@ -98,3 +98,33 @@ test("progress skills expose progressbar semantics when no estimate exists", asy
   await expect(bars.first()).toHaveAttribute("aria-valuetext", "Aguardando evidências");
   await expect(bars.first()).not.toHaveAttribute("aria-valuenow", /.+/);
 });
+
+test("progress announces a 503 and retries with the keyboard", async ({ page }) => {
+  let requests = 0;
+  await page.route("**/api/echoa/progress", route => {
+    requests += 1;
+    if (requests === 1) return route.fulfill({ status: 503 });
+    return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({
+      language: "en", windowStart: "2026-10-12", generatedAt: "2026-12-11T00:00:00Z",
+      totalActivities: 0, historyCapped: false, skills: [], weeklyActivity: [], recentEvidence: [],
+    }) });
+  });
+
+  await page.goto("/evolucao");
+  await expect(page.locator(".progress-load-error [role=alert]")).toHaveText("Não foi possível carregar seu histórico.");
+  await expect(page.getByRole("heading", { name: "Sua evolução" })).toHaveCount(0);
+  const retry = page.getByRole("button", { name: "Tentar novamente" });
+  await retry.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { name: "Sua evolução" })).toBeVisible();
+  expect(requests).toBe(2);
+});
+
+test("progress sends signed-out learners to login instead of retry", async ({ page }) => {
+  await page.route("**/api/echoa/progress", route => route.fulfill({ status: 401 }));
+  await page.goto("/evolucao");
+
+  await expect(page.locator(".progress-load-error [role=alert]")).toHaveText("Entre na sua conta para ver sua evolução.");
+  await expect(page.getByRole("link", { name: "Entrar" })).toHaveAttribute("href", "/entrar");
+  await expect(page.getByRole("button", { name: "Tentar novamente" })).toHaveCount(0);
+});

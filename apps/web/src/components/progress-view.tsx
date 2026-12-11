@@ -22,6 +22,7 @@ const dateFormat = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "sh
 export default function ProgressView() {
   const [progress, setProgress] = useState<Progress | null>(null);
   const [error, setError] = useState("");
+  const [loadAttempt, setLoadAttempt] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -33,9 +34,13 @@ export default function ProgressView() {
       if (active) setError(reason instanceof Error ? reason.message : "Falha ao carregar o histórico.");
     });
     return () => { active = false; };
-  }, []);
+  }, [loadAttempt]);
 
-  if (!progress) return <main className="lesson-shell"><div className="lesson-content progress-content"><Link href="/" className="profile-back"><ArrowLeft size={16}/> Voltar ao início</Link><p className="lesson-loading" role={error ? "alert" : "status"}>{error || "Carregando sua evolução…"}</p></div></main>;
+  if (!progress) return <main className="lesson-shell"><div className="lesson-content progress-content"><Link href="/" className="profile-back"><ArrowLeft size={16}/> Voltar ao início</Link>{error
+    ? <section className="panel lesson-state progress-load-error"><p role="alert">{error}</p>{error.startsWith("Entre na sua conta")
+      ? <Link className="primary-button" href="/entrar">Entrar</Link>
+      : <button className="primary-button" type="button" onClick={() => { setError(""); setLoadAttempt(attempt => attempt + 1); }}>Tentar novamente</button>}</section>
+    : <p className="lesson-loading" role="status">Carregando sua evolução…</p>}</div></main>;
 
   const maximum = Math.max(1, ...progress.weeklyActivity.map(item => item.activities));
   const totalEstimateEvidence = progress.skills.reduce((total, item) => total + item.evidenceCount, 0);
