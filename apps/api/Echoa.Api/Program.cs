@@ -197,6 +197,76 @@ app.MapGet("/api/v1/dashboard", async (
     });
 }).RequireAuthorization().WithName("GetLearnerDashboard").WithTags("Dashboard");
 
+app.MapGet("/api/v1/progress", async (
+    ClaimsPrincipal principal, UserManager<EchoaUser> users,
+    EchoaDbContext db, CancellationToken cancellationToken) =>
+{
+    var user = await users.GetUserAsync(principal);
+    if (user is null) return Results.NotFound();
+
+    var now = DateTimeOffset.UtcNow;
+    var today = DateOnly.FromDateTime(now.UtcDateTime);
+    var currentWeekStart = today.AddDays(-(((int)today.DayOfWeek + 6) % 7));
+    var firstWeekStart = currentWeekStart.AddDays(-49);
+    var cutoff = new DateTimeOffset(firstWeekStart.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc));
+    var estimates = await db.SkillEstimates.AsNoTracking()
+        .Where(item => item.LearnerId == user.Id && item.LanguageCode == user.LearningLanguage)
+        .OrderByDescending(item => item.UpdatedAt)
+        .ToListAsync(cancellationToken);
+    var evidencePage = await db.LearningEvidence.AsNoTracking()
+        .Where(item => item.LearnerId == user.Id && item.LanguageCode == user.LearningLanguage
+            && item.ObservedAt >= cutoff)
+        .OrderByDescending(item => item.ObservedAt)
+        .Select(item => new { item.Skill, item.Difficulty, item.Score, item.ObservedAt })
+        .Take(501)
+        .ToListAsync(cancellationToken);
+    var historyCapped = evidencePage.Count > 500;
+    var evidence = evidencePage.Take(500).ToList();
+
+    var weeks = Enumerable.Range(0, 8).Select(index => new
+    {
+        weekStart = firstWeekStart.AddDays(index * 7).ToString("yyyy-MM-dd"),
+        activities = 0
+    }).ToArray();
+    var weeklyCounts = evidence.GroupBy(item =>
+    {
+        var date = DateOnly.FromDateTime(item.ObservedAt.UtcDateTime);
+        return date.AddDays(-(((int)date.DayOfWeek + 6) % 7));
+    }).ToDictionary(group => group.Key, group => group.Count());
+    var activityHistory = weeks.Select(week =>
+    {
+        var start = DateOnly.ParseExact(week.weekStart, "yyyy-MM-dd");
+        return new { weekStart = week.weekStart, activities = weeklyCounts.GetValueOrDefault(start) };
+    });
+    var latestEstimateBySkill = Enum.GetValues<LearningSkill>().Select(skill =>
+    {
+        var estimate = estimates.FirstOrDefault(item => item.Skill == skill);
+        return new
+        {
+            skill = skill.ToString(),
+            value = estimate?.Value,
+            confidence = estimate?.Confidence,
+            evidenceCount = estimate?.EvidenceCount ?? 0,
+            updatedAt = estimate?.UpdatedAt
+        };
+    });
+
+    return Results.Ok(new
+    {
+        language = user.LearningLanguage,
+        windowStart = firstWeekStart.ToString("yyyy-MM-dd"),
+        generatedAt = now,
+        totalActivities = evidence.Count,
+        historyCapped,
+        skills = latestEstimateBySkill,
+        weeklyActivity = activityHistory,
+        recentEvidence = evidence.Take(12).Select(item => new
+        {
+            skill = item.Skill.ToString(), item.Difficulty, correct = item.Score >= 0.75m, item.ObservedAt
+        })
+    });
+}).RequireAuthorization().WithName("GetLearnerProgress").WithTags("Progress");
+
 app.MapPost("/api/v1/vocabulary/cards", async (
     CreateVocabularyCardRequest request,
     ClaimsPrincipal principal,

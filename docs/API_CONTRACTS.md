@@ -17,6 +17,7 @@
 | `GET /api/v1/me` | Current account/profile summary. | Authenticated learner; implemented. |
 | `PATCH /api/v1/me` | Updates display name and preferred UI language (`pt-BR` or `en-US`). Does not accept account IDs or learning-language changes. | Authenticated learner with valid antiforgery token; implemented. |
 | `GET /api/v1/dashboard` | Today's persisted plan and six persisted skill estimates for the authenticated learner. | Authenticated learner, own data; implemented. No CEFR score is inferred from the 0–10 estimate scale. |
+| `GET /api/v1/progress` | Eight-week activity counts, current per-skill estimates and recent scored evidence (skill, difficulty, correctness and time; no answer text). At most 500 recent evidence records are included in the activity history. | Authenticated learner, own data; implemented. Estimate values are provisional, not CEFR or calibrated proficiency. |
 | `POST /api/v1/vocabulary/cards` | Add a term and learner-provided meaning in the learner's configured language. New cards are due today. | Authenticated learner; own data; duplicate normalized term returns 409. |
 | `GET /api/v1/vocabulary/reviews?dueBefore=YYYY-MM-DD&limit=50` | Return the learner's due cards through an inclusive date; limit is 1–100. | Authenticated learner; own data; defaults to today and 50. |
 | `POST /api/v1/vocabulary/cards/{cardId}/review` | Submit recall grade 0–5 and schedule the next review. Requires `Idempotency-Key` (1–100 ASCII letters/digits/`._:-`). | Authenticated owner; same key+payload replays the original result; reused key with a different card/grade returns 409. |
@@ -31,7 +32,7 @@
 
 Music's original local-demo catalog and detail routes are implemented. Third-party playback/catalog integrations remain disabled pending rights, terms, credentials and cost review. Admin and Rastro routes remain future contracts.
 
-The activity catalog is authored in code at version `v1`; it has no external or copyrighted content. The deterministic scorer compares normalized answers to accepted strings. Each attempt permits one answer; completing it records a 0 or 1 evidence score with activity skill, difficulty and scoring version. Activity completion does not directly change skill/proficiency estimates. Listening currently has one original scripted dialogue played through browser/device speech synthesis; it does not record or upload learner audio. Writing currently has one controlled sentence composition task with accepted equivalent sentence forms; open-ended writing and speaking need richer assessment methods.
+The activity catalog is authored in code at version `v1`; it has no external or copyrighted content. The deterministic scorer compares normalized answers to accepted strings. Each attempt permits one answer; completing it records a 0 or 1 evidence score with activity skill, difficulty and scoring version. Completion alone does not change estimates; the provisional skill updater needs three independent activity versions. Listening currently has one original scripted dialogue played through browser/device speech synthesis; it does not record or upload learner audio. Writing currently has one controlled sentence composition task with accepted equivalent sentence forms; open-ended writing and speaking need richer assessment methods.
 
 ### Spaced review scheduler (v1)
 

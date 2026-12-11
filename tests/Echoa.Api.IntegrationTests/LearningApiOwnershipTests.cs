@@ -130,6 +130,14 @@ public sealed class LearningApiOwnershipTests
         Assert.Equal(3, adaptiveEstimate.EvidenceCount);
         Assert.Equal("adaptive-v1", adaptiveEstimate.AlgorithmVersion);
         Assert.True(adaptiveEstimate.Value > 5m);
+
+        var progressA = await learnerA.GetFromJsonAsync<ProgressResponse>("/api/v1/progress");
+        var progressB = await learnerB.GetFromJsonAsync<ProgressResponse>("/api/v1/progress");
+        Assert.Equal(3, progressA!.TotalActivities);
+        Assert.False(progressA.HistoryCapped);
+        Assert.Equal(3, progressA.Skills.Single(item => item.Skill == "Reading").EvidenceCount);
+        Assert.Equal(0, progressB!.TotalActivities);
+        Assert.All(progressB.Skills, item => Assert.Null(item.Value));
     }
 
     private static async Task CompleteActivityAsync(HttpClient client, string activityCode, string answer)
@@ -210,6 +218,8 @@ public sealed class LearningApiOwnershipTests
     private sealed record AttemptResponse(Guid AttemptId);
     private sealed record AnswerResponse(bool IsCorrect, bool Replayed);
     private sealed record CompletionResponse(bool Replayed);
+    private sealed record ProgressResponse(int TotalActivities, bool HistoryCapped, IReadOnlyList<ProgressSkillResponse> Skills);
+    private sealed record ProgressSkillResponse(string Skill, decimal? Value, int EvidenceCount);
 
     private sealed class EchoaApiFactory(string connectionString) : WebApplicationFactory<Program>
     {

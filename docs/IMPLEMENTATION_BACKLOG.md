@@ -33,6 +33,7 @@ The product prompt authorizes the full build and orders work in phases. Keep thi
 ## Phase 5 — Dashboard and learning journey
 
 - [ ] Implement data-backed greeting, daily plan, next activity, journey, separate proficiency/game metrics, six skill summaries and Echoa insight. (Authenticated Dashboard API returned the seeded learner and five persisted plan items; XP, achievements and journey/game metrics remain demo-only.)
+- [x] Add an owner-scoped progress history view with weekly activity totals, skill estimate confidence and recent scored evidence. (API limits the recent history window, excludes answer text, and displays the provisional-estimate caveat.)
 - [x] Seed clearly identified demo learner/content fixtures; no demo scores presented as production assessments. (Development-only seed and live PostgreSQL data verified; Dashboard labels it as demonstration.)
 
 ## Phases 6–7 — Competencies, activities, vocabulary
@@ -71,4 +72,4 @@ The product prompt authorizes the full build and orders work in phases. Keep thi
 
 ## Immediate next task
 
-Continue validating the provisional adaptive rule against broader synthetic histories and improve assessment quality before presenting values as calibrated proficiency. Speaking remains gated on a modality that honors the no-private-data-to-providers constraint. The PostgreSQL ownership/idempotency/adaptive-threshold suite is in CI; remote runs must be checked after push. Local PostgreSQL 18.7 runs from ignored `.env` on port 5433; do not use the existing process on port 5432. The pinned local .NET 10 SDK is under ignored `work/.tools`.
+Add end-to-end coverage for registration, confirmation, logout and recovery flows, then continue validating adaptive rules against broader synthetic histories. Speaking remains gated on a modality that honors the no-private-data-to-providers constraint. Local PostgreSQL 18.7 runs from ignored `.env` on port 5433; do not use the existing process on port 5432. The pinned local .NET 10 SDK is under ignored `work/.tools`.
