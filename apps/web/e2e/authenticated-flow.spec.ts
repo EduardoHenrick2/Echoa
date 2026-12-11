@@ -498,6 +498,18 @@ test("authenticated synthetic learner completes the browser-to-API flow @authent
   await page.getByRole("button", { name: "Registrar prática" }).click();
   await expect(page.getByText("Prática concluída")).toBeVisible();
 
+  await page.setViewportSize({ width: 334, height: 796 });
+  for (const [path, heading] of [
+    ["/", "Continue evoluindo"],
+    ["/perfil", "Perfil e preferências"],
+    ["/musicas/morning-steps-01", "Morning Steps"],
+  ]) {
+    await verifyKeyboardRoute(page, path, heading);
+    const overflowsHorizontally = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+    expect(overflowsHorizontally, `${path} should fit the narrow viewport`).toBe(false);
+  }
+  await page.setViewportSize({ width: 1280, height: 900 });
+
   await page.goto("/perfil");
   const downloadPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: "Baixar uma cópia dos meus dados" }).click();
