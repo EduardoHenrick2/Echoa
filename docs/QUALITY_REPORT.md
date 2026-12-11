@@ -34,6 +34,7 @@ Each implementation commit was checked with `git diff --check` before push.
 - Gamification validation: domain tests verify bounded XP, level thresholds, UTC streak boundaries/deduplication and achievement thresholds; PostgreSQL integration verifies one award per attempt, same-point replay, first-activity award idempotency, null for unearned milestones and learner isolation. Adaptive-estimator synthetic histories cover correlated repeats, newest evidence, recency decay and 100 contradictory records at both scale bounds. Full .NET Release suite (62 tests) and Web typecheck/lint/production build pass; EF reports no pending model changes.
 - Recovery-flow regression: isolated PostgreSQL integration account receives a reset code through the in-memory mail sink; unknown emails receive the same status without a message, malformed and cross-account codes are rejected, a valid code changes the password, and replaying the consumed code fails.
 - Privacy export regression: two authenticated test learners receive only their own export, expected learning/vocabulary data is present, submitted answer text is absent, the response is a JSON attachment, and logout makes the endpoint return 401.
+- Privacy deletion regression: a wrong password leaves the learner signed in; a correct password deletes one synthetic learner and all scoped attempts/evidence/XP/achievements/vocabulary, ends the session, and leaves the second learner intact.
 
 ## Required validation as the application appears
 

@@ -19,6 +19,8 @@ export default function ProfileView() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [deletePassword, setDeletePassword] = useState("");
+  const [deleteConfirmed, setDeleteConfirmed] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -73,6 +75,20 @@ export default function ProfileView() {
     finally { setBusy(false); }
   }
 
+  async function deleteAccount(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setBusy(true); setError(""); setNotice("");
+    try {
+      const token = await csrfToken();
+      const response = await fetch("/api/echoa/me", {
+        method: "DELETE", headers: { "Content-Type": "application/json", "X-CSRF-TOKEN": token },
+        body: JSON.stringify({ password: deletePassword }),
+      });
+      if (!response.ok) throw new Error(response.status === 401 ? "Sua sessão expirou. Entre novamente." : response.status === 400 ? "Confira sua senha e tente novamente." : "Não foi possível excluir a conta.");
+      window.location.replace("/entrar");
+    } catch (reason) { setError(reason instanceof Error ? reason.message : "Falha ao excluir a conta."); }
+    finally { setBusy(false); }
+  }
+
   return <main className="lesson-shell"><div className="lesson-content profile-content">
     <Link href="/" className="profile-back"><ArrowLeft size={16}/> Voltar ao início</Link>
     <header className="vocabulary-heading"><div><span className="eyebrow"><span className="eyebrow-dot"/> SUA CONTA</span><h1>Perfil e preferências</h1><p>Atualize como a Echoa se dirige a você.</p></div></header>
@@ -87,5 +103,6 @@ export default function ProfileView() {
         <button className="profile-logout" type="button" disabled={busy} onClick={logout}>Sair da conta</button>
       </form> : <p className="lesson-loading" role={error ? "alert" : "status"}>{error || "Carregando perfil…"}</p>}
     </section>
+    {profile && <section className="panel privacy-delete-panel"><div className="panel-title"><h2>Excluir conta e dados</h2></div><p>A exclusão remove permanentemente seu perfil, histórico de aprendizagem, vocabulário e progresso de jogo.</p><form className="profile-form" onSubmit={deleteAccount}><label>Confirme sua senha<input type="password" required autoComplete="current-password" value={deletePassword} onChange={event => setDeletePassword(event.target.value)}/></label><label className="delete-confirm-label"><input type="checkbox" checked={deleteConfirmed} onChange={event => setDeleteConfirmed(event.target.checked)}/> Entendo que esta ação é permanente.</label><button className="delete-account-button" type="submit" disabled={busy || !deletePassword || !deleteConfirmed}>{busy ? "Processando…" : "Excluir permanentemente"}</button></form></section>}
   </div></main>;
 }

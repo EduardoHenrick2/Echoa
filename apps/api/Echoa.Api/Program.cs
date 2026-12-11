@@ -8,6 +8,7 @@ using Echoa.Application.Music;
 using Echoa.Application.Estimation;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
 using System.Text.Json;
@@ -255,6 +256,38 @@ app.MapGet("/api/v1/me/export", async (
         new JsonSerializerOptions(JsonSerializerDefaults.Web) { WriteIndented = true });
     return Results.File(bytes, "application/json", $"echoa-data-export-{DateTime.UtcNow:yyyy-MM-dd}.json");
 }).RequireAuthorization().WithName("ExportCurrentLearnerData").WithTags("Learner");
+
+app.MapDelete("/api/v1/me", async (
+    [FromBody] DeleteLearnerRequest request, ClaimsPrincipal principal, UserManager<EchoaUser> users,
+    SignInManager<EchoaUser> signIn, EchoaDbContext db, CancellationToken cancellationToken) =>
+{
+    var user = await users.GetUserAsync(principal);
+    if (user is null) return Results.NotFound();
+    if (string.IsNullOrWhiteSpace(request.Password) || !await users.CheckPasswordAsync(user, request.Password))
+        return Results.ValidationProblem(new Dictionary<string, string[]> { ["password"] = ["A senha está incorreta."] });
+
+    await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+    db.ActivityAnswers.RemoveRange(await db.ActivityAnswers.Where(item => item.LearnerId == user.Id).ToListAsync(cancellationToken));
+    db.LearningEvidence.RemoveRange(await db.LearningEvidence.Where(item => item.LearnerId == user.Id).ToListAsync(cancellationToken));
+    db.ExperienceLedger.RemoveRange(await db.ExperienceLedger.Where(item => item.LearnerId == user.Id).ToListAsync(cancellationToken));
+    db.AchievementAwards.RemoveRange(await db.AchievementAwards.Where(item => item.LearnerId == user.Id).ToListAsync(cancellationToken));
+    db.ActivityAttempts.RemoveRange(await db.ActivityAttempts.Where(item => item.LearnerId == user.Id).ToListAsync(cancellationToken));
+    db.DailyPlanItems.RemoveRange(await db.DailyPlanItems.Where(item => item.LearnerId == user.Id).ToListAsync(cancellationToken));
+    db.VocabularyReviewRecords.RemoveRange(await db.VocabularyReviewRecords.Where(item => item.LearnerId == user.Id).ToListAsync(cancellationToken));
+    db.VocabularyReviewCards.RemoveRange(await db.VocabularyReviewCards.Where(item => item.LearnerId == user.Id).ToListAsync(cancellationToken));
+    db.SkillEstimates.RemoveRange(await db.SkillEstimates.Where(item => item.LearnerId == user.Id).ToListAsync(cancellationToken));
+    db.ProficiencyEstimates.RemoveRange(await db.ProficiencyEstimates.Where(item => item.LearnerId == user.Id).ToListAsync(cancellationToken));
+
+    var deleted = await users.DeleteAsync(user);
+    if (!deleted.Succeeded)
+    {
+        await transaction.RollbackAsync(cancellationToken);
+        return Results.Problem("Não foi possível excluir a conta.", statusCode: StatusCodes.Status409Conflict);
+    }
+    await transaction.CommitAsync(cancellationToken);
+    await signIn.SignOutAsync();
+    return Results.NoContent();
+}).RequireAuthorization().WithName("DeleteCurrentLearner").WithTags("Learner");
 
 app.MapGet("/api/v1/dashboard", async (
     ClaimsPrincipal principal,
@@ -792,6 +825,7 @@ if (app.Environment.IsDevelopment() && app.Configuration.GetValue<bool>("Echoa:S
 app.Run();
 
 record UpdateCurrentLearnerRequest(string? DisplayName, string? PreferredUiLanguage);
+record DeleteLearnerRequest(string? Password);
 record RegisterLearnerRequest(string? Email, string? Password, string? DisplayName, string? PreferredUiLanguage);
 
 public partial class Program;

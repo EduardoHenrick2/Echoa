@@ -235,6 +235,33 @@ public sealed class LearningApiOwnershipTests
         Assert.Equal(HttpStatusCode.Unauthorized, afterLogout.StatusCode);
         using var exportAfterLogout = await newPasswordClient.GetAsync("/api/v1/me/export");
         Assert.Equal(HttpStatusCode.Unauthorized, exportAfterLogout.StatusCode);
+
+        using var deletionClient = factory.CreateClient();
+        await LoginAsync(deletionClient, emailA, "EchoaIntegration9NewPass");
+        using var incorrectDeletion = await SendJsonAsync(deletionClient, HttpMethod.Delete, "/api/v1/me",
+            new { password = "WrongPassword9" });
+        Assert.Equal(HttpStatusCode.BadRequest, incorrectDeletion.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await deletionClient.GetAsync("/api/v1/me")).StatusCode);
+        using var deletion = await SendJsonAsync(deletionClient, HttpMethod.Delete, "/api/v1/me",
+            new { password = "EchoaIntegration9NewPass" });
+        Assert.Equal(HttpStatusCode.NoContent, deletion.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await deletionClient.GetAsync("/api/v1/me")).StatusCode);
+        await using (var deletionVerificationScope = factory.Services.CreateAsyncScope())
+        {
+            var deletionDb = deletionVerificationScope.ServiceProvider.GetRequiredService<EchoaDbContext>();
+            Assert.False(await deletionDb.Users.AnyAsync(item => item.Email == emailA));
+            Assert.True(await deletionDb.Users.AnyAsync(item => item.Email == emailB));
+            Assert.False(await deletionDb.ActivityAnswers.AnyAsync(item => item.LearnerId == learnerAId));
+            Assert.False(await deletionDb.ActivityAttempts.AnyAsync(item => item.LearnerId == learnerAId));
+            Assert.False(await deletionDb.LearningEvidence.AnyAsync(item => item.LearnerId == learnerAId));
+            Assert.False(await deletionDb.ExperienceLedger.AnyAsync(item => item.LearnerId == learnerAId));
+            Assert.False(await deletionDb.AchievementAwards.AnyAsync(item => item.LearnerId == learnerAId));
+            Assert.False(await deletionDb.VocabularyReviewCards.AnyAsync(item => item.LearnerId == learnerAId));
+            Assert.False(await deletionDb.VocabularyReviewRecords.AnyAsync(item => item.LearnerId == learnerAId));
+            Assert.False(await deletionDb.DailyPlanItems.AnyAsync(item => item.LearnerId == learnerAId));
+            Assert.False(await deletionDb.SkillEstimates.AnyAsync(item => item.LearnerId == learnerAId));
+            Assert.False(await deletionDb.ProficiencyEstimates.AnyAsync(item => item.LearnerId == learnerAId));
+        }
     }
 
     private static async Task CompleteActivityAsync(HttpClient client, string activityCode, string answer)
