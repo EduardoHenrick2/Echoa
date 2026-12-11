@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { EchoaBrand } from "@/components/echoa-brand";
+import { EchoaMascot } from "@/components/echoa-mascot";
 import styles from "./dashboard-journey.module.css";
 import {
   ArrowRight, AudioLines, BookOpen, CalendarDays, Check, ChevronDown,
@@ -164,10 +165,6 @@ function ProficiencyPanel({ score, confidence, isDemo, preview }: {
   );
 }
 
-function EchoMascot() {
-  return <div className="mascot" aria-hidden="true"><span className="mascot-wave">♪</span><span className="mascot-eyes">● ●</span><span className="mascot-mouth">⌣</span><i /></div>;
-}
-
 export default function DashboardView({ data, preview = false }: { data: DashboardData; preview?: boolean }) {
   const planItems = preview ? data.dailyPlan : data.dailyPlan.filter(item => item.activityCode !== null);
   const completedCount = planItems.filter((item) => item.status === "Completed").length;
@@ -220,7 +217,7 @@ export default function DashboardView({ data, preview = false }: { data: Dashboa
                 <div className="plan-footer"><span><Check size={14}/> {completedCount} de {planItems.length} atividades concluídas</span><div className="mini-progress"><i style={{width: planItems.length ? `${(completedCount / planItems.length) * 100}%` : "0%"}} /></div></div>
               </section>
 
-              <section className="panel insight-panel"><div className="panel-title"><span className="title-icon wave-icon"><AudioLines size={22} /></span><h2>Insight da Echoa</h2><span className="insight-spark"><Sparkles size={15}/></span></div><div className="insight-body"><EchoMascot /><div className="speech-bubble"><p>{insight}</p><span className="bubble-tail" /></div></div><Link className="primary-button" href="/tutor">Conversar agora <ArrowRight size={17}/></Link></section>
+              <section className="panel insight-panel"><div className="panel-title"><span className="title-icon wave-icon"><AudioLines size={22} /></span><h2>Insight da Echoa</h2><span className="insight-spark"><Sparkles size={15}/></span></div><div className="insight-body"><EchoaMascot /><div className="speech-bubble"><p>{insight}</p><span className="bubble-tail" /></div></div><Link className="primary-button" href="/tutor">Conversar agora <ArrowRight size={17}/></Link></section>
             </div>
           </div>
 
