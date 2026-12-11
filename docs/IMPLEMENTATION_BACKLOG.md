@@ -26,7 +26,7 @@ The product prompt authorizes the full build and orders work in phases. Keep thi
 
 ## Phase 4 — Design system and frontend shell
 
-- [ ] Implement responsive tokens, reusable accessible components, navigation and page shells from the approved references. (Responsive Dashboard and login/register/reset screen exist; remaining routes/components and accessibility review are open.)
+- [ ] Implement responsive tokens, reusable accessible components, navigation and page shells from the approved references. (Dashboard now uses original pixel-style journey art and switches to a full-width map at medium viewport sizes; login/register/reset screens exist. Mobile and authenticated-route review, remaining reusable components and accessibility review are open.)
 - [ ] Create clean transparent brand assets preserving the approved E/wave logo; no screenshot crops as production assets.
 - [ ] Check mobile/tablet/desktop behavior, contrast, focus, reduced motion and light/dark decision.
 
@@ -72,4 +72,4 @@ The product prompt authorizes the full build and orders work in phases. Keep thi
 
 ## Immediate next task
 
-Inspect authenticated journeys at desktop/tablet/mobile sizes and keyboard navigation, then add browser-level coverage for confirmation and password-recovery links. Continue testing adaptive rules against broader synthetic histories before presenting them as assessment. Speaking remains gated on a modality that honors the no-private-data-to-providers constraint. Local PostgreSQL 18.7 runs from ignored `.env` on port 5433; do not use the existing process on port 5432. The pinned local .NET 10 SDK is under ignored `work/.tools`.
+Inspect dashboard and activity routes at narrow-phone/tablet sizes and keyboard navigation, then add browser-level coverage for confirmation and password-recovery links using only synthetic local accounts. Continue testing adaptive rules against broader synthetic histories before presenting them as assessment. Speaking remains gated on a modality that honors the no-private-data-to-providers constraint. Local PostgreSQL 18.7 runs from ignored `.env` on port 5433; do not use the existing process on port 5432. The pinned local .NET 10 SDK is under ignored `work/.tools`.

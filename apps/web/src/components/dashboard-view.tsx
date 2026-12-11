@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight, AudioLines, BookOpen, CalendarDays, Check, ChevronDown,
-  ChevronRight, Flame, Headphones, House, Layers3, Lightbulb, LockKeyhole,
+  ChevronRight, Flame, Headphones, House, Layers3, Lightbulb,
   MessageCircle, Mic2, Pencil, Play, Sparkles, Trophy, ChartNoAxesColumnIncreasing,
 } from "lucide-react";
 import type { DashboardData, PlanStatus, SkillName } from "@/lib/dashboard";
@@ -55,11 +56,7 @@ function JourneyMap({ score }: { score: number | null }) {
   const format = (value: number) => value.toFixed(1);
   return (
     <div className="journey-map" aria-label={`Jornada de inglês: etapa ${format(current)} atual, próxima etapa ${format(next)}`}>
-      <div className="map-sky"><i /><i /><i /><i /></div>
-      <div className="island island-one"><span className="tree">♣</span><span className="flag">⚑</span></div>
-      <div className="island island-two"><span className="tree">♣</span><span className="hero">🧑🏻‍🎓</span></div>
-      <div className="island island-three"><span className="tree">♣</span><span className="lock"><LockKeyhole size={25} /></span></div>
-      <div className="island island-four"><span className="castle">🏰</span><span className="lock"><LockKeyhole size={24} /></span></div>
+      <Image className="journey-art" src="/art/journey-islands.svg" alt="" fill sizes="(max-width: 720px) 100vw, 60vw" aria-hidden="true" />
       <svg className="route" viewBox="0 0 820 250" preserveAspectRatio="none" aria-hidden="true">
         <path d="M90 174 C160 182 170 192 232 176 S320 166 372 176 S445 183 494 166 S579 148 632 149 S708 125 746 119" />
       </svg>
