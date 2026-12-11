@@ -21,7 +21,7 @@ The product prompt authorizes the full build and orders work in phases. Keep thi
 ## Phase 3 — Persistence, authentication and users
 
 - [ ] Add initial Identity schema and EF migration; fresh database and upgrade tests. (All six migrations applied successfully to a new PostgreSQL 18.7 database and EF reports no pending model changes; repeatable upgrade/restore tests remain.)
-- [ ] Implement protected profile/preferences endpoints and resource ownership tests. (`GET`/`PATCH /api/v1/me` and `/perfil` are implemented; authenticated update-and-restore passed against PostgreSQL; cross-account ownership tests remain.)
+- [x] Implement protected profile/preferences endpoints and resource ownership tests. (`GET`/`PATCH /api/v1/me` and `/perfil` are implemented; authenticated profile isolation, vocabulary ownership and activity-attempt ownership are covered by PostgreSQL-backed API tests.)
 - [ ] Add registration, login/logout, confirmation and recovery flows with development mail sink; gate public production email on approved provider. (Development Identity UI and same-origin proxy exist; seeded confirmed-account login passed; registration/confirmation/recovery and logout end-to-end tests remain.)
 
 ## Phase 4 — Design system and frontend shell
@@ -39,7 +39,7 @@ The product prompt authorizes the full build and orders work in phases. Keep thi
 
 - [ ] Implement Listening, Speaking, Reading, Writing, Grammar and Vocabulary activity contracts and attempt lifecycle. (Grammar/Reading/Vocabulary, one browser-synthesized Listening dialogue, and one controlled Writing composition use the idempotent one-answer lifecycle; Speaking and open-ended Writing need richer assessment. Listening has only one item and voice/accent coverage remains limited.)
 - [ ] Persist answers/evidence idempotently and implement deterministic feedback for local content. (Only correctness and timing are persisted; raw answer text is discarded. Completion appends evidence transactionally; proficiency updates remain separate.)
-- [x] Implement a documented spaced-review scheduler with deterministic unit tests and due queue. (Vocabulary card creation, due queue and grade-4 review persisted in PostgreSQL; next interval was one day.)
+- [x] Implement a documented spaced-review scheduler with deterministic unit tests and due queue. (Vocabulary card creation, owner-scoped due queue, idempotent grade-4 review persisted in PostgreSQL; next interval was one day.)
 
 ## Phase 8 — Music
 
@@ -71,4 +71,4 @@ The product prompt authorizes the full build and orders work in phases. Keep thi
 
 ## Immediate next task
 
-Add automated PostgreSQL-backed API integration tests for learner resource ownership, idempotency, and authenticated profile/activity/vocabulary flows, and run them in CI using an isolated service database. The local PostgreSQL 18.7 slice is already running from the ignored `.env` configuration on port 5433; do not use the pre-existing process on port 5432. Local .NET 10.0.405 SDK is pinned in `global.json` and installed under the ignored `work/.tools` directory.
+Continue the next learning-systems slice: expand evidence-based adaptive skill estimates and activity coverage without changing the current rule that completion alone cannot raise proficiency. Speaking remains gated on a modality that can honor the no-private-data-to-providers constraint. The PostgreSQL-backed ownership/idempotency suite is in the API CI job; its remote run for the pending commit must be checked after push. The local PostgreSQL 18.7 slice is running from the ignored `.env` on port 5433; do not use the pre-existing process on port 5432. Local .NET 10.0.405 SDK is pinned in `global.json` and installed under ignored `work/.tools`.

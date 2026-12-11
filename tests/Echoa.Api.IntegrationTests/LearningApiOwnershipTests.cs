@@ -1,0 +1,189 @@
+using System.Net;
+using System.Net.Http.Json;
+using Echoa.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
+
+namespace Echoa.Api.IntegrationTests;
+
+public sealed class LearningApiOwnershipTests
+{
+    [Fact]
+    public async Task AuthenticatedLearners_CannotAccessEachOthersLearningResources_AndSubmissionsAreIdempotent()
+    {
+        var connectionString = RequiredIsolatedTestConnectionString();
+        await using var factory = new EchoaApiFactory(connectionString);
+        using var learnerA = factory.CreateClient();
+        using var learnerB = factory.CreateClient();
+
+        await using (var setupScope = factory.Services.CreateAsyncScope())
+        {
+            var db = setupScope.ServiceProvider.GetRequiredService<EchoaDbContext>();
+            await db.Database.EnsureDeletedAsync();
+            await db.Database.MigrateAsync();
+            var emailA = await CreateConfirmedLearnerAsync(setupScope.ServiceProvider, "owner-a");
+            var emailB = await CreateConfirmedLearnerAsync(setupScope.ServiceProvider, "owner-b");
+            await LoginAsync(learnerA, emailA);
+            await LoginAsync(learnerB, emailB);
+
+        var originalProfileA = await learnerA.GetFromJsonAsync<ProfileResponse>("/api/v1/me");
+        var csrfForProfileB = await RequestCsrfAsync(learnerB);
+        using (var profileUpdate = await SendJsonAsync(learnerB, HttpMethod.Patch, "/api/v1/me",
+            new { displayName = "Owner B Updated", preferredUiLanguage = "en-US" }, csrfToken: csrfForProfileB))
+            Assert.Equal(HttpStatusCode.OK, profileUpdate.StatusCode);
+        var profileB = await learnerB.GetFromJsonAsync<ProfileResponse>("/api/v1/me");
+        var profileAAfterBUpdate = await learnerA.GetFromJsonAsync<ProfileResponse>("/api/v1/me");
+        Assert.Equal("Owner B Updated", profileB!.DisplayName);
+        Assert.Equal(originalProfileA!.DisplayName, profileAAfterBUpdate!.DisplayName);
+        }
+
+        var newCardResponse = await SendJsonAsync(learnerA, HttpMethod.Post,
+            "/api/v1/vocabulary/cards", new { term = "luminous", meaning = "emitindo luz" });
+        Assert.Equal(HttpStatusCode.Created, newCardResponse.StatusCode);
+        var card = await newCardResponse.Content.ReadFromJsonAsync<CardResponse>();
+        Assert.NotNull(card);
+
+        var learnerBQueue = await learnerB.GetFromJsonAsync<ReviewQueueResponse>("/api/v1/vocabulary/reviews");
+        Assert.NotNull(learnerBQueue);
+        Assert.DoesNotContain(learnerBQueue.Cards, item => item.Id == card.Id);
+
+        var foreignReview = await SendJsonAsync(learnerB, HttpMethod.Post,
+            $"/api/v1/vocabulary/cards/{card.Id}/review", new { grade = 4 },
+            idempotencyKey: "foreign-review-1");
+        Assert.Equal(HttpStatusCode.NotFound, foreignReview.StatusCode);
+
+        var reviewKey = "owner-review-" + Guid.NewGuid().ToString("N");
+        var reviewResponse = await SendJsonAsync(learnerA, HttpMethod.Post,
+            $"/api/v1/vocabulary/cards/{card.Id}/review", new { grade = 4 }, idempotencyKey: reviewKey);
+        Assert.Equal(HttpStatusCode.OK, reviewResponse.StatusCode);
+        var replayedReview = await SendJsonAsync(learnerA, HttpMethod.Post,
+            $"/api/v1/vocabulary/cards/{card.Id}/review", new { grade = 4 }, idempotencyKey: reviewKey);
+        Assert.Equal(HttpStatusCode.OK, replayedReview.StatusCode);
+        Assert.True((await replayedReview.Content.ReadFromJsonAsync<ReviewResponse>())!.Replayed);
+
+        var attemptKey = "owner-attempt-" + Guid.NewGuid().ToString("N");
+        var attemptResponse = await SendJsonAsync(learnerA, HttpMethod.Post,
+            "/api/v1/activities/reading-park-01/attempts", new { dailyPlanItemId = (Guid?)null },
+            idempotencyKey: attemptKey);
+        Assert.Equal(HttpStatusCode.Created, attemptResponse.StatusCode);
+        var attempt = await attemptResponse.Content.ReadFromJsonAsync<AttemptResponse>();
+        Assert.NotNull(attempt);
+
+        var replayedAttempt = await SendJsonAsync(learnerA, HttpMethod.Post,
+            "/api/v1/activities/reading-park-01/attempts", new { dailyPlanItemId = (Guid?)null },
+            idempotencyKey: attemptKey);
+        Assert.Equal(HttpStatusCode.OK, replayedAttempt.StatusCode);
+        Assert.Equal(attempt.AttemptId, (await replayedAttempt.Content.ReadFromJsonAsync<AttemptResponse>())!.AttemptId);
+
+        var foreignAnswer = await SendJsonAsync(learnerB, HttpMethod.Put,
+            $"/api/v1/attempts/{attempt.AttemptId}/answer", new { answer = "by the river" });
+        Assert.Equal(HttpStatusCode.NotFound, foreignAnswer.StatusCode);
+        var foreignCompletion = await SendJsonAsync(learnerB, HttpMethod.Post,
+            $"/api/v1/attempts/{attempt.AttemptId}/complete", body: null);
+        Assert.Equal(HttpStatusCode.NotFound, foreignCompletion.StatusCode);
+
+        var answerResponse = await SendJsonAsync(learnerA, HttpMethod.Put,
+            $"/api/v1/attempts/{attempt.AttemptId}/answer", new { answer = "by the river" });
+        Assert.True((await answerResponse.Content.ReadFromJsonAsync<AnswerResponse>())!.IsCorrect);
+        var duplicateAnswer = await SendJsonAsync(learnerA, HttpMethod.Put,
+            $"/api/v1/attempts/{attempt.AttemptId}/answer", new { answer = "an unrelated response" });
+        var duplicateAnswerResult = await duplicateAnswer.Content.ReadFromJsonAsync<AnswerResponse>();
+        Assert.True(duplicateAnswerResult!.IsCorrect);
+        Assert.True(duplicateAnswerResult.Replayed);
+
+        var completion = await SendJsonAsync(learnerA, HttpMethod.Post,
+            $"/api/v1/attempts/{attempt.AttemptId}/complete", body: null);
+        Assert.Equal(HttpStatusCode.OK, completion.StatusCode);
+        var duplicateCompletion = await SendJsonAsync(learnerA, HttpMethod.Post,
+            $"/api/v1/attempts/{attempt.AttemptId}/complete", body: null);
+        Assert.True((await duplicateCompletion.Content.ReadFromJsonAsync<CompletionResponse>())!.Replayed);
+
+        await using var verificationScope = factory.Services.CreateAsyncScope();
+        var verificationDb = verificationScope.ServiceProvider.GetRequiredService<EchoaDbContext>();
+        var evidence = await verificationDb.LearningEvidence.SingleAsync(item => item.AttemptId == attempt.AttemptId);
+        Assert.Equal(evidence.LearnerId, (await verificationDb.ActivityAttempts.SingleAsync(item => item.Id == attempt.AttemptId)).LearnerId);
+        Assert.Equal(1, await verificationDb.LearningEvidence.CountAsync(item => item.AttemptId == attempt.AttemptId));
+        Assert.Equal(1, await verificationDb.ActivityAnswers.CountAsync(item => item.AttemptId == attempt.AttemptId));
+    }
+
+    private static string RequiredIsolatedTestConnectionString()
+    {
+        var connectionString = Environment.GetEnvironmentVariable("ECHOA_TEST_CONNECTION_STRING");
+        if (string.IsNullOrWhiteSpace(connectionString))
+            throw new InvalidOperationException("Set ECHOA_TEST_CONNECTION_STRING to the dedicated disposable echoa_integration_test database.");
+        var database = new NpgsqlConnectionStringBuilder(connectionString).Database;
+        if (!string.Equals(database, "echoa_integration_test", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Integration tests reset only the dedicated echoa_integration_test database.");
+        return connectionString;
+    }
+
+    private static async Task<string> CreateConfirmedLearnerAsync(IServiceProvider services, string prefix)
+    {
+        var manager = services.GetRequiredService<Microsoft.AspNetCore.Identity.UserManager<EchoaUser>>();
+        var suffix = Guid.NewGuid().ToString("N");
+        var email = $"{prefix}-{suffix}@integration.echoa.local";
+        var user = new EchoaUser
+        {
+            UserName = email, Email = email, EmailConfirmed = true,
+            DisplayName = prefix, PreferredUiLanguage = "pt-BR", LearningLanguage = "en"
+        };
+        var result = await manager.CreateAsync(user, "EchoaIntegration9Pass");
+        Assert.True(result.Succeeded, string.Join(", ", result.Errors.Select(error => error.Code)));
+        return email;
+    }
+
+    private static async Task LoginAsync(HttpClient client, string email)
+    {
+        var csrf = await RequestCsrfAsync(client);
+        using var response = await SendJsonAsync(client, HttpMethod.Post,
+            "/api/v1/auth/login?useCookies=true", new { email, password = "EchoaIntegration9Pass" }, csrfToken: csrf);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    private static async Task<string> RequestCsrfAsync(HttpClient client)
+    {
+        var response = await client.GetFromJsonAsync<CsrfResponse>("/api/v1/auth/csrf");
+        Assert.NotNull(response?.RequestToken);
+        return response.RequestToken;
+    }
+
+    private static async Task<HttpResponseMessage> SendJsonAsync(
+        HttpClient client, HttpMethod method, string path, object? body,
+        string? idempotencyKey = null, string? csrfToken = null)
+    {
+        csrfToken ??= await RequestCsrfAsync(client);
+        using var request = new HttpRequestMessage(method, path);
+        request.Headers.Add("X-CSRF-TOKEN", csrfToken);
+        if (idempotencyKey is not null) request.Headers.Add("Idempotency-Key", idempotencyKey);
+        if (body is not null) request.Content = JsonContent.Create(body);
+        return await client.SendAsync(request);
+    }
+
+    private sealed record CsrfResponse(string RequestToken);
+    private sealed record ProfileResponse(Guid Id, string DisplayName, string PreferredUiLanguage);
+    private sealed record CardResponse(Guid Id);
+    private sealed record DueCardResponse(Guid Id);
+    private sealed record ReviewQueueResponse(IReadOnlyList<DueCardResponse> Cards);
+    private sealed record ReviewResponse(bool Replayed);
+    private sealed record AttemptResponse(Guid AttemptId);
+    private sealed record AnswerResponse(bool IsCorrect, bool Replayed);
+    private sealed record CompletionResponse(bool Replayed);
+
+    private sealed class EchoaApiFactory(string connectionString) : WebApplicationFactory<Program>
+    {
+        protected override void ConfigureWebHost(IWebHostBuilder builder)
+        {
+            builder.UseEnvironment("Development");
+            builder.ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(
+                new Dictionary<string, string?>
+                {
+                    ["ConnectionStrings:Echoa"] = connectionString,
+                    ["Echoa:SeedDemoData"] = "false"
+                }));
+        }
+    }
+}

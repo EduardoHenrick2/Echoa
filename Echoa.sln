@@ -23,6 +23,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Echoa.Domain.Tests", "tests
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Echoa.Application.Tests", "tests\Echoa.Application.Tests\Echoa.Application.Tests.csproj", "{E88EEDCD-4FE7-4D80-AEB1-C6217ED65316}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Echoa.Api.IntegrationTests", "tests\Echoa.Api.IntegrationTests\Echoa.Api.IntegrationTests.csproj", "{9262C781-FC70-4266-A81D-2EA54B99B48D}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -105,6 +107,18 @@ Global
 		{E88EEDCD-4FE7-4D80-AEB1-C6217ED65316}.Release|x64.Build.0 = Release|Any CPU
 		{E88EEDCD-4FE7-4D80-AEB1-C6217ED65316}.Release|x86.ActiveCfg = Release|Any CPU
 		{E88EEDCD-4FE7-4D80-AEB1-C6217ED65316}.Release|x86.Build.0 = Release|Any CPU
+		{9262C781-FC70-4266-A81D-2EA54B99B48D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{9262C781-FC70-4266-A81D-2EA54B99B48D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{9262C781-FC70-4266-A81D-2EA54B99B48D}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{9262C781-FC70-4266-A81D-2EA54B99B48D}.Debug|x64.Build.0 = Debug|Any CPU
+		{9262C781-FC70-4266-A81D-2EA54B99B48D}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{9262C781-FC70-4266-A81D-2EA54B99B48D}.Debug|x86.Build.0 = Debug|Any CPU
+		{9262C781-FC70-4266-A81D-2EA54B99B48D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{9262C781-FC70-4266-A81D-2EA54B99B48D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{9262C781-FC70-4266-A81D-2EA54B99B48D}.Release|x64.ActiveCfg = Release|Any CPU
+		{9262C781-FC70-4266-A81D-2EA54B99B48D}.Release|x64.Build.0 = Release|Any CPU
+		{9262C781-FC70-4266-A81D-2EA54B99B48D}.Release|x86.ActiveCfg = Release|Any CPU
+		{9262C781-FC70-4266-A81D-2EA54B99B48D}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -117,5 +131,6 @@ Global
 		{5FE943A9-D8D6-441E-A889-62F83F57C8F7} = {BC2D172B-13BC-136C-CDB1-4B1A687208C4}
 		{671A2CBE-E11C-4706-A459-18E36E91D455} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 		{E88EEDCD-4FE7-4D80-AEB1-C6217ED65316} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
+		{9262C781-FC70-4266-A81D-2EA54B99B48D} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 	EndGlobalSection
 EndGlobal

@@ -11,6 +11,10 @@
 7. Update domain docs/backlog to describe actual implementation and remaining risks.
 8. Inspect status and diff, stage only one independent task, run applicable checks, commit descriptively, verify the hash, and push to `codex/echoa-autonomous-development` when available. One independent task per commit. No `main` push, automatic merge or deployment.
 
+## PostgreSQL API integration tests
+
+The API integration suite runs against a dedicated disposable database named exactly `echoa_integration_test`. Set `ECHOA_TEST_CONNECTION_STRING` to that database before running `dotnet test Echoa.sln -c Release`. The test verifies the exact database name, drops and recreates only that disposable database, then applies migrations. Never point this variable at the local development database (`echoa`) or any shared environment. CI provisions a dedicated PostgreSQL 18.7 service for this job.
+
 ## Parallel work and ownership
 
 The orchestrator assigns file ownership before edits. Prefer read-only parallel research/review when it removes a dependency; otherwise keep implementation sequential. Do not let multiple agents modify shared project files or run competing migrations/formatters. Consolidate changes in the parent branch after each worktree is reviewed.
