@@ -84,3 +84,17 @@ test("music track retries a temporary failure with the keyboard", async ({ page 
   await expect(page.getByRole("heading", { name: "Morning Steps" })).toBeVisible();
   expect(requests).toBe(2);
 });
+
+test("music playback control keeps its label on one line on narrow screens", async ({ page }) => {
+  await page.setViewportSize({ width: 334, height: 796 });
+  await page.route("**/api/echoa/music/tracks/morning-steps-01", route => route.fulfill({
+    status: 200, contentType: "application/json", body: JSON.stringify(track),
+  }));
+  await page.goto("/musicas/morning-steps-01");
+
+  const play = page.getByRole("button", { name: "Reproduzir faixa original" });
+  await expect(play).toHaveCSS("white-space", "nowrap");
+  const height = (await play.boundingBox())?.height;
+  expect(height).toBeLessThan(50);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+});
