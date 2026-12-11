@@ -22,6 +22,7 @@ test("tutor keeps its Echoa identity, message limit and long conversation at all
     await page.goto("/tutor");
     await expect(page.getByRole("heading", { name: "Tutor IA" })).toBeVisible();
     await expect(page.getByText("DEMO LOCAL · SEM LLM")).toBeVisible();
+    await expect(page.getByText(/Mensagens ficam apenas nesta sessão/)).toBeVisible();
     await expect(page.getByRole("link", { name: "Início" })).toHaveAttribute("href", "/");
     await page.getByRole("button", { name: /No café/ }).click();
 
@@ -32,6 +33,9 @@ test("tutor keeps its Echoa identity, message limit and long conversation at all
     await composer.fill("a".repeat(1000));
     await expect(page.getByText("1000/1000 · somente a mensagem atual é processada")).toBeVisible();
     await expect(send).toBeEnabled();
+    await composer.focus();
+    await page.keyboard.press("Tab");
+    await expect(send).toHaveCSS("outline-width", "3px");
     const sendBox = await send.boundingBox();
     expect(sendBox?.width).toBeGreaterThanOrEqual(42);
     expect(sendBox?.height).toBeGreaterThanOrEqual(42);
