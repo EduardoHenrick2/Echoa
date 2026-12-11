@@ -37,7 +37,7 @@ The product prompt authorizes the full build and orders work in phases. Keep thi
 
 ## Phases 6–7 — Competencies, activities, vocabulary
 
-- [ ] Implement Listening, Speaking, Reading, Writing, Grammar and Vocabulary activity contracts and attempt lifecycle. (Grammar/Reading/Vocabulary, one browser-synthesized Listening dialogue, and one controlled Writing composition use the idempotent one-answer lifecycle; Speaking and open-ended Writing need richer assessment. Listening has only one item and voice/accent coverage remains limited.)
+- [ ] Implement Listening, Speaking, Reading, Writing, Grammar and Vocabulary activity contracts and attempt lifecycle. (Grammar/three Reading passages/Vocabulary, one browser-synthesized Listening dialogue, and one controlled Writing composition use the idempotent one-answer lifecycle; Speaking and open-ended Writing need richer assessment. Listening has only one item and voice/accent coverage remains limited.)
 - [ ] Persist answers/evidence idempotently and implement deterministic feedback for local content. (Only correctness and timing are persisted; raw answer text is discarded. Completion appends evidence transactionally; proficiency updates remain separate.)
 - [x] Implement a documented spaced-review scheduler with deterministic unit tests and due queue. (Vocabulary card creation, owner-scoped due queue, idempotent grade-4 review persisted in PostgreSQL; next interval was one day.)
 
@@ -50,7 +50,7 @@ The product prompt authorizes the full build and orders work in phases. Keep thi
 ## Phase 9 — AI tutor; Phase 10 — adaptive proficiency
 
 - [ ] Implement tutor contract and synthetic fake, history context minimization, safety rules and telemetry redaction. (Local deterministic contract, size bound, one-message context, no persistence/provider, and explicit demo UI implemented; safety evaluation against a broader synthetic set remains.)
-- [ ] Implement evidence aggregation, uncertainty/confidence, bounded decimal updates and independently test them.
+- [x] Implement evidence aggregation, uncertainty/confidence, bounded decimal updates and independently test them. (`adaptive-v1` requires three independent activity versions, down-weights repeats/old evidence, stores confidence/count, caps updates and leaves overall proficiency unchanged; heuristic is not psychometrically calibrated.)
 - [ ] Approve age/minor, privacy, retention, international transfer and provider/cost policy before external LLM or speech data flow.
 
 ## Phase 11 — Gamification
@@ -71,4 +71,4 @@ The product prompt authorizes the full build and orders work in phases. Keep thi
 
 ## Immediate next task
 
-Continue the next learning-systems slice: expand evidence-based adaptive skill estimates and activity coverage without changing the current rule that completion alone cannot raise proficiency. Speaking remains gated on a modality that can honor the no-private-data-to-providers constraint. The PostgreSQL-backed ownership/idempotency suite is in the API CI job; its remote run for the pending commit must be checked after push. The local PostgreSQL 18.7 slice is running from the ignored `.env` on port 5433; do not use the pre-existing process on port 5432. Local .NET 10.0.405 SDK is pinned in `global.json` and installed under ignored `work/.tools`.
+Continue validating the provisional adaptive rule against broader synthetic histories and improve assessment quality before presenting values as calibrated proficiency. Speaking remains gated on a modality that honors the no-private-data-to-providers constraint. The PostgreSQL ownership/idempotency/adaptive-threshold suite is in CI; remote runs must be checked after push. Local PostgreSQL 18.7 runs from ignored `.env` on port 5433; do not use the existing process on port 5432. The pinned local .NET 10 SDK is under ignored `work/.tools`.

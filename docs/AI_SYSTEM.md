@@ -10,18 +10,20 @@
 
 ## Proficiency estimate design
 
-Use a 0–10 internal latent estimate per learner/language/skill, accompanied by uncertainty and an algorithm version. A displayed tenth changes only after sufficient new evidence and a bounded, confidence-weighted update; raw activity completion contributes zero by itself. Evidence weight depends on calibrated difficulty, correctness/quality, response type, recency and retained retrieval where available. Repeated nearly identical items are correlated evidence and must be down-weighted.
+Use a 0–10 internal estimate per learner/language/skill, accompanied by confidence and an algorithm version. The provisional `adaptive-v1` updater requires at least three distinct activity-code/version observations for one skill. It retains the latest observation per activity version, weights difficulty and a 30-day recency half-life, raises only when correct evidence challenges above the current estimate, and lowers only when incorrect evidence falls below it. Confidence reflects independent evidence count and recency; each update is capped at 0.5 points and rounded to a tenth. Completion alone contributes zero, and the separate overall proficiency estimate is not changed. These are deterministic engineering heuristics, not calibrated psychometrics or a CEFR assessment.
 
-Candidate update, to validate against synthetic learner histories before product use:
+Current provisional update, covered by synthetic-history unit tests and a PostgreSQL-backed API integration test:
 
 ```text
-target = calibrated_score(evidence, difficulty, skill, activity_type)
-weight = quality × difficulty_confidence × independence × recency
-delta = clamp((target - estimate) × learning_rate × weight, -max_step, +max_step)
+target = clamp(2 × difficulty + 2 × (score - 0.5), 0, 10)
+target = max(estimate, target) for correct evidence; min(estimate, target) otherwise
+weight = (0.75 + 0.05 × difficulty) × 0.5^(age_days / 30)
+confidence = independent_count / (independent_count + 4) × mean_recency
+delta = clamp((weighted_target - estimate) × 0.15 × confidence, -0.5, +0.5)
 new_estimate = clamp(estimate + delta, 0, 10)
 ```
 
-Store `evidence_count`, uncertainty/confidence, source window and algorithm version with snapshots. Do not claim calibrated CEFR alignment without expert-reviewed anchors and validation data. Thresholds, learning rate and display precision are product/assessment decisions and must be empirically validated before live scoring.
+Persistence stores the independent evidence count, confidence, update time and algorithm version. Continue validating thresholds and synthetic histories; add calibrated quality/difficulty evidence before presenting this as an assessment. Do not claim CEFR alignment without expert-reviewed anchors and validation data.
 
 ## Spaced repetition
 

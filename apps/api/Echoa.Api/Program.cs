@@ -5,6 +5,7 @@ using Echoa.Domain.Learning;
 using Echoa.Application.Tutor;
 using Echoa.Application.Activities;
 using Echoa.Application.Music;
+using Echoa.Application.Estimation;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -19,6 +20,7 @@ builder.Services.AddDbContext<EchoaDbContext>(options =>
 builder.Services.AddSingleton<ITutorTextProvider, SyntheticTutorTextProvider>();
 builder.Services.AddSingleton<LearningActivityCatalog>();
 builder.Services.AddSingleton<OriginalMusicCatalog>();
+builder.Services.AddSingleton<AdaptiveSkillEstimator>();
 builder.Services.AddScoped<DevelopmentDemoSeeder>();
 builder.Services.AddIdentityApiEndpoints<EchoaUser>(options =>
 {
@@ -174,7 +176,7 @@ app.MapGet("/api/v1/dashboard", async (
         .ToListAsync(cancellationToken);
     var competencies = Enum.GetValues<LearningSkill>().Select(skill =>
     {
-        var estimate = estimates.SingleOrDefault(item => item.Skill == skill);
+        var estimate = estimates.Where(item => item.Skill == skill).OrderByDescending(item => item.UpdatedAt).FirstOrDefault();
         return new { skill = skill.ToString(), value = estimate?.Value, confidence = estimate?.Confidence };
     });
 
@@ -484,7 +486,7 @@ app.MapPut("/api/v1/attempts/{attemptId:guid}/answer", async (
 
 app.MapPost("/api/v1/attempts/{attemptId:guid}/complete", async (
     Guid attemptId, ClaimsPrincipal principal, UserManager<EchoaUser> users,
-    EchoaDbContext db, CancellationToken cancellationToken) =>
+    EchoaDbContext db, AdaptiveSkillEstimator estimator, CancellationToken cancellationToken) =>
 {
     var user = await users.GetUserAsync(principal);
     if (user is null) return Results.NotFound();
@@ -506,7 +508,39 @@ app.MapPost("/api/v1/attempts/{attemptId:guid}/complete", async (
     var completedAt = DateTimeOffset.UtcNow;
     var score = answer.IsCorrect ? 1m : 0m;
     attempt.Complete(score, completedAt);
-    db.LearningEvidence.Add(LearningEvidence.FromCompletedAttempt(attempt, "deterministic-text-v1"));
+    var newEvidence = LearningEvidence.FromCompletedAttempt(attempt, "deterministic-text-v1");
+    db.LearningEvidence.Add(newEvidence);
+    var observations = await (from evidence in db.LearningEvidence.AsNoTracking()
+                              join sourceAttempt in db.ActivityAttempts.AsNoTracking() on evidence.AttemptId equals sourceAttempt.Id
+                              where evidence.LearnerId == user.Id
+                                  && evidence.LanguageCode == attempt.LanguageCode
+                                  && evidence.Skill == attempt.Skill
+                              select new SkillEvidenceObservation(
+                                  sourceAttempt.ActivityCode, sourceAttempt.ActivityVersion, evidence.Skill,
+                                  evidence.Difficulty, evidence.Score, evidence.ObservedAt))
+        .ToListAsync(cancellationToken);
+    observations.Add(new SkillEvidenceObservation(
+        attempt.ActivityCode, attempt.ActivityVersion, newEvidence.Skill,
+        newEvidence.Difficulty, newEvidence.Score, newEvidence.ObservedAt));
+    var currentEstimate = await db.SkillEstimates
+        .Where(item => item.LearnerId == user.Id && item.LanguageCode == attempt.LanguageCode && item.Skill == attempt.Skill)
+        .OrderByDescending(item => item.UpdatedAt)
+        .FirstOrDefaultAsync(cancellationToken);
+    var estimateUpdate = estimator.Update(attempt.Skill, currentEstimate?.Value, observations, completedAt);
+    if (estimateUpdate is not null)
+    {
+        if (currentEstimate is null)
+        {
+            db.SkillEstimates.Add(SkillEstimate.Create(
+                user.Id, attempt.LanguageCode, attempt.Skill, estimateUpdate.Value, estimateUpdate.Confidence,
+                AdaptiveSkillEstimator.AlgorithmVersion, completedAt, estimateUpdate.EvidenceCount));
+        }
+        else
+        {
+            currentEstimate.ApplyEvidenceUpdate(estimateUpdate.Value, estimateUpdate.Confidence,
+                estimateUpdate.EvidenceCount, AdaptiveSkillEstimator.AlgorithmVersion, completedAt);
+        }
+    }
     if (attempt.DailyPlanItemId is Guid planItemId)
     {
         var planItem = await db.DailyPlanItems.SingleAsync(

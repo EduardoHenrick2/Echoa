@@ -19,6 +19,7 @@ public sealed class LearningApiOwnershipTests
         await using var factory = new EchoaApiFactory(connectionString);
         using var learnerA = factory.CreateClient();
         using var learnerB = factory.CreateClient();
+        Guid learnerAId;
 
         await using (var setupScope = factory.Services.CreateAsyncScope())
         {
@@ -31,6 +32,7 @@ public sealed class LearningApiOwnershipTests
             await LoginAsync(learnerB, emailB);
 
         var originalProfileA = await learnerA.GetFromJsonAsync<ProfileResponse>("/api/v1/me");
+        learnerAId = originalProfileA!.Id;
         var csrfForProfileB = await RequestCsrfAsync(learnerB);
         using (var profileUpdate = await SendJsonAsync(learnerB, HttpMethod.Patch, "/api/v1/me",
             new { displayName = "Owner B Updated", preferredUiLanguage = "en-US" }, csrfToken: csrfForProfileB))
@@ -104,10 +106,46 @@ public sealed class LearningApiOwnershipTests
 
         await using var verificationScope = factory.Services.CreateAsyncScope();
         var verificationDb = verificationScope.ServiceProvider.GetRequiredService<EchoaDbContext>();
+        var adaptiveBeforeIndependentEvidence = await verificationDb.SkillEstimates
+            .Where(item => item.LearnerId == learnerAId
+                && item.LanguageCode == "en" && item.Skill == Echoa.Domain.Learning.LearningSkill.Reading)
+            .ToListAsync();
+        Assert.Empty(adaptiveBeforeIndependentEvidence);
+
+        await CompleteActivityAsync(learnerA, "reading-market-01", "oranges and bread");
+        var afterTwoActivities = await verificationDb.SkillEstimates
+            .Where(item => item.LanguageCode == "en" && item.Skill == Echoa.Domain.Learning.LearningSkill.Reading)
+            .ToListAsync();
+        Assert.Empty(afterTwoActivities);
+
+        await CompleteActivityAsync(learnerA, "reading-library-01", "a history book");
+
         var evidence = await verificationDb.LearningEvidence.SingleAsync(item => item.AttemptId == attempt.AttemptId);
         Assert.Equal(evidence.LearnerId, (await verificationDb.ActivityAttempts.SingleAsync(item => item.Id == attempt.AttemptId)).LearnerId);
         Assert.Equal(1, await verificationDb.LearningEvidence.CountAsync(item => item.AttemptId == attempt.AttemptId));
         Assert.Equal(1, await verificationDb.ActivityAnswers.CountAsync(item => item.AttemptId == attempt.AttemptId));
+        var adaptiveEstimate = await verificationDb.SkillEstimates.SingleAsync(item =>
+            item.LearnerId == evidence.LearnerId && item.LanguageCode == "en"
+            && item.Skill == Echoa.Domain.Learning.LearningSkill.Reading);
+        Assert.Equal(3, adaptiveEstimate.EvidenceCount);
+        Assert.Equal("adaptive-v1", adaptiveEstimate.AlgorithmVersion);
+        Assert.True(adaptiveEstimate.Value > 5m);
+    }
+
+    private static async Task CompleteActivityAsync(HttpClient client, string activityCode, string answer)
+    {
+        using var create = await SendJsonAsync(client, HttpMethod.Post,
+            $"/api/v1/activities/{activityCode}/attempts", new { dailyPlanItemId = (Guid?)null },
+            idempotencyKey: "adaptive-" + Guid.NewGuid().ToString("N"));
+        Assert.Equal(HttpStatusCode.Created, create.StatusCode);
+        var attempt = await create.Content.ReadFromJsonAsync<AttemptResponse>();
+        Assert.NotNull(attempt);
+        using var submitted = await SendJsonAsync(client, HttpMethod.Put,
+            $"/api/v1/attempts/{attempt.AttemptId}/answer", new { answer });
+        Assert.Equal(HttpStatusCode.OK, submitted.StatusCode);
+        using var completed = await SendJsonAsync(client, HttpMethod.Post,
+            $"/api/v1/attempts/{attempt.AttemptId}/complete", body: null);
+        Assert.Equal(HttpStatusCode.OK, completed.StatusCode);
     }
 
     private static string RequiredIsolatedTestConnectionString()

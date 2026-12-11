@@ -297,6 +297,9 @@ namespace Echoa.Infrastructure.Persistence.Migrations
                         .HasPrecision(4, 3)
                         .HasColumnType("numeric(4,3)");
 
+                    b.Property<int>("EvidenceCount")
+                        .HasColumnType("integer");
+
                     b.Property<string>("LanguageCode")
                         .IsRequired()
                         .HasMaxLength(16)

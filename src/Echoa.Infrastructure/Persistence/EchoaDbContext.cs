@@ -39,6 +39,7 @@ public sealed class EchoaDbContext(DbContextOptions<EchoaDbContext> options)
             entity.Property(estimate => estimate.LanguageCode).HasMaxLength(16).IsRequired();
             entity.Property(estimate => estimate.Value).HasPrecision(4, 2);
             entity.Property(estimate => estimate.Confidence).HasPrecision(4, 3);
+            entity.Property(estimate => estimate.EvidenceCount).IsRequired();
             entity.Property(estimate => estimate.AlgorithmVersion).HasMaxLength(32).IsRequired();
             entity.Property(estimate => estimate.UpdatedAt).IsRequired();
             entity.HasIndex(estimate => new { estimate.LearnerId, estimate.LanguageCode, estimate.Skill, estimate.AlgorithmVersion }).IsUnique();

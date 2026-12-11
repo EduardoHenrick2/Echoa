@@ -16,7 +16,7 @@
 4. **ActivityAttempt** (learner, definition version, state/timestamps, idempotency key, score/feedback summary).
 5. **AnswerRecord** (attempt, item reference, response/result; store text only where needed and access-controlled).
 6. **LearningEvidence** (learner, skill, source attempt, difficulty, correctness/quality, observed time, scoring version; append-only).
-7. **SkillEstimate** (learner, language, skill, estimate value, uncertainty/confidence, evidence window and algorithm version).
+7. **SkillEstimate** (learner, language, skill, estimate value, confidence, independent evidence count, update time and algorithm version).
 8. **ProficiencyEstimate** (separately assessed overall learner/language score, confidence and algorithm version; not the arithmetic mean of the six skill rows).
 9. **VocabularyItem / ReviewSchedule** (learner, language, normalized term, source context/license, due time, recall grade, algorithm version).
 10. **DailyPlanItem** (learner, language, study date, stable position, activity label/detail, bounded duration, pending/available/in-progress/completed state and timestamps). Current v1 uses the UTC calendar date; a learner timezone preference is still needed.
