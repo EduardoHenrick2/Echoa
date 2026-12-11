@@ -33,4 +33,26 @@ public sealed class DailyPlanPlannerTests
         Assert.Equal(LearningSkill.Writing, plan[0].Skill);
         Assert.DoesNotContain(plan, item => item.Skill == LearningSkill.Speaking);
     }
+
+    [Theory]
+    [InlineData(5, 1)]
+    [InlineData(30, 3)]
+    [InlineData(60, 5)]
+    [InlineData(240, 5)]
+    public void Create_matches_the_selected_daily_minutes_target(int target, int expectedActivities)
+    {
+        var plan = _planner.Create([], target);
+
+        Assert.Equal(expectedActivities, plan.Count);
+        Assert.Equal(target, plan.Sum(item => item.DurationMinutes));
+        Assert.All(plan, item => Assert.InRange(item.DurationMinutes, 1, 240));
+    }
+
+    [Theory]
+    [InlineData(4)]
+    [InlineData(241)]
+    public void Create_rejects_daily_targets_outside_supported_ranges(int target)
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => _planner.Create([], target));
+    }
 }

@@ -401,7 +401,11 @@ app.MapGet("/api/v1/dashboard", async (
         .ToListAsync(cancellationToken);
     if (items.Count == 0)
     {
-        var suggestions = planPlanner.Create(estimates);
+        var dailyMinutesTarget = await db.LearnerGoals.AsNoTracking()
+            .Where(goal => goal.LearnerId == user.Id)
+            .Select(goal => (int?)goal.DailyMinutesTarget)
+            .SingleOrDefaultAsync(cancellationToken) ?? 60;
+        var suggestions = planPlanner.Create(estimates, dailyMinutesTarget);
         db.DailyPlanItems.AddRange(suggestions.Select((suggestion, index) => DailyPlanItem.Create(
             user.Id, user.LearningLanguage, today, index, suggestion.Title, suggestion.Detail,
             suggestion.DurationMinutes, index == 0 ? DailyPlanStatus.Available : DailyPlanStatus.Pending,

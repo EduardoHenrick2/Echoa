@@ -18,7 +18,7 @@ Each implementation commit was checked with `git diff --check` before push.
 
 - Web: `npm run typecheck`, `npm run lint`, and `npm run build` passed with `/evolucao`, `/musicas` and `/musicas/[trackCode]` routes included.
 - Web production dependency audit: `npm audit --omit=dev --audit-level=moderate` reported zero vulnerabilities.
-- API: most recent .NET 10 Release solution tests passed: 38 domain, 37 application and four PostgreSQL-backed API integration tests (79 total), with no build warnings/errors.
+- API: most recent .NET 10 Release solution tests passed: 38 domain, 43 application and four PostgreSQL-backed API integration tests (85 total), with no build warnings/errors.
 - API/EF: EF applied the adaptive evidence-count migration to the isolated PostgreSQL 18.7 integration database, and `has-pending-model-changes` reports no pending changes.
 - Database-backed local flow: Development demo login set the Identity cookie; authenticated Dashboard returned Gabriel and five plan items. Profile PATCH changed and restored the display name. Music catalog/detail returned the original demo content; its cloze attempt scored 1, completed, and wrote one evidence row. Vocabulary card creation appeared in the due queue; grade 4 persisted a one-day interval. PostgreSQL row counts after the checks were one demo user, one vocabulary card, one review record and one evidence record.
 - Same-origin web proxy: CSRF/login returned 200 with the `echoa.auth` cookie; Dashboard and Music APIs returned authenticated data. `/`, `/perfil`, `/musicas` and `/musicas/morning-steps-01` returned HTTP 200. The new `/evolucao` route passed production build and its API data/ownership is covered by the PostgreSQL-backed integration test; browser rendering is not yet manually inspected.
@@ -41,6 +41,7 @@ Each implementation commit was checked with `git diff --check` before push.
 - New-learner plan regression: first authenticated Dashboard request generates five unique supported activities, prioritizes the lowest supported competency, exposes one available item and persists the plan once; a repeated request returns the same IDs.
 - OpenAPI configuration regression: production `/openapi/v1.json` responds only when `Echoa:OpenApi:Enabled` is explicitly true; development remains enabled by default.
 - Learner-goal regression: domain checks cover target bounds and UTC timestamps; PostgreSQL integration checks unset defaults, owner isolation and validation errors. The .NET Release suite passed (79 tests), web typecheck/lint/production build passed, and EF reports no pending model changes. Integration tests apply the new migration only to the disposable `echoa_integration_test` database; the local development database was not migrated.
+- Goal-personalized plan regression: deterministic planner tests verify the chosen target controls plan duration and activity count; PostgreSQL integration verifies a 30-minute goal generates a 30-minute plan while a learner without a configured goal receives the default 60-minute plan. Full suite: 85 tests.
 
 ## Required validation as the application appears
 

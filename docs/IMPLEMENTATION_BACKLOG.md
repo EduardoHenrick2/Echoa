@@ -32,7 +32,7 @@ The product prompt authorizes the full build and orders work in phases. Keep thi
 
 ## Phase 5 — Dashboard and learning journey
 
-- [ ] Implement data-backed greeting, daily plan, next activity, journey, separate proficiency/game metrics, six skill summaries and Echoa insight. (Dashboard now creates a balanced five-item plan for new learners, prioritizes the weakest supported estimate, persists it idempotently per learner/day, and exposes real XP/level. Learners can configure daily-minute and weekly-active-day targets at `/metas`; progress uses UTC dates and approximate completed-activity duration. Goal-based plan personalization and deeper analytics remain open.)
+- [ ] Implement data-backed greeting, daily plan, next activity, journey, separate proficiency/game metrics, six skill summaries and Echoa insight. (Dashboard creates a plan once per learner/day, prioritizes the weakest supported estimate, and allocates the selected daily-minute target across the available activities. It exposes real XP/level; progress uses UTC dates and approximate completed-activity duration. A goal change applies when the next daily plan is generated; existing plans retain their activity state. Deeper analytics remain open.)
 - [x] Add an owner-scoped progress history view with weekly activity totals, skill estimate confidence and recent scored evidence. (API limits the recent history window, excludes answer text, and displays the provisional-estimate caveat.)
 - [x] Seed clearly identified demo learner/content fixtures; no demo scores presented as production assessments. (Development-only seed and live PostgreSQL data verified; Dashboard labels it as demonstration.)
 

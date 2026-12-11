@@ -16,9 +16,11 @@ public sealed class DailyPlanPlanner
         new("Escrita", "Uma frase sobre ontem", 10, "writing-yesterday-01", LearningSkill.Writing)
     ];
 
-    public IReadOnlyList<DailyPlanSuggestion> Create(IEnumerable<SkillEstimate> estimates)
+    public IReadOnlyList<DailyPlanSuggestion> Create(IEnumerable<SkillEstimate> estimates, int dailyMinutesTarget = 60)
     {
         ArgumentNullException.ThrowIfNull(estimates);
+        if (dailyMinutesTarget is < 5 or > 240)
+            throw new ArgumentOutOfRangeException(nameof(dailyMinutesTarget), "Daily target must be between 5 and 240 minutes.");
         var supportedSkills = Activities.Select(activity => activity.Skill).ToHashSet();
         var weakestSkill = estimates.Where(estimate => supportedSkills.Contains(estimate.Skill))
             .OrderBy(estimate => estimate.Value)
@@ -26,9 +28,26 @@ public sealed class DailyPlanPlanner
             .Select(estimate => (LearningSkill?)estimate.Skill)
             .FirstOrDefault();
 
-        return Activities
+        var ordered = Activities
             .OrderBy(activity => activity.Skill == weakestSkill ? 0 : 1)
             .ThenBy(activity => Array.IndexOf(Activities, activity))
             .ToArray();
+        var activityCount = Math.Min(ordered.Length, (dailyMinutesTarget + 11) / 12);
+        var selected = ordered.Take(activityCount).ToArray();
+        var weightTotal = selected.Sum(activity => activity.DurationMinutes);
+        var allocations = selected.Select((activity, index) => new
+        {
+            Index = index,
+            Minutes = dailyMinutesTarget * activity.DurationMinutes / weightTotal,
+            Remainder = dailyMinutesTarget * activity.DurationMinutes % weightTotal
+        }).ToArray();
+        var extraMinutes = dailyMinutesTarget - allocations.Sum(item => item.Minutes);
+        var extraIndices = allocations.OrderByDescending(item => item.Remainder).ThenBy(item => item.Index)
+            .Take(extraMinutes).Select(item => item.Index).ToHashSet();
+
+        return selected.Select((activity, index) => activity with
+        {
+            DurationMinutes = allocations[index].Minutes + (extraIndices.Contains(index) ? 1 : 0)
+        }).ToArray();
     }
 }
