@@ -56,6 +56,23 @@ export default function ProfileView() {
     finally { setBusy(false); }
   }
 
+  async function downloadDataExport() {
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const response = await fetch("/api/echoa/me/export", { cache: "no-store" });
+      if (!response.ok) throw new Error(response.status === 401 ? "Sua sessão expirou. Entre novamente." : "Não foi possível preparar a cópia dos dados.");
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "echoa-data-export.json";
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setNotice("Sua cópia de dados foi baixada.");
+    } catch (reason) { setError(reason instanceof Error ? reason.message : "Falha ao exportar os dados."); }
+    finally { setBusy(false); }
+  }
+
   return <main className="lesson-shell"><div className="lesson-content profile-content">
     <Link href="/" className="profile-back"><ArrowLeft size={16}/> Voltar ao início</Link>
     <header className="vocabulary-heading"><div><span className="eyebrow"><span className="eyebrow-dot"/> SUA CONTA</span><h1>Perfil e preferências</h1><p>Atualize como a Echoa se dirige a você.</p></div></header>
@@ -66,6 +83,7 @@ export default function ProfileView() {
         <label>Idioma de aprendizagem<input value={profile.learningLanguage.toUpperCase()} readOnly aria-describedby="learning-language-note"/><small id="learning-language-note">O idioma de aprendizagem não pode ser alterado enquanto o catálogo disponível é inglês.</small></label>
         {error && <p className="profile-error" role="alert">{error}</p>}{notice && <p className="profile-success" role="status"><Check size={15}/>{notice}</p>}
         <button className="primary-button" type="submit" disabled={busy || !name.trim()}>{busy ? "Salvando…" : "Salvar preferências"}</button>
+        <button className="profile-export" type="button" disabled={busy} onClick={() => void downloadDataExport()}>Baixar uma cópia dos meus dados</button>
         <button className="profile-logout" type="button" disabled={busy} onClick={logout}>Sair da conta</button>
       </form> : <p className="lesson-loading" role={error ? "alert" : "status"}>{error || "Carregando perfil…"}</p>}
     </section>

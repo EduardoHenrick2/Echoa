@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
+using System.Text.Json;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -191,6 +192,69 @@ app.MapPatch("/api/v1/me", async (
         return Results.Problem("Não foi possível salvar as preferências.", statusCode: StatusCodes.Status400BadRequest);
     return Results.Ok(new { user.DisplayName, user.PreferredUiLanguage, user.LearningLanguage });
 }).RequireAuthorization().WithName("UpdateCurrentLearner").WithTags("Learner");
+
+app.MapGet("/api/v1/me/export", async (
+    ClaimsPrincipal principal, UserManager<EchoaUser> users, EchoaDbContext db, HttpContext context,
+    CancellationToken cancellationToken) =>
+{
+    var user = await users.GetUserAsync(principal);
+    if (user is null) return Results.NotFound();
+    context.Response.Headers.CacheControl = "no-store";
+
+    var export = new
+    {
+        schemaVersion = "1.0",
+        exportedAt = DateTimeOffset.UtcNow,
+        account = new { user.Id, user.Email, user.DisplayName, user.PreferredUiLanguage, user.LearningLanguage },
+        learning = new
+        {
+            attempts = await db.ActivityAttempts.AsNoTracking().Where(item => item.LearnerId == user.Id)
+                .OrderBy(item => item.StartedAt)
+                .Select(item => new { item.Id, item.LanguageCode, item.ActivityCode, item.ActivityVersion,
+                    skill = item.Skill.ToString(), item.Difficulty, status = item.Status.ToString(),
+                    item.Score, item.StartedAt, item.CompletedAt }).ToListAsync(cancellationToken),
+            evidence = await db.LearningEvidence.AsNoTracking().Where(item => item.LearnerId == user.Id)
+                .OrderBy(item => item.ObservedAt)
+                .Select(item => new { item.Id, item.AttemptId, item.LanguageCode, skill = item.Skill.ToString(),
+                    item.Difficulty, item.Score, item.ScoringVersion, item.ObservedAt }).ToListAsync(cancellationToken),
+            skillEstimates = await db.SkillEstimates.AsNoTracking().Where(item => item.LearnerId == user.Id)
+                .Select(item => new { item.LanguageCode, skill = item.Skill.ToString(), item.Value,
+                    item.Confidence, item.EvidenceCount, item.AlgorithmVersion, item.UpdatedAt }).ToListAsync(cancellationToken),
+            proficiencyEstimates = await db.ProficiencyEstimates.AsNoTracking().Where(item => item.LearnerId == user.Id)
+                .Select(item => new { item.LanguageCode, item.Value, item.Confidence, item.AlgorithmVersion, item.UpdatedAt })
+                .ToListAsync(cancellationToken),
+            dailyPlan = await db.DailyPlanItems.AsNoTracking().Where(item => item.LearnerId == user.Id)
+                .OrderBy(item => item.PlanDate).ThenBy(item => item.Position)
+                .Select(item => new { item.PlanDate, item.Position, item.Title, item.Detail, item.ActivityCode,
+                    item.DurationMinutes, status = item.Status.ToString(), item.StartedAt, item.CompletedAt })
+                .ToListAsync(cancellationToken)
+        },
+        vocabulary = new
+        {
+            cards = await db.VocabularyReviewCards.AsNoTracking().Where(item => item.LearnerId == user.Id)
+                .OrderBy(item => item.Term)
+                .Select(item => new { item.Id, item.LanguageCode, item.Term, item.Meaning, item.IntervalDays,
+                    item.EaseFactor, item.RepetitionCount, item.DueDate, item.LastReviewedAt }).ToListAsync(cancellationToken),
+            reviews = await db.VocabularyReviewRecords.AsNoTracking().Where(item => item.LearnerId == user.Id)
+                .OrderBy(item => item.ReviewedAt)
+                .Select(item => new { item.CardId, item.Grade, item.IntervalDays, item.DueDate, item.ReviewedAt })
+                .ToListAsync(cancellationToken)
+        },
+        gamification = new
+        {
+            experience = await db.ExperienceLedger.AsNoTracking().Where(item => item.LearnerId == user.Id)
+                .OrderBy(item => item.EarnedAt)
+                .Select(item => new { item.Points, item.Rule, item.EarnedAt }).ToListAsync(cancellationToken),
+            achievements = await db.AchievementAwards.AsNoTracking().Where(item => item.LearnerId == user.Id)
+                .OrderBy(item => item.EarnedAt)
+                .Select(item => new { item.AchievementCode, item.EarnedAt }).ToListAsync(cancellationToken)
+        }
+    };
+
+    var bytes = JsonSerializer.SerializeToUtf8Bytes(export,
+        new JsonSerializerOptions(JsonSerializerDefaults.Web) { WriteIndented = true });
+    return Results.File(bytes, "application/json", $"echoa-data-export-{DateTime.UtcNow:yyyy-MM-dd}.json");
+}).RequireAuthorization().WithName("ExportCurrentLearnerData").WithTags("Learner");
 
 app.MapGet("/api/v1/dashboard", async (
     ClaimsPrincipal principal,

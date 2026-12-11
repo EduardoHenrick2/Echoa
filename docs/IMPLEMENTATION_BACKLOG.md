@@ -65,7 +65,7 @@ The product prompt authorizes the full build and orders work in phases. Keep thi
 
 ## Phases 13–14 — Security, performance and production readiness
 
-- [ ] Threat model, abuse/rate controls, dependency/secret scan, resource-level auth checks, privacy export/deletion.
+- [ ] Threat model, abuse/rate controls, dependency/secret scan, resource-level auth checks, privacy export/deletion. (Authenticated, no-store JSON export covers account, learning, vocabulary and gamification data while excluding answer records; account deletion and remaining threat-model controls are open.)
 - [ ] Measure performance and add cache/queue/storage only for a proved bottleneck/use case.
 - [ ] Complete E2E, responsive, accessibility, migration/restore and recovery checks.
 - [ ] Production hosting, paid services and deployment require separate authorization.

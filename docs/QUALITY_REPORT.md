@@ -33,6 +33,7 @@ Each implementation commit was checked with `git diff --check` before push.
 - `npm ci` reports peer-range warnings because ESLint 10 is current while several ESLint plugins nested under `eslint-config-next@16.5.1` still declare support only through ESLint 9. ESLint typecheck/lint/build all pass; keep this compatibility watch visible.
 - Gamification validation: domain tests verify bounded XP, level thresholds, UTC streak boundaries/deduplication and achievement thresholds; PostgreSQL integration verifies one award per attempt, same-point replay, first-activity award idempotency, null for unearned milestones and learner isolation. Adaptive-estimator synthetic histories cover correlated repeats, newest evidence, recency decay and 100 contradictory records at both scale bounds. Full .NET Release suite (62 tests) and Web typecheck/lint/production build pass; EF reports no pending model changes.
 - Recovery-flow regression: isolated PostgreSQL integration account receives a reset code through the in-memory mail sink; unknown emails receive the same status without a message, malformed and cross-account codes are rejected, a valid code changes the password, and replaying the consumed code fails.
+- Privacy export regression: two authenticated test learners receive only their own export, expected learning/vocabulary data is present, submitted answer text is absent, the response is a JSON attachment, and logout makes the endpoint return 401.
 
 ## Required validation as the application appears
 

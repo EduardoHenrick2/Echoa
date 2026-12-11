@@ -169,6 +169,25 @@ public sealed class LearningApiOwnershipTests
         Assert.Equal(1, dashboardB.GameLevel);
         Assert.Equal(0, dashboardB.StreakDays);
 
+        using var exportA = await learnerA.GetAsync("/api/v1/me/export");
+        using var exportB = await learnerB.GetAsync("/api/v1/me/export");
+        Assert.Equal(HttpStatusCode.OK, exportA.StatusCode);
+        Assert.Equal("application/json", exportA.Content.Headers.ContentType?.MediaType);
+        Assert.Equal("attachment", exportA.Content.Headers.ContentDisposition?.DispositionType);
+        var exportAText = await exportA.Content.ReadAsStringAsync();
+        using var exportAJson = System.Text.Json.JsonDocument.Parse(exportAText);
+        using var exportBJson = System.Text.Json.JsonDocument.Parse(await exportB.Content.ReadAsStringAsync());
+        var exportARoot = exportAJson.RootElement;
+        var exportBRoot = exportBJson.RootElement;
+        Assert.Equal("1.0", exportARoot.GetProperty("schemaVersion").GetString());
+        Assert.Equal(emailA, exportARoot.GetProperty("account").GetProperty("email").GetString());
+        Assert.Equal(3, exportARoot.GetProperty("learning").GetProperty("attempts").GetArrayLength());
+        Assert.Equal(3, exportARoot.GetProperty("learning").GetProperty("evidence").GetArrayLength());
+        Assert.Equal(1, exportARoot.GetProperty("vocabulary").GetProperty("cards").GetArrayLength());
+        Assert.Empty(exportBRoot.GetProperty("learning").GetProperty("attempts").EnumerateArray());
+        Assert.Empty(exportBRoot.GetProperty("vocabulary").GetProperty("cards").EnumerateArray());
+        Assert.DoesNotContain("by the river", exportAText, StringComparison.OrdinalIgnoreCase);
+
         using var forgot = await SendJsonAsync(learnerA, HttpMethod.Post, "/api/v1/auth/forgotPassword", new { email = emailA });
         Assert.Equal(HttpStatusCode.OK, forgot.StatusCode);
         var mailCountAfterKnownRequest = factory.EmailSender.Messages.Count;
@@ -214,6 +233,8 @@ public sealed class LearningApiOwnershipTests
         Assert.Equal(HttpStatusCode.OK, logout.StatusCode);
         using var afterLogout = await newPasswordClient.GetAsync("/api/v1/me");
         Assert.Equal(HttpStatusCode.Unauthorized, afterLogout.StatusCode);
+        using var exportAfterLogout = await newPasswordClient.GetAsync("/api/v1/me/export");
+        Assert.Equal(HttpStatusCode.Unauthorized, exportAfterLogout.StatusCode);
     }
 
     private static async Task CompleteActivityAsync(HttpClient client, string activityCode, string answer)
