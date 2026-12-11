@@ -15,7 +15,7 @@ const navigation = [
   { label: "Início", icon: House }, { label: "Lições", icon: BookOpen },
   { label: "Músicas", icon: AudioLines }, { label: "Tutor IA", icon: MessageCircle },
   { label: "Vocabulário", icon: Layers3 }, { label: "Evolução", icon: ChartNoAxesColumnIncreasing },
-  { label: "Conquistas", icon: Trophy }, { label: "Agenda", icon: CalendarDays },
+  { label: "Conquistas", icon: Trophy }, { label: "Metas", icon: CalendarDays }, { label: "Agenda", icon: CalendarDays },
 ];
 
 const mobileNavigationLabels: Record<string, string> = {
@@ -26,6 +26,7 @@ const mobileNavigationLabels: Record<string, string> = {
   "Vocabulário": "Palavras",
   "Evolução": "Evolução",
   "Conquistas": "Prêmios",
+  "Metas": "Metas",
   "Agenda": "Agenda",
 };
 
@@ -115,7 +116,7 @@ export default function DashboardView({ data }: { data: DashboardData }) {
       </header>
 
       <aside className="sidebar" aria-label="Navegação principal">
-        <nav>{navigation.map(({ label, icon: Icon }) => ["Vocabulário", "Tutor IA", "Lições", "Músicas", "Evolução", "Conquistas"].includes(label) ? <Link key={label} href={label === "Vocabulário" ? "/vocabulario" : label === "Tutor IA" ? "/tutor" : label === "Lições" ? "/licoes" : label === "Músicas" ? "/musicas" : label === "Evolução" ? "/evolucao" : "/conquistas"} aria-label={label} aria-current={activeNav === label ? "page" : undefined} className={`nav-item ${activeNav === label ? "selected" : ""}`}><Icon size={22} strokeWidth={2.1} /><NavigationLabel label={label} /></Link> : <button key={label} aria-label={label} aria-current={activeNav === label ? "page" : undefined} className={`nav-item ${activeNav === label ? "selected" : ""}`} onClick={() => setActiveNav(label)}><Icon size={22} strokeWidth={2.1} /><NavigationLabel label={label} />{activeNav === label && <span className="nav-current" />}</button>)}</nav>
+        <nav>{navigation.map(({ label, icon: Icon }) => ["Vocabulário", "Tutor IA", "Lições", "Músicas", "Evolução", "Conquistas", "Metas"].includes(label) ? <Link key={label} href={label === "Vocabulário" ? "/vocabulario" : label === "Tutor IA" ? "/tutor" : label === "Lições" ? "/licoes" : label === "Músicas" ? "/musicas" : label === "Evolução" ? "/evolucao" : label === "Metas" ? "/metas" : "/conquistas"} aria-label={label} aria-current={activeNav === label ? "page" : undefined} className={`nav-item ${activeNav === label ? "selected" : ""}`}><Icon size={22} strokeWidth={2.1} /><NavigationLabel label={label} /></Link> : <button key={label} aria-label={label} aria-current={activeNav === label ? "page" : undefined} className={`nav-item ${activeNav === label ? "selected" : ""}`} onClick={() => setActiveNav(label)}><Icon size={22} strokeWidth={2.1} /><NavigationLabel label={label} />{activeNav === label && <span className="nav-current" />}</button>)}</nav>
         <div className="sidebar-art" aria-hidden="true"><span>◢</span><span>◢</span><span>▰</span></div>
       </aside>
 

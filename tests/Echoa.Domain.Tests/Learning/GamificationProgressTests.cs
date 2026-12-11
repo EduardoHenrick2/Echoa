@@ -5,6 +5,29 @@ namespace Echoa.Domain.Tests.Learning;
 public sealed class GamificationProgressTests
 {
     [Fact]
+    public void Learner_goal_accepts_valid_targets_and_updates_timestamp_in_utc()
+    {
+        var goal = LearnerGoal.Create(Guid.NewGuid(), 30, 4,
+            new DateTimeOffset(2026, 12, 10, 12, 0, 0, TimeSpan.FromHours(-3)));
+
+        Assert.Equal(0, goal.UpdatedAt.Offset.TotalMinutes);
+        goal.Update(45, 5, DateTimeOffset.UtcNow);
+        Assert.Equal(45, goal.DailyMinutesTarget);
+        Assert.Equal(5, goal.WeeklyActiveDaysTarget);
+    }
+
+    [Theory]
+    [InlineData(4, 4)]
+    [InlineData(241, 4)]
+    [InlineData(7, 4)]
+    [InlineData(30, 0)]
+    [InlineData(30, 8)]
+    public void Learner_goal_rejects_targets_outside_supported_ranges(int minutes, int days)
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => LearnerGoal.Create(Guid.NewGuid(), minutes, days, DateTimeOffset.UtcNow));
+    }
+
+    [Fact]
     public void Streak_deduplicates_multiple_activities_per_day_and_includes_today()
     {
         var today = new DateOnly(2026, 12, 10);

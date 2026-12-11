@@ -18,6 +18,7 @@ public sealed class EchoaDbContext(DbContextOptions<EchoaDbContext> options)
     public DbSet<LearningEvidence> LearningEvidence => Set<LearningEvidence>();
     public DbSet<ExperienceLedgerEntry> ExperienceLedger => Set<ExperienceLedgerEntry>();
     public DbSet<AchievementAward> AchievementAwards => Set<AchievementAward>();
+    public DbSet<LearnerGoal> LearnerGoals => Set<LearnerGoal>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -197,6 +198,18 @@ public sealed class EchoaDbContext(DbContextOptions<EchoaDbContext> options)
             entity.HasIndex(award => new { award.LearnerId, award.AchievementCode }).IsUnique();
             entity.HasIndex(award => new { award.LearnerId, award.EarnedAt });
             entity.HasOne<EchoaUser>().WithMany().HasForeignKey(award => award.LearnerId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<LearnerGoal>(entity =>
+        {
+            entity.ToTable("learner_goals", table =>
+            {
+                table.HasCheckConstraint("ck_learner_goals_daily_minutes", "\"DailyMinutesTarget\" >= 5 AND \"DailyMinutesTarget\" <= 240 AND \"DailyMinutesTarget\" % 5 = 0");
+                table.HasCheckConstraint("ck_learner_goals_weekly_active_days", "\"WeeklyActiveDaysTarget\" >= 1 AND \"WeeklyActiveDaysTarget\" <= 7");
+            });
+            entity.HasKey(goal => goal.Id);
+            entity.HasIndex(goal => goal.LearnerId).IsUnique();
+            entity.HasOne<EchoaUser>().WithMany().HasForeignKey(goal => goal.LearnerId).OnDelete(DeleteBehavior.Restrict);
         });
     }
 }

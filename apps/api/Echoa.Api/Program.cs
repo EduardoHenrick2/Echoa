@@ -239,6 +239,9 @@ app.MapGet("/api/v1/me/export", async (
         account = new { user.Id, user.Email, user.DisplayName, user.PreferredUiLanguage, user.LearningLanguage },
         learning = new
         {
+            goal = await db.LearnerGoals.AsNoTracking().Where(item => item.LearnerId == user.Id)
+                .Select(item => new { item.DailyMinutesTarget, item.WeeklyActiveDaysTarget, item.UpdatedAt })
+                .SingleOrDefaultAsync(cancellationToken),
             attempts = await db.ActivityAttempts.AsNoTracking().Where(item => item.LearnerId == user.Id)
                 .OrderBy(item => item.StartedAt)
                 .Select(item => new { item.Id, item.LanguageCode, item.ActivityCode, item.ActivityVersion,
@@ -300,6 +303,7 @@ app.MapDelete("/api/v1/me", async (
     db.ActivityAnswers.RemoveRange(await db.ActivityAnswers.Where(item => item.LearnerId == user.Id).ToListAsync(cancellationToken));
     db.LearningEvidence.RemoveRange(await db.LearningEvidence.Where(item => item.LearnerId == user.Id).ToListAsync(cancellationToken));
     db.ExperienceLedger.RemoveRange(await db.ExperienceLedger.Where(item => item.LearnerId == user.Id).ToListAsync(cancellationToken));
+    db.LearnerGoals.RemoveRange(await db.LearnerGoals.Where(item => item.LearnerId == user.Id).ToListAsync(cancellationToken));
     db.AchievementAwards.RemoveRange(await db.AchievementAwards.Where(item => item.LearnerId == user.Id).ToListAsync(cancellationToken));
     db.ActivityAttempts.RemoveRange(await db.ActivityAttempts.Where(item => item.LearnerId == user.Id).ToListAsync(cancellationToken));
     db.DailyPlanItems.RemoveRange(await db.DailyPlanItems.Where(item => item.LearnerId == user.Id).ToListAsync(cancellationToken));
@@ -318,6 +322,59 @@ app.MapDelete("/api/v1/me", async (
     await signIn.SignOutAsync();
     return Results.NoContent();
 }).RequireAuthorization().WithName("DeleteCurrentLearner").WithTags("Learner");
+
+app.MapGet("/api/v1/goals", async (
+    ClaimsPrincipal principal, UserManager<EchoaUser> users, EchoaDbContext db,
+    CancellationToken cancellationToken) =>
+{
+    var user = await users.GetUserAsync(principal);
+    if (user is null) return Results.NotFound();
+    var today = DateOnly.FromDateTime(DateTime.UtcNow);
+    var monday = today.AddDays(-(((int)today.DayOfWeek + 6) % 7));
+    var weekStart = new DateTimeOffset(monday.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc));
+    var attempts = await db.ActivityAttempts.AsNoTracking()
+        .Where(item => item.LearnerId == user.Id && item.Status == ActivityAttemptStatus.Completed
+            && item.CompletedAt >= weekStart)
+        .Select(item => new { item.StartedAt, CompletedAt = item.CompletedAt!.Value })
+        .ToListAsync(cancellationToken);
+    var reviewDates = await db.VocabularyReviewRecords.AsNoTracking()
+        .Where(item => item.LearnerId == user.Id && item.ReviewedAt >= weekStart)
+        .Select(item => item.ReviewedAt).ToListAsync(cancellationToken);
+    var goal = await db.LearnerGoals.AsNoTracking().SingleOrDefaultAsync(item => item.LearnerId == user.Id, cancellationToken);
+    var minutesToday = attempts.Where(item => DateOnly.FromDateTime(item.CompletedAt.UtcDateTime) == today)
+        .Sum(item => Math.Clamp((int)Math.Round((item.CompletedAt - item.StartedAt).TotalMinutes), 0, 240));
+    var activeDays = attempts.Select(item => DateOnly.FromDateTime(item.CompletedAt.UtcDateTime))
+        .Concat(reviewDates.Select(item => DateOnly.FromDateTime(item.UtcDateTime)))
+        .Distinct().ToHashSet();
+    return Results.Ok(new
+    {
+        weekStartsAt = monday.ToString("yyyy-MM-dd"),
+        dailyMinutesTarget = goal?.DailyMinutesTarget,
+        weeklyActiveDaysTarget = goal?.WeeklyActiveDaysTarget,
+        dailyMinutesCompleted = minutesToday,
+        weeklyActiveDaysCompleted = activeDays.Count,
+        activeDays = activeDays.Order().Select(day => day.ToString("yyyy-MM-dd"))
+    });
+}).RequireAuthorization().WithName("GetLearnerGoals").WithTags("LearningGoals");
+
+app.MapPut("/api/v1/goals", async (
+    SetLearningGoalRequest request, ClaimsPrincipal principal, UserManager<EchoaUser> users,
+    EchoaDbContext db, CancellationToken cancellationToken) =>
+{
+    var user = await users.GetUserAsync(principal);
+    if (user is null) return Results.NotFound();
+    if (request.DailyMinutesTarget is < 5 or > 240 || request.DailyMinutesTarget % 5 != 0
+        || request.WeeklyActiveDaysTarget is < 1 or > 7)
+        return Results.ValidationProblem(new Dictionary<string, string[]> { ["goal"] = ["Escolha de 5 a 240 minutos (intervalos de 5) e de 1 a 7 dias por semana."] });
+    var goal = await db.LearnerGoals.SingleOrDefaultAsync(item => item.LearnerId == user.Id, cancellationToken);
+    if (goal is null)
+        db.LearnerGoals.Add(LearnerGoal.Create(user.Id, request.DailyMinutesTarget,
+            request.WeeklyActiveDaysTarget, DateTimeOffset.UtcNow));
+    else
+        goal.Update(request.DailyMinutesTarget, request.WeeklyActiveDaysTarget, DateTimeOffset.UtcNow);
+    await db.SaveChangesAsync(cancellationToken);
+    return Results.Ok(new { request.DailyMinutesTarget, request.WeeklyActiveDaysTarget });
+}).RequireAuthorization().WithName("SetLearnerGoals").WithTags("LearningGoals");
 
 app.MapGet("/api/v1/dashboard", async (
     ClaimsPrincipal principal,
@@ -880,6 +937,7 @@ app.Run();
 
 record UpdateCurrentLearnerRequest(string? DisplayName, string? PreferredUiLanguage);
 record DeleteLearnerRequest(string? Password);
+record SetLearningGoalRequest(int DailyMinutesTarget, int WeeklyActiveDaysTarget);
 record RegisterLearnerRequest(string? Email, string? Password, string? DisplayName, string? PreferredUiLanguage);
 
 public partial class Program;

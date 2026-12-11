@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 
 type RouteContext = { params: Promise<{ path: string[] }> };
 
-const GET_ROUTES = new Set(["auth/csrf", "me", "dashboard", "progress", "vocabulary/reviews", "music/catalog"]);
+const GET_ROUTES = new Set(["auth/csrf", "me", "dashboard", "progress", "goals", "vocabulary/reviews", "music/catalog"]);
 const POST_ROUTES = new Set([
   "auth/register",
   "auth/login",
@@ -16,7 +16,7 @@ const POST_ROUTES = new Set([
 
 function isAllowed(path: string, method: string) {
   if (method === "GET") return GET_ROUTES.has(path) || path === "activities" || /^activities\/[a-z0-9-]{1,80}$/i.test(path) || /^music\/tracks\/[a-z0-9-]{1,80}$/i.test(path);
-  if (method === "PUT") return /^attempts\/[0-9a-f-]{36}\/answer$/i.test(path);
+  if (method === "PUT") return path === "goals" || /^attempts\/[0-9a-f-]{36}\/answer$/i.test(path);
   if (method === "PATCH") return path === "me";
   if (method === "POST") {
     return POST_ROUTES.has(path)

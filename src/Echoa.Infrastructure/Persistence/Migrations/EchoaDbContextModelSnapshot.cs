@@ -174,6 +174,37 @@ namespace Echoa.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Echoa.Domain.Learning.LearnerGoal", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("DailyMinutesTarget")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("LearnerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("WeeklyActiveDaysTarget")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LearnerId")
+                        .IsUnique();
+
+                    b.ToTable("learner_goals", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_learner_goals_daily_minutes", "\"DailyMinutesTarget\" >= 5 AND \"DailyMinutesTarget\" <= 240 AND \"DailyMinutesTarget\" % 5 = 0");
+
+                            t.HasCheckConstraint("ck_learner_goals_weekly_active_days", "\"WeeklyActiveDaysTarget\" >= 1 AND \"WeeklyActiveDaysTarget\" <= 7");
+                        });
+                });
+
             modelBuilder.Entity("Echoa.Domain.Learning.LearningActivityAttempt", b =>
                 {
                     b.Property<Guid>("Id")
@@ -761,6 +792,15 @@ namespace Echoa.Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("AttemptId", "LearnerId")
                         .HasPrincipalKey("Id", "LearnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Echoa.Domain.Learning.LearnerGoal", b =>
+                {
+                    b.HasOne("Echoa.Infrastructure.Persistence.EchoaUser", null)
+                        .WithMany()
+                        .HasForeignKey("LearnerId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

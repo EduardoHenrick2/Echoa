@@ -77,6 +77,22 @@ public sealed class LearningApiOwnershipTests
         Assert.Equal(originalProfileA!.DisplayName, profileAAfterBUpdate!.DisplayName);
         }
 
+        var initialGoalsA = await learnerA.GetFromJsonAsync<GoalsResponse>("/api/v1/goals");
+        var initialGoalsB = await learnerB.GetFromJsonAsync<GoalsResponse>("/api/v1/goals");
+        Assert.Null(initialGoalsA!.DailyMinutesTarget);
+        Assert.Null(initialGoalsB!.WeeklyActiveDaysTarget);
+        using (var setGoal = await SendJsonAsync(learnerA, HttpMethod.Put, "/api/v1/goals",
+            new { dailyMinutesTarget = 30, weeklyActiveDaysTarget = 4 }))
+            Assert.Equal(HttpStatusCode.OK, setGoal.StatusCode);
+        var updatedGoalsA = await learnerA.GetFromJsonAsync<GoalsResponse>("/api/v1/goals");
+        var unchangedGoalsB = await learnerB.GetFromJsonAsync<GoalsResponse>("/api/v1/goals");
+        Assert.Equal(30, updatedGoalsA!.DailyMinutesTarget);
+        Assert.Equal(4, updatedGoalsA.WeeklyActiveDaysTarget);
+        Assert.Null(unchangedGoalsB!.DailyMinutesTarget);
+        using (var invalidGoal = await SendJsonAsync(learnerA, HttpMethod.Put, "/api/v1/goals",
+            new { dailyMinutesTarget = 7, weeklyActiveDaysTarget = 4 }))
+            Assert.Equal(HttpStatusCode.BadRequest, invalidGoal.StatusCode);
+
         var newCardResponse = await SendJsonAsync(learnerA, HttpMethod.Post,
             "/api/v1/vocabulary/cards", new { term = "luminous", meaning = "emitindo luz" });
         Assert.Equal(HttpStatusCode.Created, newCardResponse.StatusCode);
@@ -300,6 +316,7 @@ public sealed class LearningApiOwnershipTests
             Assert.False(await deletionDb.ActivityAttempts.AnyAsync(item => item.LearnerId == learnerAId));
             Assert.False(await deletionDb.LearningEvidence.AnyAsync(item => item.LearnerId == learnerAId));
             Assert.False(await deletionDb.ExperienceLedger.AnyAsync(item => item.LearnerId == learnerAId));
+            Assert.False(await deletionDb.LearnerGoals.AnyAsync(item => item.LearnerId == learnerAId));
             Assert.False(await deletionDb.AchievementAwards.AnyAsync(item => item.LearnerId == learnerAId));
             Assert.False(await deletionDb.VocabularyReviewCards.AnyAsync(item => item.LearnerId == learnerAId));
             Assert.False(await deletionDb.VocabularyReviewRecords.AnyAsync(item => item.LearnerId == learnerAId));
@@ -418,6 +435,7 @@ public sealed class LearningApiOwnershipTests
     private sealed record AchievementResponse(string Code, string Name, string Description, DateTimeOffset? EarnedAt);
     private sealed record ProgressResponse(int TotalActivities, bool HistoryCapped, IReadOnlyList<ProgressSkillResponse> Skills);
     private sealed record ProgressSkillResponse(string Skill, decimal? Value, int EvidenceCount);
+    private sealed record GoalsResponse(int? DailyMinutesTarget, int? WeeklyActiveDaysTarget, int DailyMinutesCompleted, int WeeklyActiveDaysCompleted, IReadOnlyList<string> ActiveDays);
 
     private sealed class EchoaApiFactory(string connectionString) : WebApplicationFactory<Program>
     {
