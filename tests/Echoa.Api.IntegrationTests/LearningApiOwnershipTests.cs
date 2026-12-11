@@ -61,6 +61,15 @@ public sealed class LearningApiOwnershipTests
         await LoginAsync(otherLearner, await CreateConfirmedLearnerAsync(setup.ServiceProvider, "fresh-plan"));
         await CompleteActivityAsync(learner, "listening-coffee-01", "black");
         await CompleteActivityAsync(learner, "listening-station-01", "outside the station");
+        using var originalPractice = await SendJsonAsync(learner, HttpMethod.Post,
+            "/api/v1/activities/speaking-repeat-01/attempts", new { dailyPlanItemId = (Guid?)null },
+            idempotencyKey: "original-speaking");
+        Assert.Equal(HttpStatusCode.Created, originalPractice.StatusCode);
+        var originalAttempt = await originalPractice.Content.ReadFromJsonAsync<AttemptResponse>();
+        Assert.NotNull(originalAttempt);
+        using var originalCompletion = await SendJsonAsync(learner, HttpMethod.Post,
+            $"/api/v1/attempts/{originalAttempt.AttemptId}/complete", body: null);
+        Assert.Equal(HttpStatusCode.OK, originalCompletion.StatusCode);
         var before = await learner.GetFromJsonAsync<ProgressResponse>("/api/v1/progress");
         Assert.Null(before!.Skills.Single(skill => skill.Skill == "Listening").Value);
 
@@ -78,16 +87,46 @@ public sealed class LearningApiOwnershipTests
             ["writing-yesterday-01"] = "Yesterday, Maya baked a cake.",
             ["listening-workshop-01"] = "half past four"
         };
-        foreach (var item in plan)
+        foreach (var item in plan.Take(plan.Count - 1))
         {
             Assert.NotNull(item.ActivityCode);
             await CompleteActivityAsync(learner, item.ActivityCode, answers[item.ActivityCode], item.Id);
         }
+        var speaking = plan[^1];
+        Assert.Equal("speaking-cafe-01", speaking.ActivityCode);
+        Assert.Equal("Pending", speaking.Status);
+        var speakingPath = $"/api/v1/activities/{speaking.ActivityCode}/attempts";
+        using var started = await SendJsonAsync(learner, HttpMethod.Post, speakingPath,
+            new { dailyPlanItemId = speaking.Id }, idempotencyKey: $"plan-{speaking.Id}");
+        Assert.Equal(HttpStatusCode.Created, started.StatusCode);
+        var speakingAttempt = await started.Content.ReadFromJsonAsync<AttemptResponse>();
+        Assert.NotNull(speakingAttempt);
+        using var resumed = await SendJsonAsync(learner, HttpMethod.Post, speakingPath,
+            new { dailyPlanItemId = speaking.Id }, idempotencyKey: $"plan-{speaking.Id}");
+        Assert.Equal(HttpStatusCode.OK, resumed.StatusCode);
+        Assert.Equal(speakingAttempt.AttemptId, (await resumed.Content.ReadFromJsonAsync<AttemptResponse>())!.AttemptId);
+        var speakingCompletionPath = $"/api/v1/attempts/{speakingAttempt.AttemptId}/complete";
+        using var speakingCompleted = await SendJsonAsync(learner, HttpMethod.Post, speakingCompletionPath, body: null);
+        Assert.Equal(HttpStatusCode.OK, speakingCompleted.StatusCode);
+        var speakingResult = await speakingCompleted.Content.ReadFromJsonAsync<SpeakingPracticeResult>();
+        Assert.True(speakingResult!.PracticeOnly);
+        Assert.Null(speakingResult.Score);
+        using var speakingReplay = await SendJsonAsync(learner, HttpMethod.Post, speakingCompletionPath, body: null);
+        Assert.True((await speakingReplay.Content.ReadFromJsonAsync<SpeakingPracticeResult>())!.Replayed);
+        Assert.Equal(1, await db.ExperienceLedger.CountAsync(item => item.AttemptId == speakingAttempt.AttemptId));
+        Assert.False(await db.ActivityAnswers.AnyAsync(item => item.AttemptId == speakingAttempt.AttemptId));
+        Assert.False(await db.LearningEvidence.AnyAsync(item => item.AttemptId == speakingAttempt.AttemptId));
+        var history = await learner.GetFromJsonAsync<SpeakingHistoryResponse[]>("/api/v1/speaking/history");
+        Assert.Collection(history!,
+            item => Assert.Equal("Speaking: ordering at a café", item.Title),
+            item => Assert.Equal("Speaking: asking for directions", item.Title));
+        Assert.Empty((await otherLearner.GetFromJsonAsync<SpeakingHistoryResponse[]>("/api/v1/speaking/history"))!);
 
         var progress = await learner.GetFromJsonAsync<ProgressResponse>("/api/v1/progress");
         var listening = progress!.Skills.Single(skill => skill.Skill == "Listening");
         Assert.NotNull(listening.Value);
         Assert.Equal(3, listening.EvidenceCount);
+        Assert.Null(progress.Skills.Single(skill => skill.Skill == "Speaking").Value);
         var existingPlan = (await learner.GetFromJsonAsync<DashboardResponse>("/api/v1/dashboard"))!.DailyPlan;
         Assert.Equal(plan.Select(item => item.Id), existingPlan.Select(item => item.Id));
         Assert.All(existingPlan, item => Assert.Equal("Completed", item.Status));
@@ -400,7 +439,7 @@ public sealed class LearningApiOwnershipTests
         Assert.Equal(1, dashboardB.GameLevel);
         Assert.Equal(0, dashboardB.StreakDays);
         Assert.Equal(3, dashboardA.DailyPlan.Count);
-        Assert.Equal(5, dashboardB.DailyPlan.Count);
+        Assert.Equal(6, dashboardB.DailyPlan.Count);
         Assert.Equal(30, dashboardA.DailyPlan.Sum(item => item.DurationMinutes));
         Assert.Equal(60, dashboardB.DailyPlan.Sum(item => item.DurationMinutes));
         Assert.Equal(1, dashboardA.DailyPlan.Count(item => item.Status == "Available"));
@@ -656,7 +695,7 @@ public sealed class LearningApiOwnershipTests
     private sealed record AnswerResponse(bool IsCorrect, bool Replayed);
     private sealed record CompletionResponse(bool Replayed, int XpAwarded);
     private sealed record SpeakingPracticeResult(decimal? Score, bool PracticeOnly, bool Replayed);
-    private sealed record SpeakingHistoryResponse(Guid Id);
+    private sealed record SpeakingHistoryResponse(Guid Id, string? Title);
     private sealed record DashboardResponse(long TotalXp, int GameLevel, int StreakDays, IReadOnlyList<DashboardPlanResponse> DailyPlan);
     private sealed record DashboardPlanResponse(Guid Id, string? ActivityCode, string Status, int DurationMinutes);
     private sealed record StudyWeekResponse(DateOnly Today, IReadOnlyList<StudyDayResponse> Days);

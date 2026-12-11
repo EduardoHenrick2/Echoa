@@ -122,7 +122,22 @@ public sealed class LearningActivityCatalog
             "Speaking: asking for directions", "Listen to an original phrase, say it aloud, then compare your local recording with the reference.",
             "Could you tell me how to get to the nearest station?", "Practice recorded. This activity is not a pronunciation assessment.",
             "Repeat the phrase at your own pace. Your recording stays in this browser and is not assessed.",
-            ["practiced"], "Could you tell me how to get to the nearest station?", PracticeOnly: true)
+            ["practiced"], "Could you tell me how to get to the nearest station?", PracticeOnly: true,
+            PlanDetail: "Pedir informações na rua"),
+        new("speaking-cafe-01", "v1", "en", LearningSkill.Speaking, 1,
+            "Speaking: ordering at a café", "Imagine you're at a café. Listen, then repeat the order aloud at your own pace.",
+            "I'd like a cup of tea and a slice of lemon cake, please.",
+            "Practice recorded. Listen for how the speaker connects ‘cup of tea’.",
+            "Say the order in two parts if you need to. Your recording stays in this browser.",
+            ["practiced"], "I'd like a cup of tea and a slice of lemon cake, please.", PracticeOnly: true,
+            PlanDetail: "Fazer um pedido no café"),
+        new("speaking-appointment-01", "v1", "en", LearningSkill.Speaking, 2,
+            "Speaking: rescheduling an appointment", "Imagine you're calling to change an appointment. Listen, then repeat the request aloud.",
+            "Could we move my appointment to Thursday afternoon?",
+            "Practice recorded. Listen for the emphasis on ‘Thursday afternoon’.",
+            "Try saying the new day and time clearly. Your recording stays in this browser.",
+            ["practiced"], "Could we move my appointment to Thursday afternoon?", PracticeOnly: true,
+            PlanDetail: "Remarcar um compromisso")
     ];
 
     public IReadOnlyList<LearningActivity> GetPublished(string languageCode) =>

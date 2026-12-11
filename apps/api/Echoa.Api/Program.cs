@@ -420,7 +420,7 @@ app.MapGet("/api/v1/dashboard", async (
             .SingleOrDefaultAsync(cancellationToken) ?? 60;
         var completedActivities = await db.ActivityAttempts.AsNoTracking()
             .Where(attempt => attempt.LearnerId == user.Id && attempt.LanguageCode == user.LearningLanguage
-                && attempt.Status == ActivityAttemptStatus.Completed && attempt.Score != null && attempt.CompletedAt != null)
+                && attempt.Status == ActivityAttemptStatus.Completed && attempt.CompletedAt != null)
             .GroupBy(attempt => new { attempt.ActivityCode, attempt.ActivityVersion })
             .Select(group => new CompletedPlanActivity(group.Key.ActivityCode, group.Key.ActivityVersion,
                 group.Max(attempt => attempt.CompletedAt!.Value)))
@@ -755,18 +755,24 @@ app.MapGet("/api/v1/activities", async (
 
 app.MapGet("/api/v1/speaking/history", async (
     ClaimsPrincipal principal, UserManager<EchoaUser> users, EchoaDbContext db,
-    CancellationToken cancellationToken) =>
+    LearningActivityCatalog catalog, HttpContext httpContext, CancellationToken cancellationToken) =>
 {
     var user = await users.GetUserAsync(principal);
     if (user is null) return Results.NotFound();
     var sessions = await db.ActivityAttempts.AsNoTracking()
         .Where(item => item.LearnerId == user.Id && item.Skill == LearningSkill.Speaking
-            && item.Status == ActivityAttemptStatus.Completed)
+            && item.Status == ActivityAttemptStatus.Completed && item.Score == null)
         .OrderByDescending(item => item.CompletedAt)
+        .ThenBy(item => item.Id)
         .Take(20)
-        .Select(item => new { item.Id, item.ActivityCode, item.StartedAt, item.CompletedAt })
+        .Select(item => new { item.Id, item.LanguageCode, item.ActivityCode, item.StartedAt, item.CompletedAt })
         .ToListAsync(cancellationToken);
-    return Results.Ok(sessions);
+    httpContext.Response.Headers.CacheControl = "private, no-store";
+    return Results.Ok(sessions.Select(item => new
+    {
+        item.Id, item.ActivityCode, item.StartedAt, item.CompletedAt,
+        Title = catalog.Find(item.LanguageCode, item.ActivityCode)?.Title
+    }));
 }).RequireAuthorization().WithName("GetSpeakingPracticeHistory").WithTags("Speaking");
 
 app.MapGet("/api/v1/activities/{activityCode}", async (

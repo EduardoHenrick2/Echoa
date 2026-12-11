@@ -101,7 +101,12 @@ public sealed class LearningActivityCatalogTests
             Assert.All(planLessons[skill], activity => Assert.False(activity.PracticeOnly));
         }
         Assert.All(planLessons[LearningSkill.Listening], activity => Assert.False(string.IsNullOrWhiteSpace(activity.AudioText)));
-        Assert.Empty(planLessons[LearningSkill.Speaking]);
+        Assert.Equal(3, planLessons[LearningSkill.Speaking].Count());
+        Assert.All(planLessons[LearningSkill.Speaking], activity =>
+        {
+            Assert.True(activity.PracticeOnly);
+            Assert.Equal(activity.Question, activity.AudioText);
+        });
     }
 
     [Theory]

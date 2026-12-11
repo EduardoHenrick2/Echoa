@@ -13,14 +13,14 @@ public sealed class DailyPlanPlannerTests
     {
         var plan = _planner.Create("en", [], []);
 
-        Assert.Equal(5, plan.Count);
-        Assert.Equal(5, plan.Select(item => item.ActivityCode).Distinct().Count());
-        Assert.Equal(5, plan.Select(item => item.Skill).Distinct().Count());
+        Assert.Equal(6, plan.Count);
+        Assert.Equal(6, plan.Select(item => item.ActivityCode).Distinct().Count());
+        Assert.Equal(6, plan.Select(item => item.Skill).Distinct().Count());
         Assert.All(plan, item => Assert.InRange(item.DurationMinutes, 1, 240));
     }
 
     [Fact]
-    public void Create_prioritizes_the_weakest_supported_skill_and_ignores_unavailable_speaking()
+    public void Create_prioritizes_the_weakest_scored_skill_and_reserves_the_last_slot_for_speaking()
     {
         var estimates = new[]
         {
@@ -32,14 +32,15 @@ public sealed class DailyPlanPlannerTests
         var plan = _planner.Create("en", estimates, []);
 
         Assert.Equal(LearningSkill.Writing, plan[0].Skill);
-        Assert.DoesNotContain(plan, item => item.Skill == LearningSkill.Speaking);
+        Assert.Equal(LearningSkill.Speaking, plan[^1].Skill);
     }
 
     [Theory]
     [InlineData(5, 1)]
     [InlineData(30, 3)]
-    [InlineData(60, 5)]
-    [InlineData(240, 5)]
+    [InlineData(55, 5)]
+    [InlineData(60, 6)]
+    [InlineData(240, 6)]
     public void Create_matches_the_selected_daily_minutes_target(int target, int expectedActivities)
     {
         var plan = _planner.Create("en", [], [], target);
@@ -86,5 +87,16 @@ public sealed class DailyPlanPlannerTests
 
         Assert.Equal(LearningSkill.Vocabulary, activity.Skill);
         Assert.Equal(5, activity.DurationMinutes);
+    }
+
+    [Fact]
+    public void Full_plan_rotates_speaking_using_participation_history()
+    {
+        var history = new[] { new CompletedPlanActivity("speaking-repeat-01", "v1", DateTimeOffset.UtcNow) };
+
+        var plan = _planner.Create("en", [], history);
+
+        Assert.Equal("speaking-cafe-01", plan[^1].ActivityCode);
+        Assert.DoesNotContain(_planner.Create("en", [], history, 55), item => item.Skill == LearningSkill.Speaking);
     }
 }

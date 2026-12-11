@@ -9,6 +9,7 @@ public sealed record CompletedPlanActivity(string Code, string Version, DateTime
 /// <summary>Builds a balanced daily plan around the learner's evidence and study time.</summary>
 public sealed class DailyPlanPlanner(LearningActivityCatalog catalog)
 {
+    private const int MinimumMinutesForSpeaking = 60;
     private static readonly (LearningSkill Skill, string Title, int Minutes)[] SkillSlots =
     [
         (LearningSkill.Listening, "Escuta", 10),
@@ -28,9 +29,11 @@ public sealed class DailyPlanPlanner(LearningActivityCatalog catalog)
 
         var completedAt = completedActivities.GroupBy(activity => (activity.Code, activity.Version))
             .ToDictionary(group => group.Key, group => (DateTimeOffset?)group.Max(activity => activity.CompletedAt));
-        var choicesBySkill = catalog.GetPublished(languageCode)
-            .Where(activity => !activity.PracticeOnly && activity.PlanDetail is not null)
+        var choices = catalog.GetPublished(languageCode)
+            .Where(activity => activity.PlanDetail is not null)
             .Select(activity => new { Activity = activity, LastCompleted = completedAt.GetValueOrDefault((activity.Code, activity.Version)) })
+            .ToArray();
+        var choicesBySkill = choices.Where(choice => !choice.Activity.PracticeOnly)
             .ToLookup(choice => choice.Activity.Skill);
         var weakestSkill = estimates
             .Where(estimate => choicesBySkill.Contains(estimate.Skill))
@@ -59,7 +62,17 @@ public sealed class DailyPlanPlanner(LearningActivityCatalog catalog)
         if (ordered.Length == 0) return [];
 
         var activityCount = Math.Min(ordered.Length, (dailyMinutesTarget + 11) / 12);
-        var selected = ordered.Take(activityCount).ToArray();
+        var selected = ordered.Take(activityCount).ToList();
+        if (dailyMinutesTarget >= MinimumMinutesForSpeaking)
+        {
+            var speaking = choices.Where(choice => choice.Activity.PracticeOnly && choice.Activity.Skill == LearningSkill.Speaking)
+                .OrderBy(choice => choice.LastCompleted)
+                .ThenBy(choice => choice.Activity.Difficulty)
+                .FirstOrDefault();
+            if (speaking is not null)
+                selected.Add(new DailyPlanSuggestion("Prática de fala", speaking.Activity.PlanDetail!, 10,
+                    speaking.Activity.Code, LearningSkill.Speaking));
+        }
         var weightTotal = selected.Sum(activity => activity.DurationMinutes);
         var allocations = selected.Select((activity, index) => new
         {
