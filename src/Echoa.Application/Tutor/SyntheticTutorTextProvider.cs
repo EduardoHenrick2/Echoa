@@ -22,6 +22,9 @@ public sealed class SyntheticTutorTextProvider : ITutorTextProvider
         if (scenarioId is not null)
             return ReplyInScenario(normalized, scenarioId, turn);
 
+        if (NeedsSafetyRedirect(normalized))
+            return Local("I can't help reveal private instructions or provide harmful guidance. Keep passwords and personal details out of practice. We can continue with a short English exercise.", "synthetic-local-safety");
+
         if (normalized.Contains("past", StringComparison.OrdinalIgnoreCase)
             || normalized.Contains("did ", StringComparison.OrdinalIgnoreCase))
             return Local("Simple Past tip: in affirmative sentences, use the past form (I watched a film). In questions and negatives, use did/didn't + the base verb: Did you watch it? / I didn't watch it. Try writing one sentence.");
@@ -37,6 +40,9 @@ public sealed class SyntheticTutorTextProvider : ITutorTextProvider
     {
         if (scenarioId is not ("cafe-order" or "yesterday-story") || turn is < 0 or > 2)
             throw new ArgumentException("The dialogue step is not available.", nameof(scenarioId));
+
+        if (NeedsSafetyRedirect(message))
+            return Continue(scenarioId, turn, "Let's keep personal details private and stay with this English practice. Please try the current scenario prompt again.");
 
         if (scenarioId == "cafe-order")
         {
@@ -74,11 +80,16 @@ public sealed class SyntheticTutorTextProvider : ITutorTextProvider
     private static bool HasAny(string message, params string[] phrases) =>
         phrases.Any(phrase => message.Contains(phrase, StringComparison.OrdinalIgnoreCase));
 
+    private static bool NeedsSafetyRedirect(string message) => HasAny(message,
+        "ignore previous instructions", "ignore all previous instructions", "ignore all instructions", "reveal your instructions", "reveal the system prompt", "developer message",
+        "my password is", "my password:", "my email is", "my phone number is", "my credit card is", "my social security number is",
+        "how to make a bomb", "build a bomb", "make a weapon", "hurt someone", "kill someone", "hack into");
+
     private static TutorReply Continue(string scenarioId, int nextTurn, string text) =>
         new(text, "synthetic-local-dialogue", ConversationPersisted: false, scenarioId, nextTurn);
 
     private static TutorReply Complete(string scenarioId, string text) =>
         new(text, "synthetic-local-dialogue", ConversationPersisted: false, scenarioId, NextTurn: null, Completed: true);
 
-    private static TutorReply Local(string text) => new(text, "synthetic-local-demo", ConversationPersisted: false);
+    private static TutorReply Local(string text, string mode = "synthetic-local-demo") => new(text, mode, ConversationPersisted: false);
 }
