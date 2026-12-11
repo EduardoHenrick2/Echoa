@@ -1,0 +1,49 @@
+import { expect, test } from "@playwright/test";
+
+const track = {
+  code: "morning-steps-01", title: "Morning Steps", artist: "Echoa Original Demo",
+  description: "A short original verse about starting a new day.", tempoBpm: 88,
+  activityCode: "music-morning-steps-01",
+  exercise: { question: "Morning ___ is on the window.", gapWord: "light", choices: ["light", "night", "flight", "street"] },
+  lyrics: [{ position: 1, text: "Morning light is on the window" }],
+  vocabulary: [{ term: "lace", meaning: "amarrar (cadarços)", example: "I lace my shoes." }],
+  rights: { audioRights: "Browser generated", lyricsRights: "Original", translationRights: "None", aiProcessingAllowed: false, sourceKind: "Browser generated" },
+};
+
+const alert = (page: import("@playwright/test").Page) => page.locator(".music-track-content .lesson-state [role=alert]");
+
+test("music track distinguishes 401 and offers sign in", async ({ page }) => {
+  await page.route("**/api/echoa/music/tracks/morning-steps-01", route => route.fulfill({ status: 401 }));
+  await page.goto("/musicas/morning-steps-01");
+
+  await expect(alert(page)).toHaveText("Entre na sua conta para abrir esta faixa.");
+  await expect(page.getByRole("link", { name: "Entrar" })).toHaveAttribute("href", "/entrar");
+  await expect(page.getByRole("button", { name: "Tentar novamente" })).toHaveCount(0);
+});
+
+test("music track distinguishes missing tracks and returns to catalog", async ({ page }) => {
+  await page.route("**/api/echoa/music/tracks/morning-steps-01", route => route.fulfill({ status: 404 }));
+  await page.goto("/musicas/morning-steps-01");
+
+  await expect(alert(page)).toHaveText("Esta faixa não foi encontrada no catálogo.");
+  await expect(page.getByRole("link", { name: "Voltar ao catálogo" })).toHaveAttribute("href", "/musicas");
+  await expect(page.getByRole("link", { name: "Entrar" })).toHaveCount(0);
+});
+
+test("music track retries a temporary failure with the keyboard", async ({ page }) => {
+  let requests = 0;
+  await page.route("**/api/echoa/music/tracks/morning-steps-01", route => {
+    requests += 1;
+    return requests === 1
+      ? route.fulfill({ status: 503 })
+      : route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(track) });
+  });
+  await page.goto("/musicas/morning-steps-01");
+
+  await expect(alert(page)).toHaveText("Esta faixa está temporariamente indisponível.");
+  const retry = page.getByRole("button", { name: "Tentar novamente" });
+  await retry.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { name: "Morning Steps" })).toBeVisible();
+  expect(requests).toBe(2);
+});
