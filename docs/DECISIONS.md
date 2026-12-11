@@ -85,3 +85,10 @@ Record durable choices with date, status, context, decision, and consequences. P
 - **Context:** `/musicas/[trackCode]` owns original local playback, lyrics, the Listening cloze attempt, vocabulary saving and separate rights/source metadata. Those behaviors and their data contracts must remain intact while the route adopts the shared visual language.
 - **Decision:** Use the shared pixel panels, section headers, buttons, badges and loading/error states with route-scoped responsive layout. Preserve browser-synthesized backing and speech, existing CSRF-protected attempt/vocabulary calls, original lyrics and rights details. Do not introduce an external media source or change API/database contracts.
 - **Consequences:** The player and study areas share the common Echoa frames while retaining their route-specific behavior. Tutor is the next screen in the incremental visual review.
+
+## 2026-12-11 — Integrate the Tutor with the shared pixel system
+
+- **Status:** Accepted and implemented as a visual slice.
+- **Context:** `/tutor` already contains two fixed, original English role-play scenarios, corrections, a bounded composer, retryable API errors and explicit opt-in learner context. Its frontend behavior and local-only provider boundaries must remain in place during visual work.
+- **Decision:** Frame the existing Tutor view with shared Pixel UI components and tokens, keep the local synthetic/demo label visible, and reuse the Dashboard's Echoa mascot through a shared component. Do not change dialogue, endpoints, context consent, retention or provider configuration.
+- **Consequences:** Tutor now shares the same square pixel frames and responsive controls as Dashboard and Music. The functionality remains deterministic and local; progress context remains opt-in. Continue the visual review at Evolution.
