@@ -46,10 +46,10 @@ Record durable choices with date, status, context, decision, and consequences. P
 
 ## 2026-12-11 — Prepare a 2D pixel-art visual redesign
 
-- **Status:** Direction accepted by the user; detailed visual specification and reference assets are pending from the user's other machine.
-- **Context:** The current implementation follows the earlier high-fidelity dashboard reference and has been reviewed and validated. The user now wants the next design iteration to feel more 2D and pixelated; the supporting design material is not in this checkout.
-- **Decision:** Record 2D/pixelated as the next visual direction. Do not invent a new palette, typography, pixel scale, component style or layout from the short description alone. Once the references are available in the repository, inspect them, update the visual specification and implement the redesign as a separate reviewed phase. Keep the existing Dashboard rule: no music player, artist imagery or album art there.
-- **Consequences:** The current design remains the shipped working baseline in this branch. The next machine should first fetch this branch and bring the visual references into the repository; this redesign has not yet been implemented.
+- **Status:** Superseded by the supplied-reference decision below.
+- **Context:** At the original handoff, the approved images were not present in that checkout, so the visual specification was intentionally deferred rather than guessed.
+- **Decision:** The original decision was to wait for the references, then inspect them before selecting a palette, pixel scale, component style or layout. The user later supplied them in this chat; the first Dashboard slice and shared pixel system are recorded in the subsequent decisions.
+- **Consequences:** This remains as a record of the earlier handoff state. The visual direction and implementation are now documented below; the missing-reference blocker no longer applies.
 
 ## 2026-12-11 — Use supplied dashboard references for the first visual slice
 
