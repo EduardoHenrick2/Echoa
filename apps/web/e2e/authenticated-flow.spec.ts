@@ -501,7 +501,16 @@ test("authenticated synthetic learner completes the browser-to-API flow @authent
   await page.setViewportSize({ width: 334, height: 796 });
   for (const [path, heading] of [
     ["/", "Continue evoluindo"],
+    ["/agenda", "Agenda de estudos"],
+    ["/evolucao", "Sua evolução"],
+    ["/metas", "Metas de aprendizagem"],
+    ["/vocabulario", "Vocabulário"],
+    ["/musicas", "Música"],
+    ["/conquistas", "Conquistas"],
+    ["/tutor", "Tutor IA"],
     ["/perfil", "Perfil e preferências"],
+    ["/licoes", "Lições"],
+    ["/licoes/grammar-simple-past-01", "Simple Past: irregular verbs"],
     ["/musicas/morning-steps-01", "Morning Steps"],
   ]) {
     await verifyKeyboardRoute(page, path, heading);
