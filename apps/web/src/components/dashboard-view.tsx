@@ -56,7 +56,7 @@ function JourneyMap({ score }: { score: number | null }) {
   const format = (value: number) => value.toFixed(1);
   return (
     <div className="journey-map" aria-label={`Jornada de inglês: etapa ${format(current)} atual, próxima etapa ${format(next)}`}>
-      <Image className="journey-art" src="/art/journey-islands.svg" alt="" fill sizes="(max-width: 720px) 100vw, 60vw" aria-hidden="true" />
+      <Image className="journey-art" src="/art/journey-islands.svg" alt="" fill sizes="(max-width: 720px) 100vw, 60vw" loading="eager" aria-hidden="true" />
       <svg className="route" viewBox="0 0 820 250" preserveAspectRatio="none" aria-hidden="true">
         <path d="M90 174 C160 182 170 192 232 176 S320 166 372 176 S445 183 494 166 S579 148 632 149 S708 125 746 119" />
       </svg>
