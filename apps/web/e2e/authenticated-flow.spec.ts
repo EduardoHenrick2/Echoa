@@ -1,13 +1,155 @@
-import { expect, test } from "@playwright/test";
-import { readFile } from "node:fs/promises";
+import { expect, test, type Browser } from "@playwright/test";
+import { randomBytes, randomUUID } from "node:crypto";
+import { readFile, readdir, unlink } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 
 const demoEmail = "gabriel.demo@echoa.local";
 const demoPassword = process.env.ECHOA_DEMO_PASSWORD;
 
 test.describe.configure({ retries: 0 });
 
-test("authenticated synthetic learner completes the browser-to-API flow @authenticated", async ({ page, context }) => {
-  test.setTimeout(60_000);
+async function waitForConfirmationMail(recipient: string) {
+  const mailboxPath = join(tmpdir(), "echoa-dev-mail");
+  const deadline = Date.now() + 20_000;
+
+  while (Date.now() < deadline) {
+    let files: string[] = [];
+    try { files = await readdir(mailboxPath); } catch { /* The local mailbox may not exist yet. */ }
+    for (const fileName of files) {
+      const filePath = join(mailboxPath, fileName);
+      try {
+        const message = JSON.parse(await readFile(filePath, "utf8")) as {
+          recipient?: string; subject?: string; linkOrCode?: string;
+        };
+        if (message.recipient === recipient && message.subject?.includes("Confirm") && message.linkOrCode?.startsWith("http"))
+          return { filePath, confirmationLink: message.linkOrCode };
+      } catch { /* Ignore unrelated or incomplete local mailbox files. */ }
+    }
+    await delay(200);
+  }
+
+  throw new Error("Synthetic confirmation email was not written to the local development mail sink.");
+}
+
+async function removeConfirmationMail(recipient: string) {
+  const mailboxPath = join(tmpdir(), "echoa-dev-mail");
+  let files: string[] = [];
+  try { files = await readdir(mailboxPath); } catch { return; }
+  for (const fileName of files) {
+    const filePath = join(mailboxPath, fileName);
+    try {
+      const message = JSON.parse(await readFile(filePath, "utf8")) as { recipient?: string; subject?: string };
+      if (message.recipient === recipient && message.subject?.includes("Confirm"))
+        await unlink(filePath).catch(() => undefined);
+    } catch { /* Ignore unrelated or incomplete local mailbox files. */ }
+  }
+}
+
+async function verifySecondLearnerIsolation(browser: Browser, firstAttemptId: string) {
+  const email = `isolation-${randomUUID()}@echoa.local`;
+  const password = `${randomBytes(24).toString("hex")}Aa1!`;
+  const context = await browser.newContext({ reducedMotion: "reduce" });
+  let confirmationFile: string | undefined;
+
+  try {
+    const page = await context.newPage();
+    const responses: Array<{ path: string; status: number }> = [];
+    page.on("response", response => {
+      const url = new URL(response.url());
+      if (url.pathname.startsWith("/api/echoa/")) responses.push({ path: url.pathname, status: response.status() });
+    });
+
+    await page.goto("/entrar");
+    await page.getByRole("button", { name: "Criar conta" }).click();
+    await page.getByLabel("E-mail").fill(email);
+    await page.getByLabel("Como podemos chamar você?").fill("Synthetic Isolation Learner");
+    await page.getByLabel("Senha").fill(password);
+    const registerResponse = page.waitForResponse(response =>
+      response.url().includes("/api/echoa/auth/register") && response.request().method() === "POST");
+    await page.getByRole("button", { name: "Criar conta" }).click();
+    expect((await registerResponse).status()).toBe(200);
+
+    const confirmation = await waitForConfirmationMail(email);
+    confirmationFile = confirmation.filePath;
+    const confirmationResponse = await page.goto(confirmation.confirmationLink);
+    expect(confirmationResponse?.status()).toBe(200);
+    await unlink(confirmationFile);
+    confirmationFile = undefined;
+
+    await page.goto("/entrar");
+    await page.getByLabel("E-mail").fill(email);
+    await page.getByLabel("Senha").fill(password);
+    const loginResponse = page.waitForResponse(response =>
+      response.url().includes("/api/echoa/auth/login") && response.request().method() === "POST");
+    await page.getByRole("button", { name: "Entrar" }).click();
+    expect((await loginResponse).status()).toBe(200);
+    await expect(page).toHaveURL("http://localhost:3000/");
+
+    const profile = await page.evaluate(async () => {
+      const response = await fetch("/api/echoa/me", { cache: "no-store" });
+      return { status: response.status, body: await response.json() };
+    });
+    expect(profile.status).toBe(200);
+    expect(profile.body).toMatchObject({ displayName: "Synthetic Isolation Learner", isDemo: false });
+
+    const progress = await page.evaluate(async () => {
+      const response = await fetch("/api/echoa/progress", { cache: "no-store" });
+      return { status: response.status, body: await response.json() };
+    });
+    expect(progress.status).toBe(200);
+    expect(progress.body.totalActivities).toBe(0);
+    expect(progress.body.recentEvidence).toEqual([]);
+
+    const foreignAttemptStatus = await page.evaluate(async attemptId => {
+      const csrfResponse = await fetch("/api/echoa/auth/csrf", { cache: "no-store" });
+      const { requestToken } = await csrfResponse.json() as { requestToken: string };
+      const response = await fetch(`/api/echoa/attempts/${attemptId}/answer`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", "X-CSRF-TOKEN": requestToken },
+        body: JSON.stringify({ answer: "went" }),
+      });
+      return response.status;
+    }, firstAttemptId);
+    expect(foreignAttemptStatus).toBe(404);
+
+    const exportData = await page.evaluate(async () => {
+      const response = await fetch("/api/echoa/me/export", { cache: "no-store" });
+      return { status: response.status, body: await response.json() };
+    });
+    expect(exportData.status).toBe(200);
+    expect(exportData.body.account.email).toBe(email);
+    expect(exportData.body.learning.attempts).toEqual([]);
+    expect(exportData.body.learning.evidence).toEqual([]);
+
+    await page.goto("/perfil");
+    await page.getByLabel("Confirme sua senha").fill(password);
+    await page.getByLabel("Entendo que esta ação é permanente.").check();
+    const deleteResponse = page.waitForResponse(response =>
+      response.url().endsWith("/api/echoa/me") && response.request().method() === "DELETE");
+    await page.getByRole("button", { name: "Excluir permanentemente" }).click();
+    expect((await deleteResponse).status()).toBe(204);
+
+    const normalizedCalls = responses.map(item => ({
+      path: item.path.replace(/[0-9a-f-]{36}/gi, ":id"),
+      status: item.status,
+    }));
+    expect(responses.some(item => item.path === "/api/echoa/auth/register" && item.status === 200), JSON.stringify(normalizedCalls)).toBe(true);
+    expect(responses.some(item => item.path === "/api/echoa/me" && item.status === 200), JSON.stringify(normalizedCalls)).toBe(true);
+    expect(responses.some(item => item.path === "/api/echoa/progress" && item.status === 200), JSON.stringify(normalizedCalls)).toBe(true);
+    expect(responses.some(item => /\/api\/echoa\/attempts\/[^/]+\/answer$/.test(item.path) && item.status === 404), JSON.stringify(normalizedCalls)).toBe(true);
+    expect(responses.some(item => item.path === "/api/echoa/me/export" && item.status === 200), JSON.stringify(normalizedCalls)).toBe(true);
+    expect(responses.some(item => item.path === "/api/echoa/me" && item.status === 204), JSON.stringify(normalizedCalls)).toBe(true);
+  } finally {
+    if (confirmationFile) await unlink(confirmationFile).catch(() => undefined);
+    await removeConfirmationMail(email);
+    await context.close();
+  }
+}
+
+test("authenticated synthetic learner completes the browser-to-API flow @authenticated", async ({ page, context, browser }) => {
+  test.setTimeout(90_000);
   test.skip(!demoPassword, "Set ECHOA_DEMO_PASSWORD after seeding the isolated local integration database.");
 
   const proxyResponses: Array<{ path: string; status: number }> = [];
@@ -110,8 +252,14 @@ test("authenticated synthetic learner completes the browser-to-API flow @authent
 
   await page.goto("/licoes/grammar-simple-past-01");
   const startAttempt = page.getByRole("button", { name: "Iniciar tentativa" });
+  const attemptCreatedResponse = page.waitForResponse(response =>
+    response.url().includes("/api/echoa/activities/grammar-simple-past-01/attempts") && response.request().method() === "POST");
   await startAttempt.focus();
   await page.keyboard.press("Enter");
+  const attemptCreated = await attemptCreatedResponse;
+  expect(attemptCreated.status()).toBe(201);
+  const createdAttempt = await attemptCreated.json() as { attemptId: string };
+  expect(createdAttempt.attemptId).toMatch(/^[0-9a-f-]{36}$/i);
   const answer = page.getByLabel("Sua resposta");
   await answer.focus();
   await page.keyboard.type("went");
@@ -126,7 +274,13 @@ test("authenticated synthetic learner completes the browser-to-API flow @authent
   expect(progressAfter.body.totalActivities).toBe(progressBefore.body.totalActivities + 1);
   expect(progressAfter.body.recentEvidence[0]).toMatchObject({ skill: "Grammar", correct: true });
 
+  await verifySecondLearnerIsolation(browser, createdAttempt.attemptId);
+  const progressAfterIsolation = await readProgress();
+  expect(progressAfterIsolation.status).toBe(200);
+  expect(progressAfterIsolation.body.totalActivities).toBe(progressAfter.body.totalActivities);
+
   await page.goto("/");
+  await expect(page.getByText("CONTA DE DEMONSTRAÇÃO")).toBeVisible();
   await expect(xp).toBeVisible();
   const xpAfter = Number((await xp.textContent())?.replace(/\D/g, ""));
   expect(xpAfter).toBeGreaterThan(xpBefore);
