@@ -498,8 +498,7 @@ test("authenticated synthetic learner completes the browser-to-API flow @authent
   await page.getByRole("button", { name: "Registrar prática" }).click();
   await expect(page.getByText("Prática concluída")).toBeVisible();
 
-  await page.setViewportSize({ width: 334, height: 796 });
-  for (const [path, heading] of [
+  const responsiveRoutes = [
     ["/", "Continue evoluindo"],
     ["/agenda", "Agenda de estudos"],
     ["/evolucao", "Sua evolução"],
@@ -512,10 +511,14 @@ test("authenticated synthetic learner completes the browser-to-API flow @authent
     ["/licoes", "Lições"],
     ["/licoes/grammar-simple-past-01", "Simple Past: irregular verbs"],
     ["/musicas/morning-steps-01", "Morning Steps"],
-  ]) {
-    await verifyKeyboardRoute(page, path, heading);
-    const overflowsHorizontally = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
-    expect(overflowsHorizontally, `${path} should fit the narrow viewport`).toBe(false);
+  ];
+  for (const width of [334, 640, 768, 1024]) {
+    await page.setViewportSize({ width, height: width < 700 ? 796 : 1024 });
+    for (const [path, heading] of responsiveRoutes) {
+      await verifyKeyboardRoute(page, path, heading);
+      const overflowsHorizontally = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+      expect(overflowsHorizontally, `${path} should fit the ${width}px viewport`).toBe(false);
+    }
   }
   await page.setViewportSize({ width: 1280, height: 900 });
 
