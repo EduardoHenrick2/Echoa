@@ -13,6 +13,10 @@ const card = {
 const track = {
   code: "morning-steps-01", title: "Morning Steps", artist: "Echoa Original Demo",
   description: "A short original verse about starting a new day.", tempoBpm: 88,
+  activityCode: "music-morning-steps-01",
+  exercise: { question: "Morning ___ is on the window.", gapWord: "light", choices: ["light", "night", "flight", "street"] },
+  lyrics: [{ position: 1, text: "Morning light is on the window" }],
+  vocabulary: [{ term: "lace", meaning: "amarrar (cadarços)", example: "I lace my shoes." }],
   rights: { audioRights: "Browser generated", lyricsRights: "Original" },
 };
 const progress = {
@@ -66,6 +70,15 @@ test("public and learner-facing views have no axe WCAG 2.1 A/AA violations in re
   await page.goto("/musicas");
   await expect(page.getByRole("heading", { name: "Morning Steps" })).toBeVisible();
   await expectNoA11yViolations(page, "/musicas · catalog");
+
+  await page.route("**/api/echoa/music/tracks/morning-steps-01", route => route.fulfill({
+    status: 200, contentType: "application/json", body: JSON.stringify({
+      ...track, rights: { audioRights: "Browser generated", lyricsRights: "Original", translationRights: "None", aiProcessingAllowed: false, sourceKind: "Browser generated" },
+    }),
+  }));
+  await page.goto("/musicas/morning-steps-01");
+  await expect(page.getByRole("heading", { name: "Morning Steps" })).toBeVisible();
+  await expectNoA11yViolations(page, "/musicas/[trackCode] · original study track");
 
   await page.route("**/api/echoa/progress", route => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(progress) }));
   await page.goto("/evolucao");

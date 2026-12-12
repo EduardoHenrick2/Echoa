@@ -201,7 +201,7 @@ export default function MusicTrackView({ trackCode }: { trackCode: string }) {
         <PixelSectionHeader headingLevel="h1" eyebrow={`FAIXA ORIGINAL · ${track.tempoBpm} BPM`} title={track.title} description={track.description} icon={<Music2 />} />
         <PixelPanel className={trackStyles.player}>
           <div className={trackStyles.playerControls}>
-            <PixelButton type="button" aria-label={playing ? "Parar reprodução" : "Reproduzir faixa original"} onClick={playing ? stopPlayback : startPlayback}>
+            <PixelButton type="button" onClick={playing ? stopPlayback : startPlayback}>
               {playing ? <Pause size={19}/> : <Play size={19} fill="currentColor"/>}{playing ? "Parar" : "Ouvir faixa"}
             </PixelButton>
             <span className={trackStyles.artist}>{track.artist} · sintetizada neste navegador</span><PixelBadge tone="cyan">{track.tempoBpm} BPM</PixelBadge>
