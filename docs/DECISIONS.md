@@ -127,3 +127,10 @@ Record durable choices with date, status, context, decision, and consequences. P
 - **Context:** `/entrar` contains sign-in, registration, password recovery/reset and password-setting flows. The visual update must preserve the existing CSRF-protected API calls, payloads and user-facing status messages.
 - **Decision:** Use the shared Echoa brand and Pixel UI primitives with responsive form styling. Keep password constraints, generic login failure handling, registration/recovery steps and the Development local-mail notice. Make no API or backend environment changes.
 - **Consequences:** The authentication screen adopts the shared design without changing account behavior. Synthetic E2E verifies six viewport widths and intercepted registration, recovery and login flows. Production auth/email readiness remains governed by existing backend configuration and deployment gates.
+
+## 2026-12-11 — Apply the shared pixel system to Lesson activity sessions
+
+- **Status:** Accepted and implemented as a visual slice.
+- **Context:** Lesson sessions record learner attempts, answers and completion through CSRF-protected endpoints. Listening content is spoken by the browser's speech synthesis and must remain local to the learner's device.
+- **Decision:** Use shared Pixel UI for the activity header, optional audio controls, question, answer, feedback and completion states. Preserve the current attempt, answer and completion endpoints, idempotency key behavior and privacy notice; do not add microphone capture or send audio.
+- **Consequences:** Activity sessions gain a responsive pixel layout without changing grading or evidence rules. Synthetic production E2E covers six viewport widths and the intercepted CSRF-protected attempt flow. The separate Agenda WIP remains untouched pending a safe handoff.

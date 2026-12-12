@@ -178,3 +178,8 @@ Discover and document actual commands for build, typecheck, lint, tests, API con
 
 - `/entrar` now uses the shared Echoa pixel frame while retaining sign-in, registration, forgot/reset password, set-password, CSRF and existing endpoint payloads. Synthetic E2E covers six viewport widths, registration and recovery payloads, generic login failure, and the Development local-mail notice.
 - Passed: typecheck, lint, production build and focused production E2E (4/4). Registration/recovery remain subject to the existing Development-only backend mapping; this visual work does not enable production email/auth flows. No database accessed.
+
+## Lesson activity session visual redesign (2026-12-11)
+
+- `/licoes/[activityCode]` now uses the shared pixel frame for its activity header, optional listening controls, question, answer, feedback and completion states. Browser speech remains local to the device; no microphone or user audio is used. Existing CSRF, idempotency and attempt contracts are unchanged.
+- Passed: typecheck, lint, production build and a synthetic production E2E (1/1) across six viewport sizes. The browser used a temporary local API stub for server-rendered activity data and intercepted the same-origin CSRF/attempt calls. No database was contacted.
