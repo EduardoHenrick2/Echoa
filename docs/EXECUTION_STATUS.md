@@ -2,6 +2,14 @@
 
 Last verified: 2026-12-12 (America/Sao_Paulo).
 
+## Re-entry audit and validation
+
+- Re-audited the authorized `codex/echoa-tutor-progress` worktree before editing; it started clean at `58a8f3a`. `git fetch origin` found no remote-only commits. The active branch was 77 commits ahead of its cached origin work-branch ref. The Agenda, browser-coverage and proxy-hardening worktrees were clean and their heads were ancestors of the active branch.
+- The original checkout remains at `07f2acc` with its mixed staged/unstaged Tutor and Agenda work intact. The named Tutor stash remains present. Neither was modified. The local remote-tracking ref may not reflect the current GitHub server until a later authorized sync; no push, merge or deploy occurred.
+- Current host check: `ECHOA_TEST_CONNECTION_STRING` is unset and `docker info` exits 1 because Docker Engine is unavailable. No database was contacted. PostgreSQL tests that call `EnsureDeleted` remain blocked until the connection is positively verified as the disposable `echoa_integration_test` database.
+- Passed in this cycle: .NET Release solution build (0 warnings/errors), Domain 44/44, Application 96/96, API database-free policy/CSRF/cache/rate-limit/proxy suite 27/27; web lint, typecheck, unit tests 11/11 and production build. Production Playwright finished 56 passed, 5 skipped. An initial full run exposed one flaky Vocabulary E2E locator (loading and success messages both have `role=status`); the locator now targets the success text, the focused spec passed 12/12 over three repeats, and the full suite then passed without a retry or failure. Skips remain unverified flows, chiefly authenticated/database-dependent and the opt-in synthetic Agenda fixture.
+- The independent backend review found no safe high-impact persistence change that can substitute for the unavailable real database run. Next highest-value action: run the already-authored ownership, Tutor evidence, admin grant/revoke, Agenda and Speaking integration cases on the isolated database runner. Do not weaken them or report mocks as persistence proof.
+
 ## Git and preserved work
 
 - The original checkout at `C:\Users\eduar\Documents\Codex\2026-12-10\tud\work\Echoa` remains on `codex/echoa-autonomous-development` at `07f2acc`, 39 commits ahead of its configured origin at the latest inspection. Its staged/unstaged work is preserved in place.
