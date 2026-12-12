@@ -101,3 +101,8 @@ Both mocks now return 503 until the explicit retry action, then return 200. The 
 
 - Added a central response policy for `/api/v1`: all API responses use `Cache-Control: private, no-store`, including health responses, authentication failures and responses that already set a cache directive.
 - Passed the focused API TestServer regression (2/2): public liveness and unauthenticated `/me` both return the expected status and both cache directives. The test used an inert connection string; no database connection was opened. The full PostgreSQL integration suite remains unrun because the isolated service is unavailable.
+
+## Tutor accessibility states (2026-12-12)
+
+- Added Axe WCAG 2.1 A/AA and horizontal-overflow checks for Tutor's initial screen and opt-in progress-summary state at 334px and 1440px, using clearly synthetic recent evidence.
+- Passed focused Playwright in development and production (1/1 each), plus web lint and typecheck. No account, API service or database was used.

@@ -270,3 +270,8 @@ Discover and document actual commands for build, typecheck, lint, tests, API con
 
 - API middleware applies `Cache-Control: private, no-store` to all `/api/v1` responses, covering personalized data and auth/error responses consistently. Existing route handlers may keep their explicit directives; the final API response policy is enforced at response start.
 - Passed: focused `ApiCacheControlTests` against the API TestServer (2/2), asserting the public liveness response and anonymous `/api/v1/me` 401 both carry the `private` and `no-store` directives. Ran with the pinned .NET SDK 10.0.405 and no `ECHOA_TEST_CONNECTION_STRING`; the test factory supplied an inert connection string and neither case accessed PostgreSQL. Broader authenticated route assertions still depend on the isolated database test setup.
+
+## Tutor accessibility states (2026-12-12)
+
+- Added `apps/web/e2e/tutor-accessibility.spec.ts`. It verifies the local-demo heading, default-off consent, progress summary and suggested scenario before Axe scans, and checks no horizontal overflow at 334px and 1440px.
+- Passed the focused Playwright spec in development and production (1/1 each), `npm run lint`, and `npm run typecheck`. Fixture responses are browser-intercepted synthetic evidence; no account, API, or database was used. This does not cover an actual authenticated API response or manual screen-reader use.
