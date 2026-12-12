@@ -189,8 +189,9 @@ export default function DashboardView({ data, preview = false }: { data: Dashboa
         <nav aria-label="Navegação principal">
           {navigation.map(({ label, href, icon: Icon }) => {
             const isHome = href === "#inicio";
+            const mobileLabel = mobileNavigationLabels[label] ?? label;
             return (
-              <Link key={href} href={href} aria-label={label} aria-current={isHome ? "page" : undefined}
+              <Link key={href} href={href} aria-label={mobileLabel === label ? label : `${mobileLabel}, ${label}`} aria-current={isHome ? "page" : undefined}
                 className={isHome ? "nav-item selected" : "nav-item"}>
                 <Icon size={22} strokeWidth={2.1} aria-hidden="true" />
                 <NavigationLabel label={label} />

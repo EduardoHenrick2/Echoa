@@ -107,7 +107,7 @@ export default function ActivitySessionView({ activity, planItemId }: { activity
         {activity.audioText && <div className={styles.audioPanel}>
           <div className={styles.audioIntro}><Volume2 size={18} aria-hidden="true" /><div><strong>Ouça no seu ritmo</strong><span>Reproduza o diálogo quantas vezes precisar.</span></div></div>
           <div className={styles.audioControls}>
-            <PixelButton type="button" variant="secondary" onClick={playAudio} aria-label={speaking ? "Reproduzir áudio novamente" : "Reproduzir diálogo em inglês"}>
+            <PixelButton type="button" variant="secondary" onClick={playAudio}>
               <Volume2 size={16} />{speaking ? "Reproduzir novamente" : "Ouvir diálogo"}
             </PixelButton>
             <label className={styles.speedLabel} htmlFor="playback-speed">Velocidade</label>
