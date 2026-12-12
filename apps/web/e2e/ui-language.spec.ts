@@ -70,6 +70,7 @@ test("@synthetic saved interface preference localizes pages and survives reload"
     await expect(page.locator("html")).toHaveAttribute("lang", "en-US");
     await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
     await expect(page.getByText(content, { exact: false }).first()).toBeVisible();
+    if (path === "/evolucao") await expect(page.getByRole("heading", { name: "Skills" })).toBeVisible();
     const dimensions = await page.evaluate(() => ({
       scrollWidth: document.documentElement.scrollWidth,
       clientWidth: document.documentElement.clientWidth,
