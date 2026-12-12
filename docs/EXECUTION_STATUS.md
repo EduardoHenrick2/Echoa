@@ -4,8 +4,9 @@ Last verified: 2026-12-12 (America/Sao_Paulo).
 
 ## Git and preserved work
 
-- Branch: `codex/echoa-autonomous-development`.
-- The Dashboard, shared pixel system, Lessons, Vocabulary and their QA records are isolated in explicit-path commits on `codex/echoa-autonomous-development`. No unmerged paths remain and no push was made.
+- The original checkout at `C:\Users\eduar\Documents\Codex\2026-12-10\tud\work\Echoa` remains on `codex/echoa-autonomous-development` at `07f2acc`, 39 commits ahead of its configured origin at the latest inspection. Its staged/unstaged work is preserved in place.
+- Active implementation is isolated in `C:\Users\eduar\.codex\worktrees\echoa-tutor-progress\Echoa` on `codex/echoa-tutor-progress`. The continuation commits are local only; no push, merge or deploy was made. Keep each independent task in an explicit-path commit.
+- The original Dashboard, shared pixel system, Lessons, Vocabulary and their QA records were isolated in explicit-path commits on the prior development branch. No unmerged paths were present in the active isolated worktree.
 - Safety stash `wip tutor progress opt-in before remote sync` remains present and untouched.
 - Tutor WIP remains staged/unstaged across its source, tests and documentation; `src/Echoa.Application/Tutor/TutorLearnerContext.cs` is untracked. `apps/web/e2e/tutor.spec.ts` still combines Tutor coverage with the independent 503 retry regression and remains outside the visual commits.
 - Changes identified are the Tutor progress opt-in/personalization implementation, its API and application tests, and related AI/API/status/backlog documentation. `apps/web/e2e/tutor.spec.ts` also contains the independent Metas/Evolução 503 regression correction described below. The syntax correction and `HasPersonalizableSignal` adjustment in the application test/API files are part of the Tutor work.
