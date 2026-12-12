@@ -11,6 +11,7 @@ This file was created on 2026-12-11 because the requested execution backlog path
 5. **Complete production safety decisions before hosting.** The in-memory per-process auth limiter needs a trusted-proxy and horizontal-scaling plan; backup/restore needs explicit RPO/RTO and a verified recovery run. Do not provision or deploy while those operational conditions are unknown.
 6. **Run PostgreSQL checks only with an isolated test database.** Use only `echoa_integration_test` per `docs/DEVELOPMENT_WORKFLOW.md`; do not run its reset/migration tests until the disposable database has been positively identified.
 7. **Close remaining QA gates before production.** Playwright now runs axe WCAG 2.1 A/AA scans across ten representative routes, six authentication form states and four authenticated lesson-session states. Broaden state and browser/device coverage; confirm GitHub secret-scan settings, trusted proxy/rate-limit topology, and backup/restore RPO/RTO. Do not treat their absence as a successful production-readiness review.
+8. **Resolve Rastro integration gates before implementation.** `docs/integrations/RASTRO_READ_ONLY_CONTRACT_PROPOSAL.md` records the current data inventory and a consented, read-only v1 proposal. Product/privacy must decide purpose, scope, minors, retention/deletion, opaque identity, and client authentication; security must review revocation, isolation, caching, and audit behavior. No endpoint, credential, sync job, or external account has been created.
 
 ## Commit boundary
 

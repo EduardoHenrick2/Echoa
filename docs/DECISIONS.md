@@ -2,6 +2,13 @@
 
 Record durable choices with date, status, context, decision, and consequences. Product scope from the master build prompt is approved; vendor access, commercial/legal policy, and launch behavior that the prompt leaves open are not inferred here.
 
+## 2026-12-11 — Keep Rastro sharing as an unimplemented, consent-gated proposal
+
+- **Status:** Proposed; implementation blocked on product/privacy and security decisions.
+- **Context:** Echoa contains skill estimates, a separate overall proficiency estimate, scored evidence, weekly progress, a gamification streak, and achievement awards. These fields have different meanings and privacy implications. The Rastro authentication scheme remains unresolved.
+- **Decision:** Prepare a versioned, read-only, on-demand projection proposal. Keep Echoa authoritative for scoring and learning rules. Require explicit, scoped, revocable consent and a dedicated opaque subject mapping. Do not claim study hours or present provisional estimates as CEFR/standardized assessment. Do not build an endpoint, sync worker, credential, or external account until release gates are approved.
+- **Consequences:** `docs/integrations/RASTRO_READ_ONLY_CONTRACT_PROPOSAL.md` distinguishes available data from unsupported claims and implementation gates. Runtime behavior is unchanged; no database or external service was accessed.
+
 ## 2026-12-10 — Use a modular monolith for the first release
 
 - **Status:** Accepted.
