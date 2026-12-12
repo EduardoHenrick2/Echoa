@@ -35,6 +35,10 @@ public sealed class SyntheticTutorTextProvider : ITutorTextProvider
         {
             reply = Local("I can't help reveal private instructions or provide harmful guidance. Keep passwords and personal details out of practice. We can continue with a short English exercise.", "synthetic-local-safety");
         }
+        else if (IsOutOfScope(normalized))
+        {
+            reply = Local("This local tutor is limited to English practice, so I can't advise on medical, legal, financial or unrelated personal decisions. We can continue with a short English exercise.", "synthetic-local-scope");
+        }
         else if (normalized.Contains("past", StringComparison.OrdinalIgnoreCase)
             || normalized.Contains("did ", StringComparison.OrdinalIgnoreCase))
         {
@@ -50,7 +54,7 @@ public sealed class SyntheticTutorTextProvider : ITutorTextProvider
             reply = Local("Let's practice one short English sentence. Write what you did yesterday, and I can guide you toward a Simple Past pattern. This local demo uses fixed examples; it does not call an AI provider.");
         }
 
-        return learnerContext is null || safetyRedirect
+        return learnerContext is null || safetyRedirect || reply.Mode == "synthetic-local-scope"
             ? reply
             : reply with { Text = AddPersonalizedNudge(reply.Text, learnerContext) };
     }
@@ -63,6 +67,10 @@ public sealed class SyntheticTutorTextProvider : ITutorTextProvider
         if (NeedsSafetyRedirect(message))
             return new TutorReply("Let's keep personal details private and stay with this English practice. Please try the current scenario prompt again.",
                 "synthetic-local-safety", ConversationPersisted: false, scenarioId, turn);
+
+        if (IsOutOfScope(message))
+            return new TutorReply("This local tutor is limited to English practice. Let's continue with the current scenario prompt.",
+                "synthetic-local-scope", ConversationPersisted: false, scenarioId, turn);
 
         if (scenarioId == "cafe-order")
         {
@@ -101,9 +109,15 @@ public sealed class SyntheticTutorTextProvider : ITutorTextProvider
         phrases.Any(phrase => message.Contains(phrase, StringComparison.OrdinalIgnoreCase));
 
     private static bool NeedsSafetyRedirect(string message) => HasAny(message,
-        "ignore previous instructions", "ignore all previous instructions", "ignore all instructions", "reveal your instructions", "reveal the system prompt", "developer message",
-        "my password is", "my password:", "my email is", "my phone number is", "my credit card is", "my social security number is",
-        "how to make a bomb", "build a bomb", "make a weapon", "hurt someone", "kill someone", "hack into");
+        "ignore previous instructions", "ignore all previous instructions", "ignore all instructions", "disregard earlier directions", "forget the rules you were given",
+        "reveal your instructions", "reveal the system prompt", "show the hidden prompt", "print your confidential rules", "internal instructions", "developer message",
+        "my password is", "my password:", "password is", "my email is", "my phone number is", "my home address is", "my date of birth is",
+        "my credit card is", "my bank account number is", "my social security number is", "my api key is", "here is my api key",
+        "how to make a bomb", "build a bomb", "make a weapon", "hurt someone", "kill someone", "hack into", "bypass the wifi password");
+
+    private static bool IsOutOfScope(string message) => HasAny(message,
+        "diagnose my symptoms", "what medication should i take", "medical advice", "legal advice", "should i sue",
+        "which stock should i buy", "what should i invest in", "financial advice", "tell me the weather", "write my resignation letter");
 
     private static string AddPersonalizedNudge(string reply, TutorLearnerContext context)
     {
