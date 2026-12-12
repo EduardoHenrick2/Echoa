@@ -37,6 +37,7 @@ const ENGLISH: UiDictionary = {
   "Palavras de viagem": "Travel words", "Previsão do tempo": "Weather forecast", "Pedir algo emprestado": "Borrowing something", "Passado simples": "Simple Past",
   "Present perfect": "Present Perfect", "Primeiro condicional": "First Conditional", "Pedir um café": "Ordering coffee", "Encontro na estação": "Meeting at the station",
   "Mudança no horário": "A schedule change", "Pedir informações na rua": "Asking for directions", "Fazer um pedido no café": "Ordering at a café", "Remarcar um compromisso": "Rescheduling an appointment",
+  "Aviso da biblioteca": "Library announcement",
   "Escolha uma lição para começar a praticar.": "Choose a lesson to start practicing.",
   "Conte ao tutor, em inglês, o que você fez ontem.": "Tell the tutor in English what you did yesterday.",
   "Seu próximo passo é {title} · {detail}.": "Your next step is {title} · {detail}.",

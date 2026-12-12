@@ -162,3 +162,9 @@ Both mocks now return 503 until the explicit retry action, then return 200. The 
 - The review queue now hides prior cards while a refresh is in flight and clears them if that request fails. A stale card list cannot remain actionable or appear current while the server state is being revalidated.
 - Added a Playwright regression that loads one synthetic card, confirms it is hidden and refresh is disabled during a delayed request, then returns HTTP 503 and verifies the error state.
 - Passed `npm run test:e2e -- e2e/vocabulary-view.spec.ts` (4/4), `npm run lint`, `npm run typecheck`, `npm test` (11/11), and `npm run build`. The API was stubbed only for the focused UI scenario; no account or database was used.
+
+## Original Listening catalog expansion (2026-12-12)
+
+- Added `listening-library-01`, an original listening announcement with deterministic accepted/rejected room answers. It is published in the lesson catalog and daily-plan selector, and its title, prompt, feedback and plan detail have UI-language dictionary entries; the learning content itself remains authored in English.
+- Added application regressions for answer evaluation and unseen-activity rotation. The first test run correctly revealed that its old rotation history did not include the new unseen lesson; the fixture was updated to represent a completed lesson when testing repeat selection, with a separate assertion for selecting the new lesson.
+- Passed Application Release tests (96/96), API Release build (0 warnings/errors), web lint, typecheck and production build. No API integration test or database was run. Speaking assessments, voice/accent variety, real ASR and overall proficiency history remain separate work.

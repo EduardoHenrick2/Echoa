@@ -27,6 +27,7 @@ const EN: UiDictionary = {
   "Encontro na estação": "Meeting at the station", "Mudança no horário": "A schedule change", "Uma frase sobre ontem": "A sentence about yesterday",
   "Um filme na noite anterior": "A film last night", "Uma mudança de rotina": "A change in routine", "Fazer um pedido no café": "Ordering at a café",
   "Pedir informações na rua": "Asking for directions", "Remarcar um compromisso": "Rescheduling an appointment",
+  "Aviso da biblioteca": "Library announcement",
 };
 
 async function getStudyWeek(): Promise<StudyWeekResult> {

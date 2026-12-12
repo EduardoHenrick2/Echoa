@@ -27,6 +27,7 @@ const EN: UiDictionary = {
   "Começar lição": "Start lesson", "Conteúdo textual original · nenhum áudio seu é enviado a serviços externos": "Original written content · none of your audio is sent to external services",
   "Evolução": "Progress", "Nível": "Level",
   "Vocabulário": "Vocabulary", "Fala": "Speaking", "Compreensão oral": "Listening", "Escrita": "Writing", "Gramática": "Grammar", "Leitura": "Reading",
+  "Listening: a library announcement": "Listening: a library announcement", "Listen for the time and the area affected by a temporary closure.": "Listen for the time and the area affected by a temporary closure.",
 };
 
 export default function ActivityCatalogView() {

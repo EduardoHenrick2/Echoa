@@ -25,6 +25,9 @@ const EN: UiDictionary = {
   "Voltar ao plano de hoje": "Back to today's plan", "Finalizar lição": "Finish lesson", "Sua resposta": "Your answer", "Verificando…": "Checking…", "Verificar resposta": "Check answer",
   "Cada tentativa é salva como evidência de aprendizagem. XP e conclusão não representam, por si só, domínio do conteúdo.": "Each attempt is saved as learning evidence. XP and completion alone do not represent mastery of the material.",
   "Vocabulário": "Vocabulary", "Fala": "Speaking", "Compreensão oral": "Listening", "Escrita": "Writing", "Gramática": "Grammar", "Leitura": "Reading",
+  "Listening: a library announcement": "Listening: a library announcement", "Listen for the time and the area affected by a temporary closure.": "Listen for the time and the area affected by a temporary closure.",
+  "Which room will close at six?": "Which room will close at six?", "Correct. The north reading room closes at six for maintenance.": "Correct. The north reading room closes at six for maintenance.",
+  "Listen for the room named just before the announcement says it will close at six.": "Listen for the room named just before the announcement says it will close at six.",
 };
 
 async function getCsrf() {

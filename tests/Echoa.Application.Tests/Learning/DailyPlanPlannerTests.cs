@@ -73,9 +73,17 @@ public sealed class DailyPlanPlannerTests
         var fresh = _planner.Create("en", [], history).Single(item => item.Skill == LearningSkill.Listening);
         Assert.Equal("listening-workshop-01", fresh.ActivityCode);
 
-        var rotated = _planner.Create("en", [], [.. history, new("listening-workshop-01", "v1", now.AddDays(-2))])
+        var rotated = _planner.Create("en", [], [.. history,
+                new("listening-workshop-01", "v1", now.AddDays(-2)),
+                new("listening-library-01", "v1", now.AddDays(-1))])
             .Single(item => item.Skill == LearningSkill.Listening);
         Assert.Equal("listening-station-01", rotated.ActivityCode);
+
+        var expanded = _planner.Create("en", [], [.. history,
+            new("listening-workshop-01", "v1", now.AddDays(-2)),
+            new("listening-library-01", "v1", now.AddDays(-4))])
+            .Single(item => item.Skill == LearningSkill.Listening);
+        Assert.Equal("listening-library-01", expanded.ActivityCode);
     }
 
     [Fact]

@@ -65,6 +65,18 @@ public sealed class LearningActivityCatalogTests
     }
 
     [Theory]
+    [InlineData("the north reading room", true)]
+    [InlineData("the computer area", false)]
+    public void FourthListeningActivity_UsesOriginalAnnouncementAndChecksTheRoom(string answer, bool expected)
+    {
+        var activity = _catalog.Find("en", "listening-library-01")!;
+
+        Assert.Equal(LearningSkill.Listening, activity.Skill);
+        Assert.Contains("north reading room will close at six", activity.AudioText);
+        Assert.Equal(expected, _catalog.Evaluate(activity, answer).IsCorrect);
+    }
+
+    [Theory]
     [InlineData("Yesterday, Maya baked a cake.", true)]
     [InlineData("Maya baked a cake yesterday.", true)]
     [InlineData("Yesterday, Maya bake a cake.", false)]

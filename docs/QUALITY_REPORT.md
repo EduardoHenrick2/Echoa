@@ -315,3 +315,8 @@ Discover and document actual commands for build, typecheck, lint, tests, API con
 ## Vocabulary stale queue recovery (2026-12-12)
 
 - Vocabulary refresh now hides the old queue while a request is in flight and clears it after a failed request. Its focused regression checks the delayed refresh state and the subsequent HTTP 503 error. Passed 4/4 Vocabulary Playwright checks, web lint, typecheck, unit suite (11/11), and production build.
+
+## Original Listening catalog expansion (2026-12-12)
+
+- Added an original library announcement that asks learners to identify the closing room, with deterministic acceptance/rejection, authored English audio text and a plan detail. Application tests cover this evaluation and planner selection of the unseen activity. UI dictionaries cover the route labels and plan detail; the source learning content stays English.
+- Passed Application Release suite (96/96), API Release build (0 warnings/errors), web lint, typecheck and production build. The initial planner test run failed because its previous fixture did not account for the newly available unseen lesson; after adding that completion to the repeat-selection history and retaining a separate new-lesson selection assertion, the suite passed. No database or API integration service was used.
