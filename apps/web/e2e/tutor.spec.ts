@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 
 const evidenceAt = (daysAgo: number) =>
   new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000).toISOString();
+const progressConsentLabel = "Usar meu progresso salvo para sugerir cenário e personalizar o retorno";
 
 test("tutor requests recent progress only after opt-in and clears the suggestion when disabled", async ({ page }) => {
   let progressRequests = 0;
@@ -20,7 +21,7 @@ test("tutor requests recent progress only after opt-in and clears the suggestion
   });
 
   await page.goto("/tutor");
-  const historyOptIn = page.getByRole("checkbox", { name: "Usar meu histórico recente para sugerir uma simulação" });
+  const historyOptIn = page.getByRole("checkbox", { name: progressConsentLabel });
   await expect(historyOptIn).not.toBeChecked();
   expect(progressRequests).toBe(0);
 
@@ -39,7 +40,7 @@ test("tutor keeps generic scenarios available when progress cannot be loaded", a
   await page.route("**/api/echoa/progress", route => route.fulfill({ status: 503 }));
   await page.goto("/tutor");
 
-  await page.getByRole("checkbox", { name: "Usar meu histórico recente para sugerir uma simulação" }).check();
+  await page.getByRole("checkbox", { name: progressConsentLabel }).check();
 
   await expect(page.getByText("Não foi possível carregar seu histórico. Você ainda pode escolher qualquer cenário.")).toBeVisible();
   await expect(page.getByRole("button", { name: /No café/ })).toBeVisible();
@@ -50,7 +51,7 @@ test("tutor opt-in and scenario choices fit a narrow mobile viewport", async ({ 
   await page.setViewportSize({ width: 334, height: 796 });
   await page.goto("/tutor");
 
-  await expect(page.getByRole("checkbox", { name: "Usar meu histórico recente para sugerir uma simulação" })).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: progressConsentLabel })).toBeVisible();
   await expect(page.getByRole("button", { name: /No café/ })).toBeVisible();
   const overflowsHorizontally = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   expect(overflowsHorizontally).toBe(false);

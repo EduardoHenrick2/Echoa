@@ -114,3 +114,8 @@ Both mocks now return 503 until the explicit retry action, then return 200. The 
 - Added an opt-in local HTTP fixture, enabled only by `ECHOA_TEST_AGENDA_FIXTURE=1` and isolated on port 5069, plus a focused test command for signed-in weekly-plan rendering. The fixture checks the synthetic session cookie and returns a generated UTC week with available, in-progress, completed, pending and empty-day states.
 - Passed in development and production (1/1 each): the SSR request forwards the cookie; only today's available/in-progress activities link to their expected lesson routes; statuses/counts, UTC today, empty days, Axe WCAG 2.1 A/AA and no-overflow checks pass at 334px and 1440px. This verifies UI and request wiring only; it does not verify real auth, ownership or persistence. No real API/database was contacted.
 - Extended the existing authenticated CI browser flow to compare the real Dashboard plan with `/agenda`, verify the UTC date, item count/status-driven links and mobile/desktop overflow. This test was linted/typechecked but not executed locally because the isolated PostgreSQL API fixture is unavailable; its real-auth result is pending the dedicated CI job.
+
+## Full web production E2E regression (2026-12-12)
+
+- The first full suite run exposed stale Tutor assertions for the old privacy sentence and consent label. Updated the existing tests to the current visible UI wording without removing assertions or changing app behavior.
+- Passed `CI=true npm run test:e2e`: 55 passed, 4 skipped, 0 failed, including Chromium flows and Firefox/WebKit smoke coverage. The skips were authenticated/database-dependent cases and the opt-in synthetic Agenda fixture. `npm run lint` and `npm run typecheck` also passed.
