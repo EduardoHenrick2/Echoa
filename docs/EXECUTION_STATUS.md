@@ -71,5 +71,6 @@ Both mocks now return 503 until the explicit retry action, then return 200. The 
 
 ## Firefox and WebKit smoke coverage (2026-12-11)
 
-- Playwright now keeps the full existing suite on Chromium and runs a focused signed-out Agenda smoke in Firefox and WebKit at 334px and 1440px, including Axe WCAG 2.1 A/AA and horizontal-overflow checks. CI installs all three Playwright browser engines.
+- Playwright now keeps the full existing suite on Chromium and runs focused signed-out `/entrar` and `/agenda` smoke checks in Firefox and WebKit at all six supported widths (334, 390, 640, 768, 1024 and 1440px), including Axe WCAG 2.1 A/AA and horizontal-overflow checks. CI installs all three Playwright browser engines.
 - The full production E2E command passed 48 tests with 2 authenticated/database-dependent tests skipped; this includes the Firefox and WebKit smoke (1/1 each). Before the run, two existing Chromium assertions were aligned to the current accessible labels in Music and Tutor. Chromium still runs the broader suite; Firefox/WebKit do not yet run every flow. No post-change hosted CI run was performed.
+- After broadening the smoke to both entry routes and all six widths, focused Firefox/WebKit E2E also passed in development and production mode (2/2 per run).

@@ -10,20 +10,37 @@ async function expectNoA11yViolations(page: Page, viewport: string) {
   })), null, 2)}`).toEqual([]);
 }
 
-test("Agenda signed-out state renders accessibly across desktop browser engines", async ({ page }) => {
-  for (const viewport of [{ width: 334, height: 796 }, { width: 1440, height: 900 }]) {
+async function expectNoHorizontalOverflow(page: Page, width: number) {
+  const dimensions = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    clientWidth: document.documentElement.clientWidth,
+  }));
+  expect(dimensions.scrollWidth, `horizontal overflow at ${width}px`).toBeLessThanOrEqual(dimensions.clientWidth);
+}
+
+test("signed-out entry screens render accessibly across browser engines and responsive widths", async ({ page }) => {
+  const viewports = [
+    { width: 334, height: 796 },
+    { width: 390, height: 844 },
+    { width: 640, height: 796 },
+    { width: 768, height: 1024 },
+    { width: 1024, height: 1024 },
+    { width: 1440, height: 900 },
+  ];
+
+  for (const viewport of viewports) {
     await page.setViewportSize(viewport);
+    await page.goto("/entrar");
+    await expect(page.getByRole("heading", { name: "Que bom ter você de volta" })).toBeVisible();
+    await expectNoA11yViolations(page, `/entrar · ${viewport.width}px`);
+    await expectNoHorizontalOverflow(page, viewport.width);
+
     await page.goto("/agenda");
 
     await expect(page.getByRole("heading", { name: "Agenda de estudos" })).toBeVisible();
     await expect(page.getByText("Entre na sua conta para ver seus planos de estudo.")).toBeVisible();
     await expect(page.getByRole("link", { name: "Entrar" })).toHaveAttribute("href", "/entrar");
     await expectNoA11yViolations(page, `/agenda · ${viewport.width}px`);
-
-    const dimensions = await page.evaluate(() => ({
-      scrollWidth: document.documentElement.scrollWidth,
-      clientWidth: document.documentElement.clientWidth,
-    }));
-    expect(dimensions.scrollWidth, `horizontal overflow at ${viewport.width}px`).toBeLessThanOrEqual(dimensions.clientWidth);
+    await expectNoHorizontalOverflow(page, viewport.width);
   }
 });
