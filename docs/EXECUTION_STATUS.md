@@ -57,4 +57,4 @@ Both mocks now return 503 until the explicit retry action, then return 200. The 
 ## NuGet dependency audit gate (2026-12-11)
 
 - API CI's solution restore now audits direct and transitive dependencies and blocks moderate/high/critical vulnerabilities; missing or unsupported vulnerability audit data also fails the restore.
-- Verified the workflow diff with `git diff --check`. The current shell lists only .NET SDK `11.0.100`, while the repository pins `10.0.405`; the changed restore has not been run locally on the pinned version, and no post-change CI run has been observed.
+- The first local attempt exposed MSBuild's semicolon parsing; the workflow now percent-escapes its warning-code list. Installed the pinned .NET SDK `10.0.405` under `work/`, redirected NuGet and CLI caches to `work/`, and passed the exact solution restore/audit command across all projects. No moderate-or-higher vulnerability or audit-source error was reported. No database or post-change remote CI runner was used.

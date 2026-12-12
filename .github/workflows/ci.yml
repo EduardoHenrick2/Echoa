@@ -57,7 +57,7 @@ jobs:
           global-json-file: global.json
       - run: dotnet tool restore
       - name: Restore and audit NuGet dependencies
-        run: dotnet restore Echoa.sln -p:NuGetAudit=true -p:NuGetAuditMode=all -p:NuGetAuditLevel=moderate '-p:WarningsAsErrors=NU1900;NU1902;NU1903;NU1904;NU1905'
+        run: dotnet restore Echoa.sln -p:NuGetAudit=true -p:NuGetAuditMode=all -p:NuGetAuditLevel=moderate '-p:WarningsAsErrors=NU1900%3BNU1902%3BNU1903%3BNU1904%3BNU1905'
       - run: dotnet build Echoa.sln --no-restore --configuration Release
       - run: dotnet test Echoa.sln --no-build --configuration Release
       - run: dotnet ef migrations script --idempotent --project src/Echoa.Infrastructure/Echoa.Infrastructure.csproj --startup-project apps/api/Echoa.Api/Echoa.Api.csproj --context Echoa.Infrastructure.Persistence.EchoaDbContext --output $RUNNER_TEMP/echoa-migrations.sql
