@@ -22,7 +22,7 @@ test("tutor keeps its Echoa identity, message limit and long conversation at all
     await page.goto("/tutor");
     await expect(page.getByRole("heading", { name: "Tutor IA" })).toBeVisible();
     await expect(page.getByText("DEMO LOCAL · SEM LLM")).toBeVisible();
-    await expect(page.getByText(/Mensagens ficam apenas nesta sessão/)).toBeVisible();
+    await expect(page.getByText(/Mensagens ficam nesta sessão/)).toBeVisible();
     await expect(page.getByRole("link", { name: "Início" })).toHaveAttribute("href", "/");
     await page.getByRole("button", { name: /No café/ }).click();
 

@@ -114,7 +114,7 @@ test("music playback control keeps its label on one line on narrow screens", asy
   }));
   await page.goto("/musicas/morning-steps-01");
 
-  const play = page.getByRole("button", { name: "Reproduzir faixa original" });
+  const play = page.getByRole("button", { name: "Ouvir faixa" });
   await expect(play).toHaveCSS("white-space", "nowrap");
   const height = (await play.boundingBox())?.height;
   expect(height).toBeLessThan(50);
