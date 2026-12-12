@@ -46,6 +46,8 @@ export default function VocabularyView() {
   const [notice, setNotice] = useState<string | null>(null);
 
   const loadQueue = useCallback(async () => {
+    setLoading(true);
+    setQueueError(null);
     try {
       const response = await fetch("/api/echoa/vocabulary/reviews", { cache: "no-store" });
       if (response.status === 401) throw new Error("Entre na sua conta para consultar suas revisões.");
@@ -53,6 +55,7 @@ export default function VocabularyView() {
       const queue = await response.json() as QueueResponse;
       setCards(queue.cards); setQueueError(null);
     } catch (cause) {
+      setCards([]);
       setQueueError(cause instanceof Error ? cause.message : "Erro ao carregar a fila.");
     } finally {
       setLoading(false);

@@ -156,3 +156,9 @@ Both mocks now return 503 until the explicit retry action, then return 200. The 
 - The `EchoaAdmin` policy now checks both the authenticated Admin role claim and current Identity role membership through `UserManager` on each policy evaluation. Stale/forged claims and deleted users fail closed. No admin endpoint or provisioning operation was added.
 - In-memory policy tests now cover anonymous, learner, valid admin, forged/stale admin claim and missing-admin-claim cases. The API Release build passes with zero warnings/errors. The existing PostgreSQL integration test was extended to authorize a principal before and after role revocation, but cannot be run without the isolated database; no database was used in this slice.
 - Current gates remain: approved out-of-band provisioning/revocation, actual endpoint 401/403/authorized coverage, transactional append-only audit records before any state-changing admin route, and the isolated PostgreSQL run. The verifier adds one Identity store membership read when an admin policy is evaluated.
+
+## Vocabulary stale queue recovery (2026-12-12)
+
+- The review queue now hides prior cards while a refresh is in flight and clears them if that request fails. A stale card list cannot remain actionable or appear current while the server state is being revalidated.
+- Added a Playwright regression that loads one synthetic card, confirms it is hidden and refresh is disabled during a delayed request, then returns HTTP 503 and verifies the error state.
+- Passed `npm run test:e2e -- e2e/vocabulary-view.spec.ts` (4/4), `npm run lint`, `npm run typecheck`, `npm test` (11/11), and `npm run build`. The API was stubbed only for the focused UI scenario; no account or database was used.

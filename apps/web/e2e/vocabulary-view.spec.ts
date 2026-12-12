@@ -53,3 +53,26 @@ test("vocabulary page offers sign-in after an unauthorized queue request", async
   await expect(page.locator("section[role=alert]")).toContainText("Entre na sua conta para consultar suas revisões.");
   await expect(page.getByRole("link", { name: /Entrar/ })).toHaveAttribute("href", "/entrar");
 });
+
+test("vocabulary page clears stale cards when refreshing the queue fails", async ({ page }) => {
+  let requestCount = 0;
+  let finishRefresh!: () => void;
+  const refreshGate = new Promise<void>(resolve => { finishRefresh = resolve; });
+  await page.route("**/api/echoa/vocabulary/reviews", route => {
+    requestCount += 1;
+    if (requestCount === 1) return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ cards: [card] }) });
+    return refreshGate.then(() => route.fulfill({ status: 503, contentType: "application/json", body: "unavailable" }));
+  });
+
+  await page.goto("/vocabulario");
+  await expect(page.getByRole("heading", { name: "take part" })).toBeVisible();
+  const refresh = page.getByRole("button", { name: /Atualizar fila/ });
+  await refresh.click();
+  await expect(page.getByText("Carregando sua fila…")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "take part" })).toHaveCount(0);
+  await expect(refresh).toBeDisabled();
+  finishRefresh();
+
+  await expect(page.locator("section[role=alert]")).toContainText("Não foi possível carregar a fila");
+  await expect(page.getByRole("heading", { name: "take part" })).toHaveCount(0);
+});
