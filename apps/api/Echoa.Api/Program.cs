@@ -99,12 +99,6 @@ var app = builder.Build();
 if (app.Environment.IsDevelopment() || builder.Configuration.GetValue<bool>("Echoa:OpenApi:Enabled"))
     app.MapOpenApi();
 
-if (app.Environment.IsDevelopment())
-{
-    app.UseCors("web-development");
-}
-
-app.UseForwardedHeaders();
 app.Use(async (context, next) =>
 {
     if (context.Request.Path.StartsWithSegments("/api/v1"))
@@ -118,6 +112,13 @@ app.Use(async (context, next) =>
 
     await next();
 });
+
+if (app.Environment.IsDevelopment())
+{
+    app.UseCors("web-development");
+}
+
+app.UseForwardedHeaders();
 if (!app.Environment.IsDevelopment())
 {
     app.UseHttpsRedirection();
