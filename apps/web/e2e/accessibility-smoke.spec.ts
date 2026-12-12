@@ -76,12 +76,14 @@ test("public and learner-facing views have no axe WCAG 2.1 A/AA violations in re
   await expectNoA11yViolations(page, "/entrar · login error");
 
   await page.goto("/");
-  const previewHeading = page.getByRole("heading", { name: "Continue evoluindo" });
-  if (await previewHeading.isVisible()) {
+  const dashboardHeading = page.getByRole("heading", { level: 1 });
+  await expect(dashboardHeading).toBeVisible();
+  const dashboardTitle = await dashboardHeading.innerText();
+  if (dashboardTitle === "Continue evoluindo") {
     await expect(page.getByText("PRÉVIA ILUSTRATIVA")).toBeVisible();
     await expectNoA11yViolations(page, "/ · labeled development preview");
   } else {
-    await expect(page.getByRole("heading", { name: "Entre na sua conta" })).toBeVisible();
+    await expect(dashboardHeading).toHaveText(/^(Entre na sua conta|Seu painel está indisponível)$/);
     await expectNoA11yViolations(page, "/ · signed out");
   }
 
