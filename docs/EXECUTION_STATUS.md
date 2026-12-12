@@ -58,3 +58,8 @@ Both mocks now return 503 until the explicit retry action, then return 200. The 
 
 - API CI's solution restore now audits direct and transitive dependencies and blocks moderate/high/critical vulnerabilities; missing or unsupported vulnerability audit data also fails the restore.
 - The first local attempt exposed MSBuild's semicolon parsing; the workflow now percent-escapes its warning-code list. Installed the pinned .NET SDK `10.0.405` under `work/`, redirected NuGet and CLI caches to `work/`, and passed the exact solution restore/audit command across all projects. No moderate-or-higher vulnerability or audit-source error was reported. No database or post-change remote CI runner was used.
+
+## Explicit reverse-proxy trust (2026-12-11)
+
+- Implemented an opt-in allowlist of exact proxy IPs. Forwarded-for/proto processing is disabled by default, validates configuration at startup, accepts one symmetric hop only from configured proxies, and runs before HTTPS redirection/authentication/rate limiting. IPv4-mapped IPv6 peers are supported in both configuration directions; forwarded-host remains disabled.
+- Passed: focused TestServer coverage (20/20) on SDK `10.0.405`, including a full API startup validation case, with no database connection string supplied; API solution restore and the NuGet audit gate passed. The selected upstream must sanitize forwarded headers; the hosting path and distributed rate limiting remain unresolved production gates.

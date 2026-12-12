@@ -8,6 +8,7 @@ using Echoa.Application.Music;
 using Echoa.Application.Estimation;
 using Echoa.Application.Learning;
 using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
@@ -26,6 +27,9 @@ builder.Logging.AddJsonConsole(options => options.JsonWriterOptions = new JsonWr
 builder.Logging.AddFilter("Microsoft.AspNetCore.Identity", LogLevel.Warning);
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
+builder.Services.AddOptions<ForwardedHeadersOptions>()
+    .Configure(options => ReverseProxyConfiguration.Apply(builder.Configuration, options))
+    .ValidateOnStart();
 builder.Services.AddOptions<EchoaDatabaseOptions>()
     .Configure(options => options.ConnectionString = builder.Configuration.GetConnectionString("Echoa") ?? string.Empty)
     .Validate(options => !string.IsNullOrWhiteSpace(options.ConnectionString),
@@ -98,6 +102,7 @@ if (app.Environment.IsDevelopment())
     app.UseCors("web-development");
 }
 
+app.UseForwardedHeaders();
 if (!app.Environment.IsDevelopment())
 {
     app.UseHttpsRedirection();

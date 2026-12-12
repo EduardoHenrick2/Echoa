@@ -74,6 +74,21 @@ Email delivery provider, public signup policy, MFA policy and production session
 
 The initial ASP.NET Identity API is currently mapped only in Development. It requires confirmed email, uses HttpOnly/SameSite Strict cookies, and validates an antiforgery request token on state-changing identity calls. Its development-only mail sender writes confirmation/reset links to the operating system temp directory and never logs or transmits them. Production account endpoints stay disabled until a delivery adapter and public signup policy are approved.
 
+Forwarded headers are disabled unless `Echoa:ReverseProxy:Enabled=true` and one or more exact IP literals are supplied under `Echoa:ReverseProxy:KnownProxies`. In that case, the API trusts only `X-Forwarded-For` and `X-Forwarded-Proto`, from those addresses, with a one-hop limit and symmetric headers. The middleware runs before HTTPS redirection, authentication, and rate limiting. `X-Forwarded-Host`, hostnames, and CIDR ranges are not accepted. Configure the selected platform's actual proxy addresses only after confirming its network path, that the proxy overwrites or safely normalizes incoming forwarded headers, and that the API origin cannot be reached through an unreviewed alternate path. The default configuration trusts none. The in-memory rate limiter remains per process and still needs a horizontal-scaling plan before production.
+
+Example for an operator-controlled proxy with a stable address:
+
+```json
+{
+  "Echoa": {
+    "ReverseProxy": {
+      "Enabled": true,
+      "KnownProxies": ["10.0.0.10"]
+    }
+  }
+}
+```
+
 ## Event, background work and integrations
 
 Write assessment attempts and resulting learning evidence transactionally. For the first release, process modest derived updates in the application request, with idempotency and retry-safe handlers. If email, scheduled reviews, media ingestion, AI evaluations or report generation later require asynchronous delivery, add a transactional outbox and a worker/queue as a separate decision. Do not add Redis solely as a cache or queue placeholder.

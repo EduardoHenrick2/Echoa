@@ -2,6 +2,13 @@
 
 Record durable choices with date, status, context, decision, and consequences. Product scope from the master build prompt is approved; vendor access, commercial/legal policy, and launch behavior that the prompt leaves open are not inferred here.
 
+## 2026-12-11 — Trust forwarded headers only from explicitly configured proxy IPs
+
+- **Status:** Accepted and implemented; no proxy is enabled by default.
+- **Context:** The API rate limiter partitions by `RemoteIpAddress`, and HTTPS redirection consumes `Request.Scheme`. Behind a TLS-terminating proxy, both values require forwarded headers. Trusting arbitrary forwarded headers would permit client IP and scheme spoofing, and the deployment topology has not yet been selected.
+- **Decision:** Add opt-in `Echoa:ReverseProxy:Enabled` plus exact `Echoa:ReverseProxy:KnownProxies` IP addresses. Invalid or missing addresses fail startup when enabled. Process only forwarded-for and forwarded-proto, one symmetric hop, before HTTPS redirection, authentication, and rate limiting. Never process forwarded-host. Keep the feature disabled without explicit configuration.
+- **Consequences:** The selected host's proxy addresses and header behavior must be verified before enabling this in production. The existing in-memory limiter remains per process and is not safe to describe as horizontally shared. Focused middleware tests use TestServer and synthetic addresses without a database.
+
 ## 2026-12-11 — Keep Rastro sharing as an unimplemented, consent-gated proposal
 
 - **Status:** Proposed; implementation blocked on product/privacy and security decisions.
