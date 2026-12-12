@@ -101,7 +101,7 @@ Both mocks now return 503 until the explicit retry action, then return 200. The 
 ## API response cache policy (2026-12-12)
 
 - Added a central response policy for `/api/v1`: all API responses use `Cache-Control: private, no-store`, including health responses, authentication failures and responses that already set a cache directive.
-- Passed the focused API TestServer regression (2/2): public liveness and unauthenticated `/me` both return the expected status and both cache directives. The test used an inert connection string; no database connection was opened. The full PostgreSQL integration suite remains unrun because the isolated service is unavailable.
+- Passed the focused API TestServer regression (3/3): public liveness, unauthenticated `/me`, and a Development CORS preflight for an allowed web origin return the expected status and both cache directives. The cache policy runs before CORS so its short-circuit response is covered. The tests used an inert connection string; no database connection was opened. The full PostgreSQL integration suite remains unrun because the isolated service is unavailable.
 
 ## Tutor accessibility states (2026-12-12)
 
@@ -113,3 +113,4 @@ Both mocks now return 503 until the explicit retry action, then return 200. The 
 
 - Added an opt-in local HTTP fixture, enabled only by `ECHOA_TEST_AGENDA_FIXTURE=1` and isolated on port 5069, plus a focused test command for signed-in weekly-plan rendering. The fixture checks the synthetic session cookie and returns a generated UTC week with available, in-progress, completed, pending and empty-day states.
 - Passed in development and production (1/1 each): the SSR request forwards the cookie; only today's available/in-progress activities link to their expected lesson routes; statuses/counts, UTC today, empty days, Axe WCAG 2.1 A/AA and no-overflow checks pass at 334px and 1440px. This verifies UI and request wiring only; it does not verify real auth, ownership or persistence. No real API/database was contacted.
+- Extended the existing authenticated CI browser flow to compare the real Dashboard plan with `/agenda`, verify the UTC date, item count/status-driven links and mobile/desktop overflow. This test was linted/typechecked but not executed locally because the isolated PostgreSQL API fixture is unavailable; its real-auth result is pending the dedicated CI job.

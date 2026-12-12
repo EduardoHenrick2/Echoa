@@ -160,5 +160,5 @@ Record durable choices with date, status, context, decision, and consequences. P
 
 - **Status:** Accepted and implemented.
 - **Context:** Learner-owned profile, plan, progress, vocabulary and practice responses are served from `/api/v1`. Several handlers already set `private, no-store`, but the directive was inconsistent across the API and could be absent on authentication errors or future routes.
-- **Decision:** Set `Cache-Control: private, no-store` centrally for every `/api/v1` response at response start, regardless of endpoint outcome or existing route-level directive. Keep generated OpenAPI outside this path.
+- **Decision:** Set `Cache-Control: private, no-store` centrally for every `/api/v1` response at response start, before the Development CORS middleware, regardless of endpoint outcome or existing route-level directive. Keep generated OpenAPI outside this path.
 - **Consequences:** API responses are not stored by browsers or intermediary caches, including 401/404/503 responses. This policy does not control caching of Next.js pages or non-API resources. Focused TestServer coverage verifies liveness and unauthenticated profile responses without a database.
