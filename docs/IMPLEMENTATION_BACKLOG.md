@@ -52,13 +52,13 @@ The product prompt authorizes the full build and orders work in phases. Keep thi
 
 ## Phase 9 — AI tutor; Phase 10 — adaptive proficiency
 
-- [ ] Implement tutor contract and synthetic fake, history context minimization, safety rules and telemetry redaction. (Local deterministic contract supports two original three-turn dialogues with stage-specific feedback, a 1,000-character input bound, stateless protected turn tokens, and fixed redirection for synthetic prompt-extraction, personal-detail and harmful-request cases. No conversation persistence/provider or scored learning evidence. Broader safety/privacy evaluation, personalization from authorized learner context and telemetry review remain.)
+- [ ] Complete Tutor safety/privacy evaluation and policy. The local deterministic contract supports two original three-turn dialogues, bounded inputs, protected turn tokens, default-off per-reply owner-scoped progress summaries, fixed-response personalization, and phrase-based safety/scope redirects. No conversation persistence/provider or scored learning evidence. Application/E2E coverage and telemetry configuration review pass; pattern matching remains limited, while broader safety/privacy evaluation and future-provider policy remain open.
 - [x] Implement evidence aggregation, uncertainty/confidence, bounded decimal updates and independently test them. (`adaptive-v1` requires three independent activity versions, down-weights repeats/old evidence, stores confidence/count, caps updates and leaves overall proficiency unchanged; heuristic is not psychometrically calibrated.)
 - [ ] Approve age/minor, privacy, retention, international transfer and provider/cost policy before external LLM or speech data flow.
 
 ## Phase 11 — Gamification
 
-- [ ] Add XP ledger, game levels, streak rules and achievement awards separately from proficiency with idempotent rules. (XP append-only is awarded once per completed attempt; levels derive per 100 lifetime XP; current streak counts unique consecutive UTC activity dates and preserves a streak through the day after the last activity. First-activity, three-day streak and 100-XP achievements are uniquely awarded and visible on `/conquistas`; broader achievement families remain open.)
+- [x] Add XP ledger, game levels, streak rules and achievement awards separately from proficiency with idempotent rules. (XP is append-only and awarded once per completed attempt; levels derive per 100 lifetime XP; streaks count unique consecutive UTC activity dates and are preserved through the day after the last activity. The catalog now includes first activity, 10 activities, 3/7-day streaks and 100/500-XP milestones. Thresholds and ordering are domain-tested; database-backed award uniqueness and replay are covered by the existing PostgreSQL suite, pending rerun on the current workstation.)
 
 ## Phase 12 — Administration and Rastro integration
 

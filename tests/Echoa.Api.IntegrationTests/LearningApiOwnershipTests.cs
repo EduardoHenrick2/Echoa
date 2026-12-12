@@ -565,6 +565,8 @@ public sealed class LearningApiOwnershipTests
 
         var achievementsAAfterFirstActivity = await learnerA.GetFromJsonAsync<AchievementResponse[]>("/api/v1/achievements");
         var achievementsBAfterFirstActivity = await learnerB.GetFromJsonAsync<AchievementResponse[]>("/api/v1/achievements");
+        Assert.Equal(AchievementCatalog.All.Select(item => item.Code), achievementsAAfterFirstActivity!.Select(item => item.Code));
+        Assert.Equal(AchievementCatalog.All.Select(item => item.Code), achievementsBAfterFirstActivity!.Select(item => item.Code));
         Assert.Equal("first-activity", Assert.Single(achievementsAAfterFirstActivity!, item => item.EarnedAt is not null).Code);
         Assert.All(achievementsBAfterFirstActivity!, item => Assert.Null(item.EarnedAt));
         await using (var firstAchievementScope = factory.Services.CreateAsyncScope())

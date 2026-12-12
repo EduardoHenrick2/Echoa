@@ -59,6 +59,11 @@ public sealed class GamificationProgressTests
     [Theory]
     [InlineData(0, 0, 0, "")]
     [InlineData(1, 12, 1, "first-activity")]
+    [InlineData(9, 99, 2, "first-activity")]
+    [InlineData(10, 99, 2, "first-activity,ten-activities")]
+    [InlineData(2, 100, 2, "first-activity,hundred-xp")]
+    [InlineData(2, 499, 6, "first-activity,three-day-streak,hundred-xp")]
+    [InlineData(2, 500, 7, "first-activity,three-day-streak,seven-day-streak,hundred-xp,five-hundred-xp")]
     [InlineData(3, 100, 3, "first-activity,three-day-streak,hundred-xp")]
     public void Achievement_rules_return_earned_milestones(int activities, long xp, int streak, string expected)
     {

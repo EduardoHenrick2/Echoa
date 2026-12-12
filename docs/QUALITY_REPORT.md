@@ -248,3 +248,9 @@ Discover and document actual commands for build, typecheck, lint, tests, API con
 - Ported the preserved Agenda WIP into the isolated feature branch. It adopts shared pixel panels, section heading, status badges, loading/error states and responsive spacing while keeping its server-side weekly plan contract and today's activity links.
 - Passed `npm run lint`, `npm run typecheck`, `npm test` (7/7), `npm run build`, and the focused Playwright responsive check in development and production (1/1 each) at 334, 390, 640, 768, 1024 and 1440px. The signed-out Agenda Axe scan passed in development and production (1/1 each) at 334px and 1440px. No API or database was contacted.
 - Visually inspected and removed desktop 1440×900 and mobile 334×796 screenshots. Heading, signed-out explanation, border and sign-in action remain legible with no clipping. Authenticated plan rendering/action states still need an API-backed browser check; this increment validates the signed-out state and responsive shell only.
+
+## Gamification achievement milestones (2026-12-11)
+
+- Corrected the first-activity achievement description to include scored and unscored English activities, matching the XP ledger's completion rule. Added 10-activity, seven-day streak and 500-XP milestones alongside the existing first activity, three-day and 100-XP achievements.
+- Passed Domain Release tests (44/44, 0 skipped), including below/at-threshold combinations and stable catalog ordering. Extended the isolated PostgreSQL API regression to assert that all catalog entries are exposed to both learners while earned timestamps remain owner-scoped; the integration project still needs its isolated database run on this workstation.
+- XP and achievements remain separate from proficiency. No overall skill estimate, score or CEFR label is changed by these milestones.
