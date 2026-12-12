@@ -167,3 +167,9 @@ Discover and document actual commands for build, typecheck, lint, tests, API con
 - `/conquistas` now uses the shared pixel header, panels, badges, icons and responsive cards. Award names, descriptions and `earnedAt` values still come from the learner-scoped API; the earned/catalog count is computed from those values. The screen explains that XP and awards do not measure proficiency. A 401 offers sign-in, temporary failures can be retried by keyboard, and an empty API catalog gets a distinct empty state.
 - Synthetic Playwright coverage checks 334×796, 390×844, 640×796, 768×1024, 1024×1024 and 1440×900, no horizontal overflow, award dates/states, 401, 503 retry and the empty catalog. Desktop (1440×900) and mobile (334×796) screenshots were visually reviewed and removed.
 - Passed: typecheck, lint, production build, development E2E (3/3) and production E2E (3/3). Tests used intercepted synthetic responses; no API, database, award rule or learner data changed.
+
+## Profile visual redesign (2026-12-11)
+
+- `/perfil` now uses the shared pixel frame for profile/preferences, account export, logout and permanent deletion. Existing GET/PATCH/DELETE and CSRF behavior remain; learning language stays read-only. The delete control remains disabled until both password and explicit confirmation are provided. A signed-out learner is sent to sign-in, while temporary load errors can be retried.
+- Synthetic E2E validates six viewport sizes, no horizontal overflow, profile PATCH body/token, JSON export filename, protected delete body/token/redirect and load 401/503 recovery. Export and deletion were intercepted; no real learner data or database was touched. Desktop and mobile captures were visually reviewed and removed.
+- Passed: typecheck, lint, production build, focused development E2E (5/5) and focused production E2E (5/5). The full suite was not rerun for this slice; no API or database change was made.

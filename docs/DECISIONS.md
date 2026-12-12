@@ -113,3 +113,10 @@ Record durable choices with date, status, context, decision, and consequences. P
 - **Context:** `/conquistas` receives the learner-scoped achievement catalog and each award's `earnedAt` timestamp. It should distinguish earned from pending milestones without turning XP or award count into a proficiency score.
 - **Decision:** Use shared Echoa branding and Pixel UI components, calculate only the earned/catalog count from API data, preserve the award descriptions and dates, and state that gamification is not a proficiency measure. Keep 401 sign-in separate from retryable errors; add a true empty state and keyboard retry without changing the API or award rules.
 - **Consequences:** The screen reflects existing idempotent award records and catalogs only. Synthetic browser coverage checks six viewports, overflow, 401, 503 retry and the empty catalog.
+
+## 2026-12-11 — Apply the shared pixel system to Profile
+
+- **Status:** Accepted and implemented as a visual slice.
+- **Context:** `/perfil` supports display-name/interface-language updates, read-only learning language, data export, logout and password-confirmed account deletion. These controls manage personal data and must retain the current same-origin API, CSRF and confirmation behavior.
+- **Decision:** Use the shared Echoa frame and Pixel UI while keeping all current profile fields and actions. Preserve confirmation before permanent deletion, retain the API's password and CSRF checks, keep sign-in separate from retryable load failures, and expose a keyboard retry without changing backend behavior.
+- **Consequences:** Profile presentation changes without changing authentication, data export/deletion or account persistence. Synthetic E2E intercepts every mutation/download and covers six viewport widths, CSRF, keyboard retry and the explicit deletion confirmation; no account or database is used.
