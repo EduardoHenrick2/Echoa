@@ -293,3 +293,8 @@ Discover and document actual commands for build, typecheck, lint, tests, API con
 - The proxy now unconditionally applies `Cache-Control: private, no-store` to upstream replies and its own 404/503 responses. This prevents a Next.js-generated unavailable/configuration error from being cached and prevents a permissive upstream directive from weakening the browser-facing policy.
 - Passed `npm test` (9/9), `npm run lint` and `npm run typecheck`. Regression cases cover permissive upstream headers, blocked methods, missing API URL and network failure; all use mocked `fetch`, with no real API or database.
 - `npm run build` passed. Full production E2E passed: 55 passed, 4 expected skips, 0 failed. Skips require authentication/database access or the opt-in synthetic Agenda fixture.
+
+## API CSRF middleware regression (2026-12-12)
+
+- Added a TestServer positive and negative control for Development identity mutations. Missing request tokens are rejected with `invalid_csrf_token`; a request token issued by the API is accepted through CSRF validation.
+- Passed `dotnet test tests/Echoa.Api.IntegrationTests/Echoa.Api.IntegrationTests.csproj --no-restore --filter FullyQualifiedName~CsrfEnforcementTests` (2/2). Requests use an inert connection string and do not access the database.
