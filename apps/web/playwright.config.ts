@@ -1,6 +1,13 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const baseURL = "http://localhost:3000";
+const syntheticAgendaFixture = process.env.ECHOA_TEST_AGENDA_FIXTURE === "1";
+const baseURL = syntheticAgendaFixture ? "http://localhost:3001" : "http://localhost:3000";
+const defaultWebServer = {
+  command: process.env.CI ? "npm run start" : "npm run dev",
+  url: baseURL,
+  reuseExistingServer: !process.env.CI,
+  timeout: 120_000,
+};
 
 export default defineConfig({
   testDir: "./e2e",
@@ -32,12 +39,21 @@ export default defineConfig({
       testMatch: /cross-browser-smoke\.spec\.ts/,
     },
   ],
-  webServer: {
-    command: process.env.CI
-      ? "npm run start"
-      : "npm run dev",
-    url: baseURL,
-    reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
-  },
+  webServer: syntheticAgendaFixture
+    ? [
+      {
+        command: "node e2e/fixtures/agenda-api.cjs",
+        url: "http://127.0.0.1:5069/health",
+        reuseExistingServer: false,
+        timeout: 30_000,
+      },
+      {
+        command: process.env.CI ? "npm run start -- -p 3001" : "npm run dev -- -p 3001",
+        url: baseURL,
+        reuseExistingServer: false,
+        timeout: 120_000,
+        env: { ECHOA_API_URL: "http://127.0.0.1:5069" },
+      },
+    ]
+    : defaultWebServer,
 });

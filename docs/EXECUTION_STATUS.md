@@ -108,3 +108,8 @@ Both mocks now return 503 until the explicit retry action, then return 200. The 
 - Added Axe WCAG 2.1 A/AA and horizontal-overflow checks for Tutor's initial screen and opt-in progress-summary state at 334px and 1440px, using clearly synthetic recent evidence.
 - Passed focused Playwright in development and production (1/1 each), plus web lint and typecheck. No account, API service or database was used.
 - Firefox and WebKit also passed the same Tutor states at 334px and 1440px. The combined Tutor plus `/entrar`/`/agenda` cross-browser file passed 4/4 tests in both development and production.
+
+## Agenda authenticated-plan presentation (2026-12-12)
+
+- Added an opt-in local HTTP fixture, enabled only by `ECHOA_TEST_AGENDA_FIXTURE=1` and isolated on port 5069, plus a focused test command for signed-in weekly-plan rendering. The fixture checks the synthetic session cookie and returns a generated UTC week with available, in-progress, completed, pending and empty-day states.
+- Passed in development and production (1/1 each): the SSR request forwards the cookie; only today's available/in-progress activities link to their expected lesson routes; statuses/counts, UTC today, empty days, Axe WCAG 2.1 A/AA and no-overflow checks pass at 334px and 1440px. This verifies UI and request wiring only; it does not verify real auth, ownership or persistence. No real API/database was contacted.

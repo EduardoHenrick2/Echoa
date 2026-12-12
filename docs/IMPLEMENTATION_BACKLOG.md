@@ -74,6 +74,6 @@ The product prompt authorizes the full build and orders work in phases. Keep thi
 
 ## Immediate next task
 
-This backlog describes the broader product phases; the current isolated execution branch is `codex/echoa-tutor-progress` and remains local-only. Pixel references are already recorded under `docs/design-references/`, and Dashboard, Tutor, Evolution and other primary views have been redesigned. Tutor Axe coverage now passes for initial and consented-progress states on mobile and desktop. Next, add authenticated Agenda data-state browser coverage using explicitly synthetic fixtures. Keep the real authenticated API/database CI run as a separate gate for ownership and persistence.
+This backlog describes the broader product phases; the current isolated execution branch is `codex/echoa-tutor-progress` and remains local-only. Pixel references are already recorded under `docs/design-references/`, and Dashboard, Tutor, Evolution and other primary views have been redesigned. Tutor Axe coverage passes for initial and consented-progress states on mobile and desktop. A separate synthetic Agenda fixture now validates authenticated weekly-plan presentation at mobile and desktop widths. Next, extend the authenticated browser CI flow to verify the real API response, ownership and persistence; local synthetic coverage does not establish those properties.
 
 External services and licensed media, production email/AI, Rastro integration, production deployment, and merge to `main` remain gated as already recorded above.
