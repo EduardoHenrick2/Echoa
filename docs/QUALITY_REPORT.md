@@ -275,3 +275,4 @@ Discover and document actual commands for build, typecheck, lint, tests, API con
 
 - Added `apps/web/e2e/tutor-accessibility.spec.ts`. It verifies the local-demo heading, default-off consent, progress summary and suggested scenario before Axe scans, and checks no horizontal overflow at 334px and 1440px.
 - Passed the focused Playwright spec in development and production (1/1 each), `npm run lint`, and `npm run typecheck`. Fixture responses are browser-intercepted synthetic evidence; no account, API, or database was used. This does not cover an actual authenticated API response or manual screen-reader use.
+- Added the initial/consented Tutor state to the Firefox and WebKit smoke, scanning 334px and 1440px. The combined cross-browser file passed 4/4 tests in development and production. Broader authenticated flows still run only in Chromium/isolated CI.

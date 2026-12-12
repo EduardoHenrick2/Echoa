@@ -107,3 +107,4 @@ Both mocks now return 503 until the explicit retry action, then return 200. The 
 
 - Added Axe WCAG 2.1 A/AA and horizontal-overflow checks for Tutor's initial screen and opt-in progress-summary state at 334px and 1440px, using clearly synthetic recent evidence.
 - Passed focused Playwright in development and production (1/1 each), plus web lint and typecheck. No account, API service or database was used.
+- Firefox and WebKit also passed the same Tutor states at 334px and 1440px. The combined Tutor plus `/entrar`/`/agenda` cross-browser file passed 4/4 tests in both development and production.
