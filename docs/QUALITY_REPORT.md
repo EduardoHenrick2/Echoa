@@ -173,3 +173,8 @@ Discover and document actual commands for build, typecheck, lint, tests, API con
 - `/perfil` now uses the shared pixel frame for profile/preferences, account export, logout and permanent deletion. Existing GET/PATCH/DELETE and CSRF behavior remain; learning language stays read-only. The delete control remains disabled until both password and explicit confirmation are provided. A signed-out learner is sent to sign-in, while temporary load errors can be retried.
 - Synthetic E2E validates six viewport sizes, no horizontal overflow, profile PATCH body/token, JSON export filename, protected delete body/token/redirect and load 401/503 recovery. Export and deletion were intercepted; no real learner data or database was touched. Desktop and mobile captures were visually reviewed and removed.
 - Passed: typecheck, lint, production build, focused development E2E (5/5) and focused production E2E (5/5). The full suite was not rerun for this slice; no API or database change was made.
+
+## Authentication visual redesign (2026-12-11)
+
+- `/entrar` now uses the shared Echoa pixel frame while retaining sign-in, registration, forgot/reset password, set-password, CSRF and existing endpoint payloads. Synthetic E2E covers six viewport widths, registration and recovery payloads, generic login failure, and the Development local-mail notice.
+- Passed: typecheck, lint, production build and focused production E2E (4/4). Registration/recovery remain subject to the existing Development-only backend mapping; this visual work does not enable production email/auth flows. No database accessed.

@@ -120,3 +120,10 @@ Record durable choices with date, status, context, decision, and consequences. P
 - **Context:** `/perfil` supports display-name/interface-language updates, read-only learning language, data export, logout and password-confirmed account deletion. These controls manage personal data and must retain the current same-origin API, CSRF and confirmation behavior.
 - **Decision:** Use the shared Echoa frame and Pixel UI while keeping all current profile fields and actions. Preserve confirmation before permanent deletion, retain the API's password and CSRF checks, keep sign-in separate from retryable load failures, and expose a keyboard retry without changing backend behavior.
 - **Consequences:** Profile presentation changes without changing authentication, data export/deletion or account persistence. Synthetic E2E intercepts every mutation/download and covers six viewport widths, CSRF, keyboard retry and the explicit deletion confirmation; no account or database is used.
+
+## 2026-12-11 — Apply the shared pixel system to Authentication
+
+- **Status:** Accepted and implemented as a visual slice.
+- **Context:** `/entrar` contains sign-in, registration, password recovery/reset and password-setting flows. The visual update must preserve the existing CSRF-protected API calls, payloads and user-facing status messages.
+- **Decision:** Use the shared Echoa brand and Pixel UI primitives with responsive form styling. Keep password constraints, generic login failure handling, registration/recovery steps and the Development local-mail notice. Make no API or backend environment changes.
+- **Consequences:** The authentication screen adopts the shared design without changing account behavior. Synthetic E2E verifies six viewport widths and intercepted registration, recovery and login flows. Production auth/email readiness remains governed by existing backend configuration and deployment gates.
