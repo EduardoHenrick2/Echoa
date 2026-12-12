@@ -4,7 +4,7 @@ Last audited: 2026-12-12 (America/Sao_Paulo).
 
 ## Current continuation audit (2026-12-12)
 
-- Active isolated checkout: `C:\Users\eduar\.codex\worktrees\echoa-tutor-progress\Echoa`, branch `codex/echoa-tutor-progress`. The code changes are committed locally as `4c54581` (proxy cache policy) and `61aa52b` (CSRF regressions); this state audit is recorded in `3df44ed`. The worktree was clean after those commits. No push, merge or deployment was made.
+- Active isolated checkout: `C:\Users\eduar\.codex\worktrees\echoa-tutor-progress\Echoa`, branch `codex/echoa-tutor-progress`. The code changes are committed locally as `4c54581` (proxy cache policy) and `61aa52b` (CSRF regressions); the current audit is documented alongside this local commit history. The worktree is clean. No push, merge or deployment was made.
 - Original checkout at `C:\Users\eduar\Documents\Codex\2026-12-10\tud\work\Echoa` remains on `codex/echoa-autonomous-development` with its staged/unstaged Tutor and Agenda WIPs intact. `stash@{0}` (`wip tutor progress opt-in before remote sync`) remains present and untouched.
 - Current checks: web production build passed; full production Playwright suite passed (55 passed, 4 expected skips); Domain Release tests passed (44/44), Application Release tests passed (83/83), and focused API CSRF TestServer tests passed (2/2). The web proxy unit suite passed (9/9), with lint and typecheck passing.
 - The API integration checks above use TestServer only. `ECHOA_TEST_CONNECTION_STRING` is absent and Docker Engine is unavailable on this workstation; no PostgreSQL test or database connection was attempted. Keep PostgreSQL-dependent ownership, migration and persistence checks pending the isolated CI/database runner.
