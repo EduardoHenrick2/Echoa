@@ -6,9 +6,10 @@ This file was created on 2026-12-11 because the requested execution backlog path
 
 1. **Complete Dashboard validation — done.** Web typecheck, lint, unit tests, production build, production E2E and synthetic data-backed browser checks passed. `5.0–5.3` example milestones remain confined to the labeled development preview; real learner views expose only the supported current estimate.
 2. **Review the Dashboard visual spec — done.** Desktop and mobile states were compared with both references. Shared keyboard focus styling and visual contrast were inspected; the Dashboard keeps music widgets out and preserves real progress data integrity.
-3. **Continue with other screens.** Stage 2 consolidated the primitives and completed Lessons, Vocabulary and the Music catalog. Next, review the Music track-detail route, then continue one screen at a time through Tutor, Progress, Goals, Agenda, Profile and Achievements without removing working behavior.
-4. **Finish Tutor WIP separately.** Review and validate the progress opt-in/personalized fixed-response behavior. Keep its source, tests and documentation changes out of visual redesign commits.
-5. **Run PostgreSQL checks only with an isolated test database.** Use only `echoa_integration_test` per `docs/DEVELOPMENT_WORKFLOW.md`; do not run its reset/migration tests until the disposable database has been positively identified.
+3. **Continue the screen-by-screen pixel review.** Dashboard, Lessons, Vocabulary, Music catalog/detail, Tutor, Evolution and Goals now use the shared pixel UI. Continue one screen at a time with Achievements and Agenda, then Profile, authentication and activity-session states without removing working behavior.
+4. **Finish Tutor WIP separately.** Review and validate the progress opt-in/personalized fixed-response behavior. Before integration, make sure consent can be revoked during an active scenario and repeated attempts of one activity/version are not described as independent difficulty evidence. Keep its source, tests and documentation changes out of visual redesign commits.
+5. **Complete production safety decisions before hosting.** The in-memory per-process auth limiter needs a trusted-proxy and horizontal-scaling plan; backup/restore needs explicit RPO/RTO and a verified recovery run. Do not provision or deploy while those operational conditions are unknown.
+6. **Run PostgreSQL checks only with an isolated test database.** Use only `echoa_integration_test` per `docs/DEVELOPMENT_WORKFLOW.md`; do not run its reset/migration tests until the disposable database has been positively identified.
 
 ## Commit boundary
 

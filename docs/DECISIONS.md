@@ -99,3 +99,17 @@ Record durable choices with date, status, context, decision, and consequences. P
 - **Context:** `GET /api/v1/progress` provides eight weeks of scored evidence counts, up to 500 evidence records, six latest per-skill estimates and a small recent-evidence list. It does not provide an overall score, a proficiency time series, CEFR level, or activity identifiers for the recent records.
 - **Decision:** Show weekly scored evidence separately from current per-skill estimates. Keep unavailable estimates distinct from numeric zero and explain the estimator's minimum three distinct activity code/version observations, provisional 0–10 scale, and lack of CEFR calibration. Identify capped history and avoid implying that participation or completion proves mastery. Preserve existing authentication, retry, and endpoint behavior; make no API or database changes.
 - **Consequences:** `/evolucao` reflects the current contract without fabricating a general score, trend, CEFR band, activity links, or missing estimates. The mixed `IMPLEMENTATION_BACKLOG.md` remains pending integration because it still contains staged and unstaged Tutor work; it was deliberately excluded from this slice.
+
+## 2026-12-11 — Apply the shared pixel system to Goals
+
+- **Status:** Accepted and implemented as a visual slice.
+- **Context:** `/metas` reads learner-owned UTC goal progress and updates daily minutes/weekly active-day targets through the existing CSRF-protected API. The view must not imply that goals are proficiency scores.
+- **Decision:** Use the shared pixel header, panels, buttons, badges and progress semantics while preserving the same goal fields and endpoint. Keep the heading visible during loading/errors, send 401 learners to sign-in, provide keyboard retry for temporary load errors, and distinguish unset targets from zero progress. Apply saved targets immediately from the existing PUT response without an unnecessary GET.
+- **Consequences:** The screen uses the current API and UTC accounting without changing persistence, XP or proficiency. Dedicated E2E covers the save contract, CSRF, six viewports, 401, 503 retry and no-target state.
+
+## 2026-12-11 — Apply the shared pixel system to Goals
+
+- **Status:** Accepted and implemented as a visual slice.
+- **Context:** `/metas` reads and saves learner-owned daily-minute and weekly-active-day targets, with progress counts from the existing goals API. Those counts use approximate completed-activity time and UTC dates; goal targets do not update proficiency.
+- **Decision:** Use shared Echoa branding, Pixel UI panels, headings, buttons, badges and progress semantics with responsive route-scoped styles. Preserve GET/PUT `/api/v1/goals`, CSRF protection, current targets and progress calculations. Show 401 as a sign-in action and reserve retry for recoverable errors. Do not change backend or database behavior.
+- **Consequences:** Goals now shares the current pixel frames with Lessons, Vocabulary, Music, Tutor and Evolution. Dedicated UI tests use intercepted synthetic responses and do not touch learner data.
