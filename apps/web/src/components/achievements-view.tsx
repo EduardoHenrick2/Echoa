@@ -1,8 +1,10 @@
 "use client";
 
-import Link from "next/link";
-import { useEffect, useState } from "react";
-import { ArrowLeft, BadgeCheck, LockKeyhole, Trophy } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { ArrowLeft, ArrowRight, BadgeCheck, LockKeyhole, Trophy } from "lucide-react";
+import { EchoaBrand } from "@/components/echoa-brand";
+import { PixelBadge, PixelButton, PixelEmptyState, PixelLoadingState, PixelPanel, PixelSectionHeader } from "@/components/pixel-ui";
+import styles from "./achievements-view.module.css";
 
 type Achievement = { code: string; name: string; description: string; earnedAt: string | null };
 const earnedDate = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "long", year: "numeric", timeZone: "UTC" });
@@ -10,22 +12,78 @@ const earnedDate = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "lo
 export default function AchievementsView() {
   const [achievements, setAchievements] = useState<Achievement[] | null>(null);
   const [error, setError] = useState("");
+  const [needsLogin, setNeedsLogin] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
 
-  useEffect(() => {
-    let active = true;
-    void fetch("/api/echoa/achievements", { cache: "no-store" }).then(async response => {
-      if (!response.ok) throw new Error(response.status === 401 ? "Entre na sua conta para ver suas conquistas." : "Não foi possível carregar suas conquistas.");
-      const data = await response.json() as Achievement[];
-      if (active) setAchievements(data);
-    }).catch(reason => {
-      if (active) setError(reason instanceof Error ? reason.message : "Falha ao carregar as conquistas.");
-    });
-    return () => { active = false; };
+  const load = useCallback(async () => {
+    setError("");
+    setNeedsLogin(false);
+    try {
+      const response = await fetch("/api/echoa/achievements", { cache: "no-store" });
+      if (response.status === 401) {
+        setNeedsLogin(true);
+        throw new Error("Entre na sua conta para ver suas conquistas.");
+      }
+      if (!response.ok) throw new Error("Não foi possível carregar suas conquistas.");
+      setAchievements(await response.json() as Achievement[]);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Falha ao carregar as conquistas.");
+    }
   }, []);
 
-  return <main className="lesson-shell"><div className="lesson-content achievements-content">
-    <Link href="/" className="profile-back"><ArrowLeft size={16}/> Voltar ao início</Link>
-    <header className="vocabulary-heading"><span className="title-icon cyan"><Trophy size={23}/></span><div><span className="eyebrow"><span className="eyebrow-dot"/> SUA JORNADA</span><h1>Conquistas</h1><p>Marcos de prática registrados na sua conta.</p></div></header>
-    {achievements ? <section className="achievement-grid" aria-label="Lista de conquistas">{achievements.map(item => <article className={`panel achievement-card ${item.earnedAt ? "is-earned" : "is-locked"}`} key={item.code}><span className="achievement-icon">{item.earnedAt ? <BadgeCheck size={25}/> : <LockKeyhole size={22}/>}</span><div><h2>{item.name}</h2><p>{item.description}</p>{item.earnedAt ? <time dateTime={item.earnedAt}>Conquistada em {earnedDate.format(new Date(item.earnedAt))}</time> : <span className="achievement-locked-label">Ainda não conquistada</span>}</div></article>)}</section> : <p className="lesson-loading" role={error ? "alert" : "status"}>{error || "Carregando suas conquistas…"}</p>}
-  </div></main>;
+  useEffect(() => {
+    const timer = window.setTimeout(() => { void load(); }, 0);
+    return () => window.clearTimeout(timer);
+  }, [load, loadAttempt]);
+
+  const earnedCount = achievements?.filter(item => item.earnedAt !== null).length ?? 0;
+
+  return <main className={`app-shell ${styles.shell}`}>
+    <header className={styles.topbar}>
+      <EchoaBrand href="/" />
+      <PixelButton href="/" variant="secondary"><ArrowLeft size={16} /> Início</PixelButton>
+    </header>
+    <div className={styles.content}>
+      <PixelPanel className={styles.intro}>
+        <PixelSectionHeader headingLevel="h1" eyebrow="MARCOS DE PRÁTICA" title="Conquistas"
+          description="Marcos registrados na sua conta conforme você pratica."
+          icon={<Trophy />} action={<PixelBadge tone="neutral">JORNADA</PixelBadge>} />
+        <p className={styles.integrityNote}>Pontos de experiência e conquistas acompanham a prática; não são medidas de proficiência.</p>
+      </PixelPanel>
+
+      {error ? <PixelPanel className={styles.errorPanel}>
+        <p role="alert">{error}</p>
+        {needsLogin
+          ? <PixelButton href="/entrar">Entrar <ArrowRight size={16} /></PixelButton>
+          : <PixelButton type="button" onClick={() => setLoadAttempt(attempt => attempt + 1)}>Tentar novamente <ArrowRight size={16} /></PixelButton>}
+      </PixelPanel> : achievements === null
+        ? <PixelLoadingState label="Carregando suas conquistas…" />
+        : achievements.length === 0
+          ? <PixelEmptyState title="Nenhum marco disponível ainda">Quando novas conquistas fizerem parte da sua jornada, elas aparecerão aqui.</PixelEmptyState>
+          : <>
+            <PixelPanel className={styles.summary}>
+              <div><span className={styles.summaryLabel}>MARCOS CONQUISTADOS</span><strong>{earnedCount}<small> / {achievements.length}</small></strong></div>
+              <PixelBadge tone={earnedCount > 0 ? "success" : "neutral"}>{earnedCount > 0 ? "PROGRESSO REGISTRADO" : "SUA JORNADA COMEÇA AQUI"}</PixelBadge>
+            </PixelPanel>
+            <section className={styles.achievementGrid} aria-label="Lista de conquistas">
+              {achievements.map(item => {
+                const earned = item.earnedAt !== null;
+                return <PixelPanel as="article" className={`${styles.achievementCard} ${earned ? styles.earned : styles.locked}`} key={item.code}>
+                  <span className={styles.achievementIcon} aria-hidden="true">{earned ? <BadgeCheck /> : <LockKeyhole />}</span>
+                  <div className={styles.achievementCopy}>
+                    <div className={styles.cardHeading}>
+                      <h2>{item.name}</h2>
+                      <PixelBadge tone={earned ? "success" : "neutral"}>{earned ? "CONQUISTADA" : "AINDA NÃO"}</PixelBadge>
+                    </div>
+                    <p>{item.description}</p>
+                    {earned
+                      ? <time dateTime={item.earnedAt!}>Conquistada em {earnedDate.format(new Date(item.earnedAt!))}</time>
+                      : <span className={styles.lockedLabel}>Continue praticando para alcançar este marco.</span>}
+                  </div>
+                </PixelPanel>;
+              })}
+            </section>
+          </>}
+    </div>
+  </main>;
 }
