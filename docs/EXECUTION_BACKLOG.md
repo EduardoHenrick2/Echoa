@@ -10,7 +10,7 @@ This file was created on 2026-12-11 because the requested execution backlog path
 4. **Finish Tutor WIP separately.** Review and validate the progress opt-in/personalized fixed-response behavior. Before integration, make sure consent can be revoked during an active scenario and repeated attempts of one activity/version are not described as independent difficulty evidence. Keep its source, tests and documentation changes out of visual redesign commits.
 5. **Complete production safety decisions before hosting.** The in-memory per-process auth limiter needs a trusted-proxy and horizontal-scaling plan; backup/restore needs explicit RPO/RTO and a verified recovery run. Do not provision or deploy while those operational conditions are unknown.
 6. **Run PostgreSQL checks only with an isolated test database.** Use only `echoa_integration_test` per `docs/DEVELOPMENT_WORKFLOW.md`; do not run its reset/migration tests until the disposable database has been positively identified.
-7. **Close remaining QA gates before production.** Add automated accessibility scanning and broaden browser/device coverage if CI capacity allows; confirm GitHub secret-scan settings, trusted proxy/rate-limit topology, and backup/restore RPO/RTO. Do not treat their absence as a successful production-readiness review.
+7. **Close remaining QA gates before production.** Playwright now runs axe WCAG 2.1 A/AA scans across nine representative route states and four authenticated lesson-session states. Broaden state and browser/device coverage; confirm GitHub secret-scan settings, trusted proxy/rate-limit topology, and backup/restore RPO/RTO. Do not treat their absence as a successful production-readiness review.
 
 ## Commit boundary
 
