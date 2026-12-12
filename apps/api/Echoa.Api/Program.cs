@@ -16,7 +16,6 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
-using System.Threading.RateLimiting;
 using System.Text.Json;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Logging;
@@ -36,19 +35,7 @@ builder.Services.AddOptions<EchoaDatabaseOptions>()
     .Validate(options => !string.IsNullOrWhiteSpace(options.ConnectionString),
         "ConnectionStrings:Echoa must be configured before the API starts.")
     .ValidateOnStart();
-builder.Services.AddRateLimiter(options =>
-{
-    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-    options.AddPolicy("identity", context => RateLimitPartition.GetFixedWindowLimiter(
-        $"{context.Connection.RemoteIpAddress?.ToString() ?? "unknown"}:{context.Request.Path}",
-        _ => new FixedWindowRateLimiterOptions
-        {
-            PermitLimit = 30,
-            Window = TimeSpan.FromMinutes(1),
-            QueueLimit = 0,
-            AutoReplenishment = true
-        }));
-});
+builder.Services.AddRateLimiter(IdentityRateLimiting.Configure);
 builder.Services.AddDbContext<EchoaDbContext>((services, options) =>
     options.UseNpgsql(services.GetRequiredService<IOptions<EchoaDatabaseOptions>>().Value.ConnectionString));
 builder.Services.AddSingleton<ITutorTextProvider, SyntheticTutorTextProvider>();

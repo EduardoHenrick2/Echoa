@@ -144,3 +144,9 @@ Both mocks now return 503 until the explicit retry action, then return 200. The 
 - Passed web lint, typecheck, unit suite (11/11), production build, Profile and Evolution E2E cases, plus a synthetic API E2E that changed en-US to pt-BR and reloaded. The synthetic test checked Axe WCAG 2.1 A/AA and no horizontal overflow at 334px and 1440px. It uses a local fixture and no account/database.
 - Passed full production Playwright suite after correcting Profile and Evolution assertions for the active locale: 55 passed, 5 expected skips, 0 failures. The opt-in locale test was separately run against the synthetic API fixture and passed; database/authenticated cases remain skipped. PostgreSQL and real authenticated database flows were not used.
 - Expanded the opt-in locale E2E to exercise en-US headings and empty states on Lessons, Agenda, Music, Vocabulary, Goals, Evolution, Achievements and Tutor at 334px, in addition to Dashboard/Profile and the saved-language reload path. It checks `html lang` and horizontal overflow on each route; the expanded scenario passed. Axe remains checked on Dashboard mobile and desktop in this scenario.
+
+## Identity rate-limit partition key (2026-12-12)
+
+- The Identity policy now partitions by remote IP plus the resolved endpoint display name, rather than the raw path. Case-insensitive route variants therefore share one fixed-window bucket; request-path normalization remains only a fallback if endpoint metadata is unavailable.
+- Added a TestServer regression that exhausts the existing 30-request minute window and confirms an uppercase path variant receives HTTP 429. The focused TestServer set covering this policy, trusted-proxy ordering and CSRF passed (23/23). API Release build passed with zero warnings/errors. No database was used.
+- Rate-limit partitions remain in process memory. This fixes a per-process path-variant bypass; it does not provide cross-replica limits or resolve the production proxy/topology gate.
