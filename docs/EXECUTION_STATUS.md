@@ -80,3 +80,9 @@ Both mocks now return 503 until the explicit retry action, then return 200. The 
 - Ported the Tutor opt-in WIP to an isolated branch. Progress personalization stays off by default; the control remains available during an active scenario and progress lookup, applies per reply, and is cleared when resetting the scenario. An in-flight progress GET is aborted when consent is revoked or reset. The API limits the summary to the authenticated learner and deduplicates recent wrong answers by activity code/version before selecting the 24 newest independent signals.
 - Added API integration assertions for repeated attempts of one version versus a distinct version, expired evidence, another language and the `personalized` flag. API integration source compiles, but the PostgreSQL-backed regression has not run locally: the isolated `echoa_integration_test` service is unavailable. No database was contacted.
 - Passed: .NET Release solution build (0 warnings/errors), Domain tests (39/39), Application tests (73/73), web lint/typecheck/unit tests (7/7), production build, and Tutor consent E2E (3/3) in both development and production modes.
+
+## Agenda pixel refresh (2026-12-11)
+
+- Ported the preserved Agenda page/CSS/test WIP into the isolated branch. Shared pixel panels, heading, badges and loading/error primitives are used; the weekly plan API path and today's activity links are retained.
+- The new signed-out responsive E2E passes in development and production at 334, 390, 640, 768, 1024 and 1440px (1/1 each). Axe WCAG 2.1 A/AA passes at 334px and 1440px against this refreshed source in development and production (1/1 each). Lint, typecheck, 7 Node tests and production build passed.
+- Desktop 1440×900 and mobile 334×796 signed-out screenshots were visually inspected; hierarchy, wrapping and the sign-in action fit both layouts. Authenticated week data/actions remain to be checked. No API or database was contacted.

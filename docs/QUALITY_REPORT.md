@@ -242,3 +242,9 @@ Discover and document actual commands for build, typecheck, lint, tests, API con
 - Passed the focused API authorization-policy test (1/1): anonymous and learner principals are denied; the admin role is allowed. This is an in-memory policy test, not a database-backed role assignment or endpoint authorization test. No database was accessed.
 - Added an isolated-database integration regression for role creation, assignment, role-claim generation and revocation. It compiles in the Release API integration-test project but was not run because the dedicated PostgreSQL test service is unavailable; no database was accessed.
 - Trusted out-of-band provisioning/revocation and append-only transactional audit records remain prerequisites before exposing stateful admin features. See `docs/ADMINISTRATION_DESIGN.md`.
+
+## Agenda pixel refresh (2026-12-11)
+
+- Ported the preserved Agenda WIP into the isolated feature branch. It adopts shared pixel panels, section heading, status badges, loading/error states and responsive spacing while keeping its server-side weekly plan contract and today's activity links.
+- Passed `npm run lint`, `npm run typecheck`, `npm test` (7/7), `npm run build`, and the focused Playwright responsive check in development and production (1/1 each) at 334, 390, 640, 768, 1024 and 1440px. The signed-out Agenda Axe scan passed in development and production (1/1 each) at 334px and 1440px. No API or database was contacted.
+- Visually inspected and removed desktop 1440×900 and mobile 334×796 screenshots. Heading, signed-out explanation, border and sign-in action remain legible with no clipping. Authenticated plan rendering/action states still need an API-backed browser check; this increment validates the signed-out state and responsive shell only.
