@@ -50,10 +50,10 @@ test("profile updates display preferences with the existing CSRF-protected contr
   await page.getByLabel("Idioma da interface").selectOption("en-US");
   await page.getByRole("button", { name: "Salvar preferências" }).click();
 
-  await expect(page.getByRole("status")).toContainText("Preferências salvas.");
+  await expect(page.getByRole("status")).toContainText("Preferences saved.");
   expect(savedBody).toEqual({ displayName: "Gabi", preferredUiLanguage: "en-US" });
   expect(savedCsrf).toBe("profile-test-token");
-  await expect(page.getByLabel("Nome de exibição")).toHaveValue("Gabi");
+  await expect(page.getByLabel("Display name")).toHaveValue("Gabi");
 });
 
 test("profile downloads the existing learner data export", async ({ page }) => {

@@ -136,3 +136,10 @@ Both mocks now return 503 until the explicit retry action, then return 200. The 
 
 - Broadened the synthetic local Tutor's tested phrase variants for prompt extraction, explicit credential disclosure, harmful instructions and account intrusion. Generic and active-scenario cases assert no full input echo and no appended personal progress context. An independent read-only review found the phrases appropriately specific and the assertions aligned with the code's bounded behavior.
 - Passed the full Application Release suite (94/94). This strengthens categorization and regressions only; it does not establish semantic moderation, and no external model or database was used.
+
+## Persisted interface language (2026-12-12)
+
+- Added PT-BR/en-US interface dictionaries and a client language context across Dashboard, lessons, music, Tutor, vocabulary, progress, goals, achievements, Agenda, authentication and profile. The authenticated profile's existing `preferredUiLanguage` field drives the language; profile save updates the current UI immediately and the choice survives a reload. The provider updates `<html lang>` after hydration and defaults to PT-BR when the profile cannot be resolved.
+- Dynamic learning payloads such as lesson/activity prompts, tutor replies, track metadata/lyrics and learner-created vocabulary remain in their source/content language; this slice translates interface copy and status labels, not that content.
+- Passed web lint, typecheck, unit suite (11/11), production build, Profile and Evolution E2E cases, plus a synthetic API E2E that changed en-US to pt-BR and reloaded. The synthetic test checked Axe WCAG 2.1 A/AA and no horizontal overflow at 334px and 1440px. It uses a local fixture and no account/database.
+- Passed full production Playwright suite after correcting Profile and Evolution assertions for the active locale: 55 passed, 5 expected skips, 0 failures. The opt-in locale test was separately run against the synthetic API fixture and passed; database/authenticated cases remain skipped. PostgreSQL and real authenticated database flows were not used.

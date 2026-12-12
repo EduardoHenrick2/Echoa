@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import Image from "next/image";
 import { EchoaBrand } from "@/components/echoa-brand";
@@ -9,6 +11,47 @@ import {
   MessageCircle, Pencil, Play, Sparkles, Trophy, ChartNoAxesColumnIncreasing,
 } from "lucide-react";
 import { planActivityHref, planStatusLabel, type DashboardData, type DashboardPlanItem, type SkillName } from "@/lib/dashboard";
+import { useUiLanguage, useUiText } from "@/lib/ui-language-provider";
+import type { UiDictionary, UiValues } from "@/lib/ui-language";
+
+const ENGLISH: UiDictionary = {
+  "Início": "Home", "Lições": "Lessons", "Músicas": "Music", "Tutor IA": "AI Tutor",
+  "Vocabulário": "Vocabulary", "Evolução": "Progress", "Conquistas": "Achievements", "Metas": "Goals", "Agenda": "Agenda",
+  "Música": "Music", "Tutor": "Tutor", "Palavras": "Words", "Prêmios": "Awards",
+  "Navegação principal": "Main navigation", "Echoa início": "Echoa home", "Perfil de {name}": "{name}'s profile",
+  "aprendiz": "learner", "dia": "day", "dias": "days", "de estudo em sequência": " of study in a row",
+  "Nível {level}": "Level {level}", "Seu marco aparecerá após a primeira avaliação geral.": "Your milestone will appear after your first overall assessment.",
+  "Marcos ilustrativos da jornada": "Illustrative journey milestones", "Marco ilustrativo concluído": "Illustrative milestone completed",
+  "Marco ilustrativo atual": "Illustrative current milestone", "Marco ilustrativo bloqueado": "Illustrative milestone locked",
+  "Marco atual na escala de fluência": "Current milestone on the fluency scale", "{score} de 10": "{score} out of 10",
+  "Fluência atual": "Current fluency", "Aguardando avaliação geral.": "Waiting for an overall assessment.",
+  "Exemplo CEFR": "CEFR example", "Estimativa atual de fluência": "Current fluency estimate",
+  "Estimativa de demonstração": "Demo estimate", "Estimativa geral": "Overall estimate", "Confiança: {value}": "Confidence: {value}",
+  "Retomar {title}, {detail}, {minutes} minutos, {status}": "Resume {title}, {detail}, {minutes} minutes, {status}",
+  "Iniciar {title}, {detail}, {minutes} minutos, {status}": "Start {title}, {detail}, {minutes} minutes, {status}",
+  "Disponível": "Available", "Em andamento": "In progress", "Concluída": "Completed", "Pendente": "Pending",
+  "Escuta": "Listening", "Conversação": "Conversation", "Revisão": "Review", "Compreensão": "Comprehension", "Exercício": "Exercise",
+  "Gramática": "Grammar", "Leitura": "Reading", "Escrita": "Writing", "Prática de fala": "Speaking practice",
+  "Uma frase sobre ontem": "A sentence about yesterday", "Um filme na noite anterior": "A movie the night before", "Uma mudança de rotina": "A change in routine",
+  "Um passeio à beira do rio": "A walk by the river", "Uma visita ao mercado": "A visit to the market", "Uma tarde na biblioteca": "An afternoon at the library",
+  "Palavras de viagem": "Travel words", "Previsão do tempo": "Weather forecast", "Pedir algo emprestado": "Borrowing something", "Passado simples": "Simple Past",
+  "Present perfect": "Present Perfect", "Primeiro condicional": "First Conditional", "Pedir um café": "Ordering coffee", "Encontro na estação": "Meeting at the station",
+  "Mudança no horário": "A schedule change", "Pedir informações na rua": "Asking for directions", "Fazer um pedido no café": "Ordering at a café", "Remarcar um compromisso": "Rescheduling an appointment",
+  "Escolha uma lição para começar a praticar.": "Choose a lesson to start practicing.",
+  "Conte ao tutor, em inglês, o que você fez ontem.": "Tell the tutor in English what you did yesterday.",
+  "Seu próximo passo é {title} · {detail}.": "Your next step is {title} · {detail}.",
+  "Você concluiu o plano de hoje. Que tal usar o que aprendeu em uma conversa?": "You completed today's plan. How about using what you learned in a conversation?",
+  "OLÁ, {name}": "HELLO, {name}",
+  "PRÉVIA ILUSTRATIVA": "ILLUSTRATIVE PREVIEW", "CONTA DE DEMONSTRAÇÃO": "DEMO ACCOUNT", "Continue": "Keep", "evoluindo": "learning",
+  "Veja seu plano de hoje e acompanhe sua prática.": "See today's plan and track your practice.", "Sua jornada": "Your journey", "Inglês": "English",
+  "Plano de hoje": "Today's plan", "Seu plano de hoje ainda não foi criado.": "Your plan for today has not been created yet.",
+  "{completed} de {total} atividades concluídas": "{completed} of {total} activities completed", "Insight da Echoa": "Echoa's insight",
+  "Conversar agora": "Chat now", "Ver evolução": "View progress", "Competências": "Skills", "Sem estimativa": "No estimate",
+  "Competências de demonstração": "Demo skills", "Estimativas por competência": "Estimates by skill",
+  "ECH⟡A · SUA JORNADA, NO SEU RITMO": "ECH⟡A · YOUR JOURNEY, AT YOUR PACE", "FEITO PARA APRENDER DE VERDADE": "MADE FOR REAL LEARNING",
+};
+
+type Translate = (source: string, values?: UiValues) => string;
 
 const navigation = [
   { label: "Início", href: "#inicio", icon: House },
@@ -34,8 +77,8 @@ const mobileNavigationLabels: Record<string, string> = {
   "Agenda": "Agenda",
 };
 
-function NavigationLabel({ label }: { label: string }) {
-  return <><span className="nav-label-full">{label}</span><span className="nav-label-mobile" aria-hidden="true">{mobileNavigationLabels[label] ?? label}</span></>;
+function NavigationLabel({ label, t }: { label: string; t: Translate }) {
+  return <><span className="nav-label-full">{t(label)}</span><span className="nav-label-mobile" aria-hidden="true">{t(mobileNavigationLabels[label] ?? label)}</span></>;
 }
 
 const skillIcons: Record<SkillName, typeof Headphones> = {
@@ -47,8 +90,8 @@ const skillIcons: Record<SkillName, typeof Headphones> = {
   Vocabulary: Sparkles,
 };
 
-function formatScore(value: number | null) {
-  return value === null ? "—" : value.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+function formatScore(value: number | null, language: "pt-BR" | "en-US") {
+  return value === null ? "—" : value.toLocaleString(language, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 }
 
 const journeyStops = [
@@ -77,18 +120,16 @@ function journeyPoint(score: number) {
   };
 }
 
-const confidenceFormat = new Intl.NumberFormat("pt-BR", { style: "percent" });
-
-function PlanRow({ task, index }: { task: DashboardPlanItem; index: number }) {
+function PlanRow({ task, index, t }: { task: DashboardPlanItem; index: number; t: Translate }) {
   const isNext = task.status === "Available" || task.status === "InProgress";
   const isDone = task.status === "Completed";
   const href = planActivityHref(task);
-  const status = planStatusLabel(task.status);
+  const status = t(planStatusLabel(task.status));
   const classes = `plan-row ${isNext ? "task-active" : ""} ${isDone ? "task-done" : ""}`;
   const content = (
     <>
       <span className="task-number" aria-hidden="true">{isDone ? <Check size={13} /> : `0${index + 1}`}</span>
-      <span className="task-copy"><strong>{task.title}</strong><span>· {task.detail}</span></span>
+      <span className="task-copy"><strong>{t(task.title)}</strong><span>· {t(task.detail)}</span></span>
       <span className="task-time">{task.durationMinutes} min</span>
       <span className="task-status">{status}</span>
       {href && <span className="task-action" aria-hidden="true"><Play size={14} fill="currentColor" /></span>}
@@ -97,14 +138,13 @@ function PlanRow({ task, index }: { task: DashboardPlanItem; index: number }) {
   if (!href) return <div className={classes}>{content}</div>;
 
   return (
-    <Link href={href} className={classes}
-      aria-label={`${task.status === "InProgress" ? "Retomar" : "Iniciar"} ${task.title}, ${task.detail}, ${task.durationMinutes} minutos, ${status}`}>
+    <Link href={href} className={classes}>
       {content}
     </Link>
   );
 }
 
-function JourneyMap({ score, preview }: { score: number | null; preview: boolean }) {
+function JourneyMap({ score, preview, language, t }: { score: number | null; preview: boolean; language: "pt-BR" | "en-US"; t: Translate }) {
   const point = score === null ? null : journeyPoint(score);
   return (
     <div className="journey-map">
@@ -113,51 +153,54 @@ function JourneyMap({ score, preview }: { score: number | null; preview: boolean
         <path d="M120 174 C205 168 280 183 365 193 S560 171 650 160 S790 126 860 116" />
       </svg>
       {score === null ? (
-        <p className={styles.waiting}>Seu marco aparecerá após a primeira avaliação geral.</p>
+        <p className={styles.waiting}>{t("Seu marco aparecerá após a primeira avaliação geral.")}</p>
       ) : preview ? (
-        <ol className={styles.exampleStops} aria-label="Marcos ilustrativos da jornada">
+        <ol className={styles.exampleStops} aria-label={t("Marcos ilustrativos da jornada")}>
           {previewJourneySteps.map(step => <li key={step.value} className={step.state === "current" ? styles.currentStep : step.state === "locked" ? styles.lockedStep : undefined}
             style={{ left: `${step.left}%`, top: `${step.top}%` }} aria-current={step.state === "current" ? "step" : undefined}
-            aria-label={`${step.state === "completed" ? "Marco ilustrativo concluído" : step.state === "current" ? "Marco ilustrativo atual" : "Marco ilustrativo bloqueado"}: ${formatScore(step.value)}`}>
-            {formatScore(step.value)}{step.state === "locked" && <Lock size={11} aria-hidden="true" />}
+            aria-label={`${t(step.state === "completed" ? "Marco ilustrativo concluído" : step.state === "current" ? "Marco ilustrativo atual" : "Marco ilustrativo bloqueado")}: ${formatScore(step.value, language)}`}>
+            {formatScore(step.value, language)}{step.state === "locked" && <Lock size={11} aria-hidden="true" />}
           </li>)}
         </ol>
       ) : (
         <div className={styles.currentMarker} style={{ left: `${point!.x / 10}%`, top: `${point!.y / 3}%` }}
-          role="meter" aria-label="Marco atual na escala de fluência" aria-valuemin={0} aria-valuemax={10}
-          aria-valuenow={score} aria-valuetext={`${formatScore(score)} de 10`}>
-          {formatScore(score)}
+          role="meter" aria-label={t("Marco atual na escala de fluência")} aria-valuemin={0} aria-valuemax={10}
+          aria-valuenow={score} aria-valuetext={t("{score} de 10", { score: formatScore(score, language) })}>
+          {formatScore(score, language)}
         </div>
       )}
     </div>
   );
 }
 
-function ProficiencyPanel({ score, confidence, isDemo, preview }: {
+function ProficiencyPanel({ score, confidence, isDemo, preview, language, t }: {
   score: number | null;
   confidence: number | null;
   isDemo: boolean;
   preview: boolean;
+  language: "pt-BR" | "en-US";
+  t: Translate;
 }) {
+  const confidenceFormat = new Intl.NumberFormat(language, { style: "percent" });
   return (
     <section className="panel proficiency-panel" aria-labelledby="dashboard-fluency">
       <div className="panel-title">
         <span className="title-icon cyan"><ChartNoAxesColumnIncreasing size={20} aria-hidden="true" /></span>
-        <h2 id="dashboard-fluency">Fluência atual</h2>
+        <h2 id="dashboard-fluency">{t("Fluência atual")}</h2>
       </div>
-      {score === null ? <p className={styles.fluencyStatus}>Aguardando avaliação geral.</p> : (
+      {score === null ? <p className={styles.fluencyStatus}>{t("Aguardando avaliação geral.")}</p> : (
         <>
           <div className="score-line">
-            <strong>{formatScore(score)}</strong><span className="score-denom">/10</span>
-            {preview && <div className="level-badge"><b>B1</b><span>Exemplo CEFR</span></div>}
+            <strong>{formatScore(score, language)}</strong><span className="score-denom">/10</span>
+            {preview && <div className="level-badge"><b>B1</b><span>{t("Exemplo CEFR")}</span></div>}
           </div>
-          <div className="score-track" role="meter" aria-label="Estimativa atual de fluência" aria-valuemin={0}
-            aria-valuemax={10} aria-valuenow={score} aria-valuetext={`${formatScore(score)} de 10`}>
+          <div className="score-track" role="meter" aria-label={t("Estimativa atual de fluência")} aria-valuemin={0}
+            aria-valuemax={10} aria-valuenow={score} aria-valuetext={t("{score} de 10", { score: formatScore(score, language) })}>
             <div aria-hidden="true" style={{ width: `${score * 10}%` }} />
           </div>
           <p className={styles.fluencyStatus}>
-            <span>{isDemo ? "Estimativa de demonstração" : "Estimativa geral"}</span>
-            {confidence !== null && <span>Confiança: {confidenceFormat.format(confidence)}</span>}
+            <span>{t(isDemo ? "Estimativa de demonstração" : "Estimativa geral")}</span>
+            {confidence !== null && <span>{t("Confiança: {value}", { value: confidenceFormat.format(confidence) })}</span>}
           </p>
         </>
       )}
@@ -166,35 +209,37 @@ function ProficiencyPanel({ score, confidence, isDemo, preview }: {
 }
 
 export default function DashboardView({ data, preview = false }: { data: DashboardData; preview?: boolean }) {
+  const { language } = useUiLanguage();
+  const t = useUiText(ENGLISH);
   const planItems = preview ? data.dailyPlan : data.dailyPlan.filter(item => item.activityCode !== null);
   const completedCount = planItems.filter((item) => item.status === "Completed").length;
   const totalMinutes = planItems.reduce((total, item) => total + item.durationMinutes, 0);
   const nextActivity = planItems.find(item => planActivityHref(item) !== null);
-  const streak = `${data.streakDays} ${data.streakDays === 1 ? "dia" : "dias"}`;
-  let insight = "Escolha uma lição para começar a praticar.";
-  if (preview) insight = "Conte ao tutor, em inglês, o que você fez ontem.";
-  else if (nextActivity) insight = `Seu próximo passo é ${nextActivity.title.toLocaleLowerCase("pt-BR")} · ${nextActivity.detail.toLocaleLowerCase("pt-BR")}.`;
-  else if (completedCount > 0 && completedCount === planItems.length) insight = "Você concluiu o plano de hoje. Que tal usar o que aprendeu em uma conversa?";
+  const streak = `${data.streakDays} ${t(data.streakDays === 1 ? "dia" : "dias")}`;
+  let insight = t("Escolha uma lição para começar a praticar.");
+  if (preview) insight = t("Conte ao tutor, em inglês, o que você fez ontem.");
+  else if (nextActivity) insight = t("Seu próximo passo é {title} · {detail}.", { title: t(nextActivity.title).toLocaleLowerCase(language), detail: t(nextActivity.detail).toLocaleLowerCase(language) });
+  else if (completedCount > 0 && completedCount === planItems.length) insight = t("Você concluiu o plano de hoje. Que tal usar o que aprendeu em uma conversa?");
 
   return (
     <main className="app-shell">
       <header className="topbar">
-        <EchoaBrand href="#inicio" ariaLabel="Echoa início" />
+        <EchoaBrand href="#inicio" ariaLabel={t("Echoa início")} />
         <div className="topbar-divider" />
-        <div className="top-stats"><div className="top-stat streak"><Flame aria-hidden="true" /><strong>{streak}<span className="sr-only"> de estudo em sequência</span></strong></div><div className="top-stat xp"><span className="xp-gem" aria-hidden="true">✣</span><strong>{data.totalXp.toLocaleString("pt-BR")} XP</strong></div><div className="top-stat level"><strong>Nível {data.gameLevel}</strong></div></div>
-        <Link href="/perfil" className="profile-button" aria-label={`Perfil de ${data.learner.displayName || "aprendiz"}`}><span>{(data.learner.displayName || "E").charAt(0).toUpperCase()}</span><ChevronDown size={17} /></Link>
+        <div className="top-stats"><div className="top-stat streak"><Flame aria-hidden="true" /><strong>{streak}<span className="sr-only">{t("de estudo em sequência")}</span></strong></div><div className="top-stat xp"><span className="xp-gem" aria-hidden="true">✣</span><strong>{data.totalXp.toLocaleString(language)} XP</strong></div><div className="top-stat level"><strong>{t("Nível {level}", { level: data.gameLevel })}</strong></div></div>
+        <Link href="/perfil" className="profile-button" aria-label={t("Perfil de {name}", { name: data.learner.displayName || t("aprendiz") })}><span>{(data.learner.displayName || "E").charAt(0).toLocaleUpperCase(language)}</span><ChevronDown size={17} /></Link>
       </header>
 
       <aside className="sidebar">
-        <nav aria-label="Navegação principal">
+        <nav aria-label={t("Navegação principal")}>
           {navigation.map(({ label, href, icon: Icon }) => {
             const isHome = href === "#inicio";
-            const mobileLabel = mobileNavigationLabels[label] ?? label;
+            const mobileLabel = t(mobileNavigationLabels[label] ?? label);
             return (
-              <Link key={href} href={href} aria-label={mobileLabel === label ? label : `${mobileLabel}, ${label}`} aria-current={isHome ? "page" : undefined}
+              <Link key={href} href={href} aria-label={mobileLabel === t(label) ? t(label) : `${mobileLabel}, ${t(label)}`} aria-current={isHome ? "page" : undefined}
                 className={isHome ? "nav-item selected" : "nav-item"}>
                 <Icon size={22} strokeWidth={2.1} aria-hidden="true" />
-                <NavigationLabel label={label} />
+                <NavigationLabel label={label} t={t} />
                 {isHome && <span className="nav-current" aria-hidden="true" />}
               </Link>
             );
@@ -204,32 +249,32 @@ export default function DashboardView({ data, preview = false }: { data: Dashboa
       </aside>
 
       <section className="dashboard" id="inicio">
-        <div className="dashboard-heading"><div><div className="eyebrow"><span className="eyebrow-dot" /> OLÁ, {(data.learner.displayName || "APRENDIZ").toLocaleUpperCase("pt-BR")} {data.isDemo && <span className="demo-badge">{preview ? "PRÉVIA ILUSTRATIVA" : "CONTA DE DEMONSTRAÇÃO"}</span>}</div><h1>Continue <span>evoluindo</span></h1><p>Veja seu plano de hoje e acompanhe sua prática.</p></div><div className="heading-spark" aria-hidden="true">✦</div></div>
+        <div className="dashboard-heading"><div><div className="eyebrow"><span className="eyebrow-dot" /> {t("OLÁ, {name}", { name: (data.learner.displayName || t("aprendiz")).toLocaleUpperCase(language) })} {data.isDemo && <span className="demo-badge">{t(preview ? "PRÉVIA ILUSTRATIVA" : "CONTA DE DEMONSTRAÇÃO")}</span>}</div><h1>{t("Continue")} <span>{t("evoluindo")}</span></h1><p>{t("Veja seu plano de hoje e acompanhe sua prática.")}</p></div><div className="heading-spark" aria-hidden="true">✦</div></div>
 
         <div className="dashboard-grid">
           <div className="left-column">
-            <section className="panel journey-panel"><div className="panel-title"><span className="title-icon cyan"><AudioLines size={21} /></span><h2>Sua jornada</h2><span className="journey-caption">Inglês</span></div><JourneyMap score={data.fluencyScore} preview={preview} /></section>
+            <section className="panel journey-panel"><div className="panel-title"><span className="title-icon cyan"><AudioLines size={21} /></span><h2>{t("Sua jornada")}</h2><span className="journey-caption">{t("Inglês")}</span></div><JourneyMap score={data.fluencyScore} preview={preview} language={language} t={t} /></section>
 
             <div className="lower-grid">
-              <section className="panel plan-panel"><div className="panel-title"><span className="title-icon cyan"><CalendarDays size={20} /></span><h2>Plano de hoje</h2><span className="plan-total">≈ {totalMinutes} min</span></div>
+              <section className="panel plan-panel"><div className="panel-title"><span className="title-icon cyan"><CalendarDays size={20} /></span><h2>{t("Plano de hoje")}</h2><span className="plan-total">≈ {totalMinutes} min</span></div>
                 {planItems.length > 0 ? (
-                  <div className="plan-list">{planItems.map((task, index) => <PlanRow key={task.id} task={task} index={index} />)}</div>
-                ) : <p className="empty-plan">Seu plano de hoje ainda não foi criado.</p>}
-                <div className="plan-footer"><span><Check size={14}/> {completedCount} de {planItems.length} atividades concluídas</span><div className="mini-progress"><i style={{width: planItems.length ? `${(completedCount / planItems.length) * 100}%` : "0%"}} /></div></div>
+                  <div className="plan-list">{planItems.map((task, index) => <PlanRow key={task.id} task={task} index={index} t={t} />)}</div>
+                ) : <p className="empty-plan">{t("Seu plano de hoje ainda não foi criado.")}</p>}
+                <div className="plan-footer"><span><Check size={14}/> {t("{completed} de {total} atividades concluídas", { completed: completedCount, total: planItems.length })}</span><div className="mini-progress"><i style={{width: planItems.length ? `${(completedCount / planItems.length) * 100}%` : "0%"}} /></div></div>
               </section>
 
-              <section className="panel insight-panel"><div className="panel-title"><span className="title-icon wave-icon"><AudioLines size={22} /></span><h2>Insight da Echoa</h2><span className="insight-spark"><Sparkles size={15}/></span></div><div className="insight-body"><EchoaMascot /><div className="speech-bubble"><p>{insight}</p><span className="bubble-tail" /></div></div><Link className="primary-button" href="/tutor">Conversar agora <ArrowRight size={17}/></Link></section>
+              <section className="panel insight-panel"><div className="panel-title"><span className="title-icon wave-icon"><AudioLines size={22} /></span><h2>{t("Insight da Echoa")}</h2><span className="insight-spark"><Sparkles size={15}/></span></div><div className="insight-body"><EchoaMascot /><div className="speech-bubble"><p>{insight}</p><span className="bubble-tail" /></div></div><Link className="primary-button" href="/tutor">{t("Conversar agora")} <ArrowRight size={17}/></Link></section>
             </div>
           </div>
 
           <aside className="right-column">
-            <ProficiencyPanel score={data.fluencyScore} confidence={data.fluencyConfidence} isDemo={data.isDemo} preview={preview} />
+            <ProficiencyPanel score={data.fluencyScore} confidence={data.fluencyConfidence} isDemo={data.isDemo} preview={preview} language={language} t={t} />
 
             <section className="panel skills-panel" aria-labelledby="dashboard-skills">
               <div className="panel-title">
                 <span className="title-icon cyan"><Sparkles size={20} aria-hidden="true" /></span>
-                <h2 id="dashboard-skills">Competências</h2>
-                <Link className="skills-more" href="/evolucao" aria-label="Ver evolução"><ArrowRight size={16} /></Link>
+                <h2 id="dashboard-skills">{t("Competências")}</h2>
+                <Link className="skills-more" href="/evolucao" aria-label={t("Ver evolução")}><ArrowRight size={16} /></Link>
               </div>
               <div className="skills-list">
                 {data.competencies.map(({ skill, value }) => {
@@ -238,25 +283,25 @@ export default function DashboardView({ data, preview = false }: { data: Dashboa
                   return (
                     <div className="skill-row" key={skill}>
                       <Icon className="skill-icon" size={20} aria-hidden="true" />
-                      <span className="skill-name">{skill}</span>
+                      <span className="skill-name">{t(skill)}</span>
                       <div className="skill-meter" aria-hidden="true">
                         {Array.from({ length: 10 }, (_, i) => <i className={i < filledSegments ? "filled" : undefined} key={i} />)}
                       </div>
                       <strong className="skill-value">
-                        {value === null ? <><span aria-hidden="true">—</span><span className="sr-only">Sem estimativa</span></> : formatScore(value)}
+                        {value === null ? <><span aria-hidden="true">—</span><span className="sr-only">{t("Sem estimativa")}</span></> : formatScore(value, language)}
                       </strong>
                     </div>
                   );
                 })}
               </div>
               <p className="skills-note"><span className="note-line" aria-hidden="true" />
-                {data.isDemo ? "Competências de demonstração" : "Estimativas por competência"}
+                {t(data.isDemo ? "Competências de demonstração" : "Estimativas por competência")}
               </p>
             </section>
 
           </aside>
         </div>
-        <footer className="page-footer"><span>ECH⟡A · SUA JORNADA, NO SEU RITMO</span><span>FEITO PARA APRENDER DE VERDADE <span className="footer-heart">♥</span></span></footer>
+        <footer className="page-footer"><span>{t("ECH⟡A · SUA JORNADA, NO SEU RITMO")}</span><span>{t("FEITO PARA APRENDER DE VERDADE")} <span className="footer-heart">♥</span></span></footer>
       </section>
     </main>
   );

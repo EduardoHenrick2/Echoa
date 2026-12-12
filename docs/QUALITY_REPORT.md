@@ -304,3 +304,9 @@ Discover and document actual commands for build, typecheck, lint, tests, API con
 
 - Expanded synthetic cases cover common prompt-extraction, secret-disclosure, harmful-instruction and account-intrusion phrasings in generic and active-scenario replies. Tests assert the input is not echoed and personalized learner context is not appended to a safety redirect. An independent read-only code review passed after narrowing ambiguous phrases.
 - Passed the full Application Release suite (94/94). This is regression coverage for a fixed-response local matcher, not evidence of semantic moderation or future-provider safety; no API provider or database was contacted.
+
+## Persisted interface language (2026-12-12)
+
+- Interface copy now supports PT-BR and en-US from the existing saved profile preference. Language dictionaries cover all primary routes; profile changes update the provider and document language immediately, then remain selected after reload. If the authenticated preference cannot be resolved, the provider defaults to PT-BR.
+- The locale E2E uses an isolated synthetic API, checks saved language changes across Dashboard/Profile and reload, runs axe WCAG 2.1 A/AA at mobile (334px) and desktop (1440px), and checks horizontal overflow. It passed. Web lint, typecheck, 11 unit tests, production build, and focused Profile/Evolution E2E tests also passed.
+- Learning payload remains in its authored language; this change does not translate activity content, Tutor-generated/fixed replies, music metadata/lyrics, or user vocabulary. The document language is updated client-side after hydration; server-rendered first paint still begins with the PT-BR default. Manual copy review and server-rendered locale resolution remain follow-up work. The complete production Playwright suite passed with 55 passed, 5 expected skips, and 0 failures; the opt-in locale fixture test passed separately.

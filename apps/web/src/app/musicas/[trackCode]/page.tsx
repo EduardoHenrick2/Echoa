@@ -1,4 +1,5 @@
 import MusicTrackView from "@/components/music-track-view";
+import { RouteLoadingState } from "@/components/route-status";
 import { Suspense } from "react";
 
 type PageProps = { params: Promise<{ trackCode: string }> };
@@ -9,5 +10,5 @@ async function TrackContent({ params }: PageProps) {
 }
 
 export default function MusicTrackPage(props: PageProps) {
-  return <Suspense fallback={<main className="lesson-shell"><div className="lesson-content"><p className="lesson-loading">Abrindo faixa…</p></div></main>}><TrackContent {...props} /></Suspense>;
+  return <Suspense fallback={<RouteLoadingState label="Abrindo faixa…" />}><TrackContent {...props} /></Suspense>;
 }

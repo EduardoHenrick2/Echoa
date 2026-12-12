@@ -5,7 +5,27 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight, Check, Download, LogOut, ShieldAlert, UserRound } from "lucide-react";
 import { EchoaBrand } from "@/components/echoa-brand";
 import { PixelBadge, PixelButton, PixelErrorState, PixelLoadingState, PixelPanel, PixelSectionHeader } from "@/components/pixel-ui";
+import { useUiLanguage, useUiText } from "@/lib/ui-language-provider";
+import type { UiDictionary } from "@/lib/ui-language";
 import styles from "./profile-view.module.css";
+
+const ENGLISH: UiDictionary = {
+  "Não foi possível preparar a atualização.": "Could not prepare the update.", "Entre na sua conta para editar o perfil.": "Sign in to edit your profile.",
+  "Não foi possível carregar o perfil.": "Could not load your profile.", "Falha ao carregar o perfil.": "Could not load your profile.",
+  "Sua sessão expirou. Entre novamente.": "Your session expired. Please sign in again.", "Não foi possível salvar. Confira os campos e tente de novo.": "Could not save your changes. Check the fields and try again.",
+  "Preferências salvas.": "Preferences saved.", "Falha ao salvar.": "Could not save your changes.", "Não foi possível encerrar a sessão. Tente novamente.": "Could not sign out. Please try again.",
+  "Falha ao sair.": "Could not sign out.", "Não foi possível preparar a cópia dos dados.": "Could not prepare your data copy.", "Sua cópia de dados foi baixada.": "Your data copy has been downloaded.",
+  "Falha ao exportar os dados.": "Could not export your data.", "Confira sua senha e tente novamente.": "Check your password and try again.", "Não foi possível excluir a conta.": "Could not delete your account.",
+  "Falha ao excluir a conta.": "Could not delete your account.", "Acesse seu perfil": "Sign in to view your profile", "Não foi possível carregar": "Could not load",
+  "Tentar novamente": "Try again", "Carregando perfil…": "Loading profile…", "Entrar": "Sign in", "Início": "Home", "SUA CONTA": "YOUR ACCOUNT",
+  "Perfil e preferências": "Profile and preferences", "Atualize como a Echoa se dirige a você e gerencie seus dados.": "Update how Echoa addresses you and manage your data.",
+  "Informações do perfil": "Profile information", "PREFERÊNCIAS": "PREFERENCES", "Nome de exibição": "Display name", "Idioma da interface": "Interface language",
+  "Idioma de aprendizagem": "Learning language", "O idioma de aprendizagem não pode ser alterado enquanto o catálogo disponível é inglês.": "The learning language cannot be changed while the available catalog is English.",
+  "Salvar preferências": "Save preferences", "Salvando…": "Saving…", "Baixar uma cópia dos meus dados": "Download a copy of my data", "Sair da conta": "Sign out",
+  "Excluir conta e dados": "Delete account and data", "CONTROLE DOS SEUS DADOS": "YOUR DATA CONTROL", "AÇÃO PERMANENTE": "PERMANENT ACTION",
+  "A exclusão remove permanentemente seu perfil, histórico de aprendizagem, vocabulário e progresso de jogo.": "Deletion permanently removes your profile, learning history, vocabulary, and game progress.",
+  "Confirme sua senha": "Confirm your password", "Entendo que esta ação é permanente.": "I understand this action is permanent.", "Processando…": "Processing…", "Excluir permanentemente": "Delete permanently",
+};
 
 type Profile = { displayName: string; preferredUiLanguage: string; learningLanguage: string };
 
@@ -16,6 +36,8 @@ async function csrfToken() {
 }
 
 export default function ProfileView() {
+  const { setLanguage: setUiLanguage } = useUiLanguage();
+  const t = useUiText(ENGLISH);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [name, setName] = useState("");
   const [language, setLanguage] = useState("pt-BR");
@@ -44,12 +66,13 @@ export default function ProfileView() {
       setProfile(data);
       setName(data.displayName);
       setLanguage(data.preferredUiLanguage);
+      setUiLanguage(data.preferredUiLanguage);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Falha ao carregar o perfil.");
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [setUiLanguage]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => { void load(); }, 0);
@@ -74,7 +97,7 @@ export default function ProfileView() {
       if (response.status === 401) throw Object.assign(new Error("Sua sessão expirou. Entre novamente."), { unauthorized: true });
       if (!response.ok) throw new Error("Não foi possível salvar. Confira os campos e tente de novo.");
       const data = await response.json() as Profile;
-      setProfile(data); setName(data.displayName); setLanguage(data.preferredUiLanguage); setNotice("Preferências salvas.");
+      setProfile(data); setName(data.displayName); setLanguage(data.preferredUiLanguage); setUiLanguage(data.preferredUiLanguage); setNotice("Preferências salvas.");
     } catch (reason) {
       setFailure(reason, "Falha ao salvar.", Boolean((reason as { unauthorized?: boolean })?.unauthorized));
     } finally { setBusy(false); }
@@ -87,6 +110,7 @@ export default function ProfileView() {
       const token = await csrfToken();
       const response = await fetch("/api/echoa/auth/logout", { method: "POST", headers: { "X-CSRF-TOKEN": token } });
       if (!response.ok) throw new Error("Não foi possível encerrar a sessão. Tente novamente.");
+      setUiLanguage("pt-BR");
       window.location.replace("/entrar");
     } catch (reason) { setFailure(reason, "Falha ao sair."); }
     finally { setBusy(false); }
@@ -134,64 +158,64 @@ export default function ProfileView() {
   return <main className={`app-shell ${styles.shell}`}>
     <header className={styles.topbar}>
       <EchoaBrand href="/" />
-      <PixelButton href="/" variant="secondary"><ArrowLeft size={16} /> Início</PixelButton>
+      <PixelButton href="/" variant="secondary"><ArrowLeft size={16} /> {t("Início")}</PixelButton>
     </header>
     <div className={styles.content}>
       <PixelPanel className={styles.intro}>
-        <PixelSectionHeader headingLevel="h1" eyebrow="SUA CONTA" title="Perfil e preferências"
-          description="Atualize como a Echoa se dirige a você e gerencie seus dados."
+        <PixelSectionHeader headingLevel="h1" eyebrow={t("SUA CONTA")} title={t("Perfil e preferências")}
+          description={t("Atualize como a Echoa se dirige a você e gerencie seus dados.")}
           icon={<UserRound />} />
       </PixelPanel>
 
       {profile === null ? error
-        ? <PixelErrorState title={needsLogin ? "Acesse seu perfil" : "Não foi possível carregar"} action={needsLogin
-          ? <PixelButton href="/entrar">Entrar <ArrowRight size={16} /></PixelButton>
-          : <PixelButton onClick={() => setLoadAttempt(attempt => attempt + 1)}>Tentar novamente <ArrowRight size={16} /></PixelButton>}>
-          {error}
+        ? <PixelErrorState title={t(needsLogin ? "Acesse seu perfil" : "Não foi possível carregar")} action={needsLogin
+          ? <PixelButton href="/entrar">{t("Entrar")} <ArrowRight size={16} /></PixelButton>
+          : <PixelButton onClick={() => setLoadAttempt(attempt => attempt + 1)}>{t("Tentar novamente")} <ArrowRight size={16} /></PixelButton>}>
+          {t(error)}
         </PixelErrorState>
-        : loading ? <PixelLoadingState label="Carregando perfil…" /> : null
+        : loading ? <PixelLoadingState label={t("Carregando perfil…")} /> : null
         : <>
           <PixelPanel className={styles.profilePanel}>
-            <PixelSectionHeader title="Informações do perfil" eyebrow="PREFERÊNCIAS" icon={<UserRound />} />
+            <PixelSectionHeader title={t("Informações do perfil")} eyebrow={t("PREFERÊNCIAS")} icon={<UserRound />} />
             <form className={styles.profileForm} onSubmit={save}>
-              <label htmlFor="profile-display-name">Nome de exibição
+              <label htmlFor="profile-display-name">{t("Nome de exibição")}
                 <input id="profile-display-name" required maxLength={100} value={name} onChange={event => setName(event.target.value)} autoComplete="name" />
               </label>
-              <label htmlFor="profile-ui-language">Idioma da interface
+              <label htmlFor="profile-ui-language">{t("Idioma da interface")}
                 <select id="profile-ui-language" value={language} onChange={event => setLanguage(event.target.value)}>
                   <option value="pt-BR">Português (Brasil)</option><option value="en-US">English (US)</option>
                 </select>
               </label>
-              <label htmlFor="profile-learning-language">Idioma de aprendizagem
+              <label htmlFor="profile-learning-language">{t("Idioma de aprendizagem")}
                 <input id="profile-learning-language" value={profile.learningLanguage.toUpperCase()} readOnly aria-describedby="learning-language-note" />
-                <small id="learning-language-note">O idioma de aprendizagem não pode ser alterado enquanto o catálogo disponível é inglês.</small>
+                <small id="learning-language-note">{t("O idioma de aprendizagem não pode ser alterado enquanto o catálogo disponível é inglês.")}</small>
               </label>
-              {error && errorLocation === "profile" && <p className={styles.errorMessage} role="alert">{error}{needsLogin && <> <Link href="/entrar">Entrar</Link></>}</p>}
-              {notice && <p className={styles.successMessage} role="status"><Check size={15} />{notice}</p>}
+              {error && errorLocation === "profile" && <p className={styles.errorMessage} role="alert">{t(error)}{needsLogin && <> <Link href="/entrar">{t("Entrar")}</Link></>}</p>}
+              {notice && <p className={styles.successMessage} role="status"><Check size={15} />{t(notice)}</p>}
               <div className={styles.profileActions}>
-                <PixelButton type="submit" disabled={busy || !name.trim()}>{busy ? "Salvando…" : "Salvar preferências"} <Check size={16} /></PixelButton>
-                <button className={styles.textAction} type="button" disabled={busy} onClick={() => void downloadDataExport()}><Download size={15} /> Baixar uma cópia dos meus dados</button>
-                <button className={styles.secondaryAction} type="button" disabled={busy} onClick={() => void logout()}><LogOut size={15} /> Sair da conta</button>
+                <PixelButton type="submit" disabled={busy || !name.trim()}>{busy ? t("Salvando…") : t("Salvar preferências")} <Check size={16} /></PixelButton>
+                <button className={styles.textAction} type="button" disabled={busy} onClick={() => void downloadDataExport()}><Download size={15} /> {t("Baixar uma cópia dos meus dados")}</button>
+                <button className={styles.secondaryAction} type="button" disabled={busy} onClick={() => void logout()}><LogOut size={15} /> {t("Sair da conta")}</button>
               </div>
             </form>
           </PixelPanel>
 
           <PixelPanel className={styles.deletePanel}>
-            <PixelSectionHeader title="Excluir conta e dados" eyebrow="CONTROLE DOS SEUS DADOS" icon={<ShieldAlert />}
-              action={<PixelBadge tone="warning">AÇÃO PERMANENTE</PixelBadge>} />
-            <p className={styles.deleteDescription}>A exclusão remove permanentemente seu perfil, histórico de aprendizagem, vocabulário e progresso de jogo.</p>
+            <PixelSectionHeader title={t("Excluir conta e dados")} eyebrow={t("CONTROLE DOS SEUS DADOS")} icon={<ShieldAlert />}
+              action={<PixelBadge tone="warning">{t("AÇÃO PERMANENTE")}</PixelBadge>} />
+            <p className={styles.deleteDescription}>{t("A exclusão remove permanentemente seu perfil, histórico de aprendizagem, vocabulário e progresso de jogo.")}</p>
             <form className={styles.deleteForm} onSubmit={deleteAccount}>
-              <label htmlFor="delete-password">Confirme sua senha
+              <label htmlFor="delete-password">{t("Confirme sua senha")}
                 <input id="delete-password" type="password" required autoComplete="current-password" value={deletePassword} onChange={event => setDeletePassword(event.target.value)} />
               </label>
               <label className={styles.deleteConfirm}>
                 <input type="checkbox" checked={deleteConfirmed} onChange={event => setDeleteConfirmed(event.target.checked)} />
-                <span>Entendo que esta ação é permanente.</span>
+                <span>{t("Entendo que esta ação é permanente.")}</span>
               </label>
               <button className={styles.deleteButton} type="submit" disabled={busy || !deletePassword || !deleteConfirmed}>
-                {busy ? "Processando…" : "Excluir permanentemente"}
+                {busy ? t("Processando…") : t("Excluir permanentemente")}
               </button>
-              {error && errorLocation === "delete" && <p className={styles.errorMessage} role="alert">{error}{needsLogin && <> <Link href="/entrar">Entrar</Link></>}</p>}
+              {error && errorLocation === "delete" && <p className={styles.errorMessage} role="alert">{t(error)}{needsLogin && <> <Link href="/entrar">{t("Entrar")}</Link></>}</p>}
             </form>
           </PixelPanel>
         </>}

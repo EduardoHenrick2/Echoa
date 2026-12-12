@@ -1,8 +1,7 @@
-import Link from "next/link";
 import { cookies } from "next/headers";
 import { Suspense } from "react";
 import DashboardView from "@/components/dashboard-view";
-import { EchoaMark } from "@/components/echoa-brand";
+import { DashboardLoading, DashboardStatus } from "@/components/dashboard-status";
 import { createDemoDashboard, type DashboardData } from "@/lib/dashboard";
 
 type DashboardResult =
@@ -38,30 +37,7 @@ async function DashboardContent() {
     return <DashboardView data={createDemoDashboard()} preview />;
   }
 
-  const unavailable = result.state === "unavailable";
-  return (
-    <main className="signed-out-shell">
-      <section className="signed-out-card">
-        <EchoaMark className="signed-out-mark" />
-        <h1>{unavailable ? "Seu painel está indisponível" : "Entre na sua conta"}</h1>
-        {unavailable ? (
-          <>
-            <p>Não foi possível carregar seu plano e progresso agora.</p>
-            <form action="/"><button className="primary-button" type="submit">Tentar novamente</button></form>
-          </>
-        ) : (
-          <>
-            <p>{result.state === "expired" ? "Sua sessão expirou. Entre novamente para continuar." : "Faça login para ver seu plano, competências e progresso."}</p>
-            <Link className="primary-button" href="/entrar">Entrar <span aria-hidden="true">→</span></Link>
-          </>
-        )}
-      </section>
-    </main>
-  );
-}
-
-function DashboardLoading() {
-  return <main className="loading-shell"><EchoaMark className="loading-mark" /><p>Carregando sua jornada...</p></main>;
+  return <DashboardStatus state={result.state} />;
 }
 
 export default function Home() {

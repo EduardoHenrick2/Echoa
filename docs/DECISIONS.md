@@ -162,3 +162,10 @@ Record durable choices with date, status, context, decision, and consequences. P
 - **Context:** Learner-owned profile, plan, progress, vocabulary and practice responses are served from `/api/v1`. Several handlers already set `private, no-store`, but the directive was inconsistent across the API and could be absent on authentication errors or future routes.
 - **Decision:** Set `Cache-Control: private, no-store` centrally for every `/api/v1` response at response start, before the Development CORS middleware, regardless of endpoint outcome or existing route-level directive. Keep generated OpenAPI outside this path.
 - **Consequences:** API responses are not stored by browsers or intermediary caches, including 401/404/503 responses. The Next.js `/api/echoa` proxy also enforces the same directive on upstream, blocked-route and unavailable responses. This policy does not control caching of Next.js pages or non-API resources. Focused TestServer and mocked-proxy coverage verify representative responses without a database.
+
+## 2026-12-12 — Use the saved profile preference for interface language
+
+- **Status:** Implemented for PT-BR and en-US interface copy.
+- **Context:** The API already persists `preferredUiLanguage`, but interface labels, document language, and route states were hardcoded in Portuguese.
+- **Decision:** Add a client language provider and route-level dictionaries driven by the authenticated profile's existing preference. Profile changes update the current interface immediately. Default to PT-BR when the preference is unavailable and set the document `lang` from the provider after hydration. Keep learning content, authored music data, Tutor responses, and learner-created vocabulary in their source/content language in this slice.
+- **Consequences:** No API schema or database migration is needed. Server-rendered HTML still begins with PT-BR before client hydration; the synthetic browser test verifies the hydrated document language and persisted preference across reload. Review translations and consider server-rendered locale resolution as follow-up work.

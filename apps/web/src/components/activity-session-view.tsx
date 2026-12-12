@@ -6,9 +6,26 @@ import { PixelBadge, PixelButton, PixelPanel, PixelSectionHeader } from "@/compo
 import type { LessonActivity } from "@/lib/lesson-activity";
 import { type FormEvent, useEffect, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, Headphones, Volume2 } from "lucide-react";
+import { useUiText } from "@/lib/ui-language-provider";
+import type { UiDictionary } from "@/lib/ui-language";
 import styles from "./activity-session-view.module.css";
 
 type Attempt = { attemptId: string; status: "InProgress" | "Completed"; score: number | null; replayed?: boolean };
+
+const EN: UiDictionary = {
+  "Não foi possível validar a sessão.": "Could not validate your session.", "A síntese de voz não está disponível neste navegador.": "Speech synthesis is unavailable in this browser.",
+  "Entre na sua conta para iniciar a tentativa.": "Sign in to start this attempt.", "Esta atividade já está em outra tentativa ou ainda não foi liberada.": "This activity is already in another attempt or has not been unlocked yet.",
+  "Não foi possível iniciar a tentativa.": "Could not start the attempt.", "Erro ao iniciar a tentativa.": "Error starting the attempt.", "Não foi possível registrar a resposta.": "Could not record your answer.",
+  "Erro ao enviar a resposta.": "Error submitting your answer.", "Não foi possível finalizar a tentativa.": "Could not complete the attempt.", "Erro ao finalizar a tentativa.": "Error completing the attempt.",
+  "Voltar ao início": "Back to home", "Todas as lições": "All lessons", "NÍVEL": "LEVEL", "ATIVIDADE ORIGINAL": "ORIGINAL ACTIVITY", "Ouça no seu ritmo": "Listen at your own pace",
+  "Reproduza o diálogo quantas vezes precisar.": "Play the dialogue as many times as you need.", "Reproduzir novamente": "Play again", "Ouvir diálogo": "Listen to dialogue", "Velocidade": "Speed",
+  "Lenta": "Slow", "Natural": "Natural", "Normal": "Normal", "Voz em inglês disponibilizada pelo navegador/dispositivo. Diálogo original; o microfone não é usado e nenhum áudio seu é enviado.": "English speech is provided by your browser/device. This is an original dialogue; your microphone is not used and none of your audio is sent.",
+  "SUA MISSÃO": "YOUR MISSION", "Quando estiver pronto, inicie uma tentativa para registrar esta prática no seu histórico.": "When you are ready, start an attempt to record this practice in your history.", "Iniciando…": "Starting…", "Iniciar tentativa": "Start attempt",
+  "Tentativa concluída": "Attempt complete", "Resultado registrado como evidência. A estimativa de proficiência não muda automaticamente.": "The result was recorded as evidence. Your proficiency estimate does not change automatically.",
+  "Voltar ao plano de hoje": "Back to today's plan", "Finalizar lição": "Finish lesson", "Sua resposta": "Your answer", "Verificando…": "Checking…", "Verificar resposta": "Check answer",
+  "Cada tentativa é salva como evidência de aprendizagem. XP e conclusão não representam, por si só, domínio do conteúdo.": "Each attempt is saved as learning evidence. XP and completion alone do not represent mastery of the material.",
+  "Vocabulário": "Vocabulary", "Fala": "Speaking", "Compreensão oral": "Listening", "Escrita": "Writing", "Gramática": "Grammar", "Leitura": "Reading",
+};
 
 async function getCsrf() {
   const response = await fetch("/api/echoa/auth/csrf", { cache: "no-store" });
@@ -17,6 +34,7 @@ async function getCsrf() {
 }
 
 export default function ActivitySessionView({ activity, planItemId }: { activity: LessonActivity; planItemId: string | null }) {
+  const t = useUiText(EN);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState<Attempt | null>(null);
   const [answer, setAnswer] = useState("");
@@ -97,53 +115,53 @@ export default function ActivitySessionView({ activity, planItemId }: { activity
   return <main className={`app-shell ${styles.shell}`}>
     <header className={styles.topbar}>
       <EchoaBrand href="/" className={styles.brand} />
-      <PixelButton href="/licoes" variant="secondary"><ArrowLeft size={16} /> Todas as lições</PixelButton>
+      <PixelButton href="/licoes" variant="secondary"><ArrowLeft size={16} /> {t("Todas as lições")}</PixelButton>
     </header>
     <div className={styles.content}>
-      <PixelSectionHeader headingLevel="h1" eyebrow={`${activity.skill.toUpperCase()} · NÍVEL ${activity.difficulty}`}
-        title={activity.title} description={activity.introduction} icon={<Headphones size={22} />}
-        action={<PixelBadge tone="cyan">ATIVIDADE ORIGINAL</PixelBadge>} />
+      <PixelSectionHeader headingLevel="h1" eyebrow={`${t(({ Vocabulary: "Vocabulário", Speaking: "Fala", Listening: "Compreensão oral", Writing: "Escrita", Grammar: "Gramática", Reading: "Leitura" } as Record<string, string>)[activity.skill] ?? activity.skill).toUpperCase()} · ${t("NÍVEL")} ${activity.difficulty}`}
+        title={t(activity.title)} description={t(activity.introduction)} icon={<Headphones size={22} />}
+        action={<PixelBadge tone="cyan">{t("ATIVIDADE ORIGINAL")}</PixelBadge>} />
       <PixelPanel className={styles.exercise}>
         {activity.audioText && <div className={styles.audioPanel}>
-          <div className={styles.audioIntro}><Volume2 size={18} aria-hidden="true" /><div><strong>Ouça no seu ritmo</strong><span>Reproduza o diálogo quantas vezes precisar.</span></div></div>
+          <div className={styles.audioIntro}><Volume2 size={18} aria-hidden="true" /><div><strong>{t("Ouça no seu ritmo")}</strong><span>{t("Reproduza o diálogo quantas vezes precisar.")}</span></div></div>
           <div className={styles.audioControls}>
             <PixelButton type="button" variant="secondary" onClick={playAudio}>
-              <Volume2 size={16} />{speaking ? "Reproduzir novamente" : "Ouvir diálogo"}
+              <Volume2 size={16} />{speaking ? t("Reproduzir novamente") : t("Ouvir diálogo")}
             </PixelButton>
-            <label className={styles.speedLabel} htmlFor="playback-speed">Velocidade</label>
+            <label className={styles.speedLabel} htmlFor="playback-speed">{t("Velocidade")}</label>
             <select id="playback-speed" className={styles.speed} value={playbackRate} onChange={event => setPlaybackRate(Number(event.target.value))}>
-              <option value={0.7}>Lenta</option><option value={0.85}>Natural</option><option value={1}>Normal</option>
+              <option value={0.7}>{t("Lenta")}</option><option value={0.85}>{t("Natural")}</option><option value={1}>{t("Normal")}</option>
             </select>
           </div>
-          <p className={styles.privacyNote}>Voz em inglês disponibilizada pelo navegador/dispositivo. Diálogo original; o microfone não é usado e nenhum áudio seu é enviado.</p>
+          <p className={styles.privacyNote}>{t("Voz em inglês disponibilizada pelo navegador/dispositivo. Diálogo original; o microfone não é usado e nenhum áudio seu é enviado.")}</p>
         </div>}
 
         <div className={styles.question}>
-          <span className={styles.stepLabel}>SUA MISSÃO</span>
-          <h2>{activity.question}</h2>
+          <span className={styles.stepLabel}>{t("SUA MISSÃO")}</span>
+          <h2>{t(activity.question)}</h2>
         </div>
 
         {!attempt ? <div className={styles.startState}>
-          <p>Quando estiver pronto, inicie uma tentativa para registrar esta prática no seu histórico.</p>
+          <p>{t("Quando estiver pronto, inicie uma tentativa para registrar esta prática no seu histórico.")}</p>
           <PixelButton type="button" onClick={() => void startAttempt()} disabled={busy}>
-            {busy ? "Iniciando…" : "Iniciar tentativa"} <ArrowRight size={16} />
+            {busy ? t("Iniciando…") : t("Iniciar tentativa")} <ArrowRight size={16} />
           </PixelButton>
         </div> : complete ? <div className={styles.completeState} role="status">
           <span className={styles.completeIcon}><Check size={20} /></span>
-          <div><strong>Tentativa concluída</strong><p>Resultado registrado como evidência. A estimativa de proficiência não muda automaticamente.</p>
-            {planItemId && <Link className={styles.planLink} href="/" prefetch={false}>Voltar ao plano de hoje <ArrowRight size={15} /></Link>}
+          <div><strong>{t("Tentativa concluída")}</strong><p>{t("Resultado registrado como evidência. A estimativa de proficiência não muda automaticamente.")}</p>
+            {planItemId && <Link className={styles.planLink} href="/" prefetch={false}>{t("Voltar ao plano de hoje")} <ArrowRight size={15} /></Link>}
           </div>
         </div> : feedback ? <div className={styles.feedbackState}>
           <p className={`${styles.feedback} ${correct ? styles.correct : styles.incorrect}`} role="status">{feedback}</p>
-          <PixelButton type="button" onClick={() => void completeAttempt()} disabled={busy}>Finalizar lição <Check size={16} /></PixelButton>
+          <PixelButton type="button" onClick={() => void completeAttempt()} disabled={busy}>{t("Finalizar lição")} <Check size={16} /></PixelButton>
         </div> : <form className={styles.answerForm} onSubmit={submitAnswer}>
-          <label htmlFor="activity-answer">Sua resposta</label>
+          <label htmlFor="activity-answer">{t("Sua resposta")}</label>
           <input id="activity-answer" value={answer} onChange={event => setAnswer(event.target.value)} maxLength={500} autoComplete="off" required />
-          <PixelButton type="submit" disabled={busy || !answer.trim()}>{busy ? "Verificando…" : "Verificar resposta"} <ArrowRight size={16} /></PixelButton>
+          <PixelButton type="submit" disabled={busy || !answer.trim()}>{busy ? t("Verificando…") : t("Verificar resposta")} <ArrowRight size={16} /></PixelButton>
         </form>}
-        {error && <p className={styles.error} role="alert">{error}</p>}
+        {error && <p className={styles.error} role="alert">{t(error)}</p>}
       </PixelPanel>
-      <p className={styles.footerNote}>Cada tentativa é salva como evidência de aprendizagem. XP e conclusão não representam, por si só, domínio do conteúdo.</p>
+      <p className={styles.footerNote}>{t("Cada tentativa é salva como evidência de aprendizagem. XP e conclusão não representam, por si só, domínio do conteúdo.")}</p>
     </div>
   </main>;
 }

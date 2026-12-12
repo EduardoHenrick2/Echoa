@@ -7,6 +7,8 @@ import { ArrowLeft, ArrowRight, AudioLines, Check, Music2, Pause, Play, ShieldCh
 import styles from "./music-vocabulary.module.css";
 import trackStyles from "./music-track.module.css";
 import { PixelBadge, PixelButton, PixelErrorState, PixelLoadingState, PixelPanel, PixelSectionHeader } from "@/components/pixel-ui";
+import { useUiLanguage, useUiText } from "@/lib/ui-language-provider";
+import type { UiDictionary } from "@/lib/ui-language";
 
 type Track = {
   code: string; title: string; artist: string; description: string; tempoBpm: number; activityCode: string;
@@ -16,6 +18,27 @@ type Track = {
   rights: { audioRights: string; lyricsRights: string; translationRights: string; aiProcessingAllowed: boolean; sourceKind: string };
 };
 type Attempt = { attemptId: string; status: string; score: number | null };
+
+const EN: UiDictionary = {
+  "Não foi possível validar a sessão.": "Could not validate your session.", "Entre na sua conta para abrir esta faixa.": "Sign in to open this track.",
+  "Esta faixa não foi encontrada no catálogo.": "This track could not be found in the catalog.", "Esta faixa está temporariamente indisponível.": "This track is temporarily unavailable.",
+  "Erro ao carregar a faixa.": "Error loading the track.", "A voz do navegador não está disponível neste dispositivo.": "Browser speech is unavailable on this device.",
+  "A voz será reproduzida sem acompanhamento musical neste dispositivo.": "Speech will play without musical backing on this device.", "A voz do navegador não conseguiu reproduzir a faixa.": "Browser speech could not play the track.",
+  "Não foi possível iniciar o exercício da faixa.": "Could not start the track exercise.", "Falha ao iniciar o exercício.": "Error starting the exercise.", "Não foi possível salvar a conclusão.": "Could not save the completion.",
+  "Falha ao concluir o exercício.": "Error completing the exercise.", "Não foi possível verificar a resposta.": "Could not check your answer.", "Falha ao verificar a resposta.": "Error checking your answer.",
+  "Este termo já está no seu vocabulário.": "This term is already in your vocabulary.", "Entre na sua conta para salvar palavras.": "Sign in to save words.", "Não foi possível salvar esta palavra. Tente novamente.": "Could not save this word. Try again.",
+  "Adicionada ao seu vocabulário.": "Added to your vocabulary.", "Falha ao salvar a palavra.": "Error saving the word.", "Catálogo de música": "Music catalog", "Carregando faixa…": "Loading track…",
+  "Não foi possível abrir a faixa": "Could not open the track", "Entrar": "Sign in", "Voltar ao catálogo": "Back to catalog", "Tentar novamente": "Try again",
+  "FAIXA ORIGINAL · {tempo} BPM": "ORIGINAL TRACK · {tempo} BPM", "Parar": "Stop", "Ouvir faixa": "Play track", "sintetizada neste navegador": "synthesized in this browser",
+  "O acompanhamento é gerado localmente. A leitura das letras usa a voz inglesa configurada no navegador/dispositivo. Nenhum microfone, áudio do aluno ou conteúdo externo é usado.": "The backing is generated locally. Lyrics are spoken using the English voice configured in your browser/device. No microphone, learner audio, or external content is used.",
+  "Complete o verso": "Complete the line", "Exercício concluído": "Exercise complete", "Seu resultado foi salvo como evidência de Listening.": "Your result was saved as Listening evidence.",
+  "Começar exercício": "Start exercise", "Verificar resposta": "Check answer", "Finalizar e salvar resultado": "Finish and save result", "Palavras da faixa": "Words from this track",
+  "Salvando…": "Saving…", "Adicionar ao vocabulário": "Add to vocabulary", "Direitos e origem": "Rights and source", "Áudio:": "Audio:", "Letra:": "Lyrics:", "Tradução:": "Translation:", "Fonte:": "Source:",
+  "Audio rights": "Audio rights", "Original Echoa audio synthesized locally.": "Original Echoa audio synthesized locally.", "Lyrics rights": "Lyrics rights", "Original Echoa lyrics.": "Original Echoa lyrics.", "Translation rights": "Translation rights", "AI processing allowed": "AI processing allowed", "Source kind": "Source kind",
+  "Origem Echoa": "Echoa original", "Licenciado": "Licensed", "Sem uso de dados externos": "No external data used",
+  "Faixa inexistente": "Track not found", "A faixa não foi encontrada.": "The track was not found.", "A faixa está temporariamente indisponível.": "The track is temporarily unavailable.",
+  "amarrar (cadarços)": "to tie (shoelaces)", "mais longe; adiante": "farther; ahead", "o próprio caminho": "one's own way",
+};
 
 async function csrfToken() {
   const response = await fetch("/api/echoa/auth/csrf", { cache: "no-store" });
@@ -38,6 +61,8 @@ function synthesizeBacking(context: AudioContext, beat: number) {
 }
 
 export default function MusicTrackView({ trackCode }: { trackCode: string }) {
+  const { language } = useUiLanguage();
+  const t = useUiText(EN);
   const [track, setTrack] = useState<Track | null>(null);
   const [error, setError] = useState("");
   const [needsLogin, setNeedsLogin] = useState(false);
@@ -192,41 +217,41 @@ export default function MusicTrackView({ trackCode }: { trackCode: string }) {
   }
 
   return <main className={trackStyles.shell}>
-    <header className={trackStyles.topbar}><EchoaBrand href="/" /><Link className={trackStyles.back} href="/musicas"><ArrowLeft size={17}/> Catálogo de música</Link></header>
+    <header className={trackStyles.topbar}><EchoaBrand href="/" /><Link className={trackStyles.back} href="/musicas"><ArrowLeft size={17}/> {t("Catálogo de música")}</Link></header>
     <div className={trackStyles.content}>
-      {loading ? <PixelLoadingState label="Carregando faixa…" /> : error && !track ? <PixelErrorState title="Não foi possível abrir a faixa" action={needsLogin
-        ? <PixelButton href="/entrar">Entrar <ArrowRight size={16}/></PixelButton>
-        : trackMissing ? <PixelButton href="/musicas">Voltar ao catálogo <ArrowRight size={16}/></PixelButton>
-          : <PixelButton type="button" onClick={retryLoad}>Tentar novamente <ArrowRight size={16}/></PixelButton>}>{error}</PixelErrorState> : track && <>
-        <PixelSectionHeader headingLevel="h1" eyebrow={`FAIXA ORIGINAL · ${track.tempoBpm} BPM`} title={track.title} description={track.description} icon={<Music2 />} />
+      {loading ? <PixelLoadingState label={t("Carregando faixa…")} /> : error && !track ? <PixelErrorState title={t("Não foi possível abrir a faixa")} action={needsLogin
+        ? <PixelButton href="/entrar">{t("Entrar")} <ArrowRight size={16}/></PixelButton>
+        : trackMissing ? <PixelButton href="/musicas">{t("Voltar ao catálogo")} <ArrowRight size={16}/></PixelButton>
+          : <PixelButton type="button" onClick={retryLoad}>{t("Tentar novamente")} <ArrowRight size={16}/></PixelButton>}>{t(error)}</PixelErrorState> : track && <>
+        <PixelSectionHeader headingLevel="h1" eyebrow={t("FAIXA ORIGINAL · {tempo} BPM", { tempo: new Intl.NumberFormat(language).format(track.tempoBpm) })} title={t(track.title)} description={t(track.description)} icon={<Music2 />} />
         <PixelPanel className={trackStyles.player}>
           <div className={trackStyles.playerControls}>
             <PixelButton type="button" onClick={playing ? stopPlayback : startPlayback}>
-              {playing ? <Pause size={19}/> : <Play size={19} fill="currentColor"/>}{playing ? "Parar" : "Ouvir faixa"}
+              {playing ? <Pause size={19}/> : <Play size={19} fill="currentColor"/>}{playing ? t("Parar") : t("Ouvir faixa")}
             </PixelButton>
-            <span className={trackStyles.artist}>{track.artist} · sintetizada neste navegador</span><PixelBadge tone="cyan">{track.tempoBpm} BPM</PixelBadge>
+            <span className={trackStyles.artist}>{track.artist} · {t("sintetizada neste navegador")}</span><PixelBadge tone="cyan">{new Intl.NumberFormat(language).format(track.tempoBpm)} BPM</PixelBadge>
           </div>
           <div className={trackStyles.lyrics} aria-live="polite">{track.lyrics.map((line, index) => <p className={index === activeLine ? trackStyles.activeLine : ""} key={line.position}>{line.text.replace(new RegExp(track.exercise.gapWord, "i"), index === 0 ? "_____" : track.exercise.gapWord)}</p>)}</div>
-          <p className={trackStyles.privacy}>O acompanhamento é gerado localmente. A leitura das letras usa a voz inglesa configurada no navegador/dispositivo. Nenhum microfone, áudio do aluno ou conteúdo externo é usado.</p>
+          <p className={trackStyles.privacy}>{t("O acompanhamento é gerado localmente. A leitura das letras usa a voz inglesa configurada no navegador/dispositivo. Nenhum microfone, áudio do aluno ou conteúdo externo é usado.")}</p>
         </PixelPanel>
         <div className={trackStyles.studyGrid}>
           <PixelPanel className={trackStyles.exercise}>
-            <PixelSectionHeader title="Complete o verso" icon={<AudioLines />} />
-            <p className={trackStyles.question}>{track.exercise.question}</p>
-            {complete ? <div className={trackStyles.complete}><Check size={21}/><div><strong>Exercício concluído</strong><span>{feedback} Seu resultado foi salvo como evidência de Listening.</span></div></div> : !attempt ? <PixelButton type="button" onClick={() => void startAttempt()} disabled={busy}>Começar exercício <ArrowRight size={16}/></PixelButton> : <form className={trackStyles.choices} onSubmit={submitAnswer}>
-              {track.exercise.choices.map(choice => <label className={answer === choice ? trackStyles.choiceSelected : ""} key={choice}><input type="radio" name="lyric-choice" value={choice} checked={answer === choice} onChange={() => setAnswer(choice)}/>{choice}</label>)}
-              <PixelButton type="submit" disabled={busy || !answer}>Verificar resposta <Check size={16}/></PixelButton>
-              {feedback && <p className={`${trackStyles.feedback} ${answer.trim().toLowerCase() === track.exercise.gapWord ? trackStyles.correct : trackStyles.incorrect}`} role="status">{feedback}</p>}
-              {feedback && <PixelButton className={trackStyles.finish} variant="secondary" type="button" onClick={() => void finishAttempt()} disabled={busy}>Finalizar e salvar resultado</PixelButton>}
+            <PixelSectionHeader title={t("Complete o verso")} icon={<AudioLines />} />
+            <p className={trackStyles.question}>{t(track.exercise.question)}</p>
+            {complete ? <div className={trackStyles.complete}><Check size={21}/><div><strong>{t("Exercício concluído")}</strong><span>{t(feedback)} {t("Seu resultado foi salvo como evidência de Listening.")}</span></div></div> : !attempt ? <PixelButton type="button" onClick={() => void startAttempt()} disabled={busy}>{t("Começar exercício")} <ArrowRight size={16}/></PixelButton> : <form className={trackStyles.choices} onSubmit={submitAnswer}>
+              {track.exercise.choices.map(choice => <label className={answer === choice ? trackStyles.choiceSelected : ""} key={choice}><input type="radio" name="lyric-choice" value={choice} checked={answer === choice} onChange={() => setAnswer(choice)}/>{t(choice)}</label>)}
+              <PixelButton type="submit" disabled={busy || !answer}>{t("Verificar resposta")} <Check size={16}/></PixelButton>
+              {feedback && <p className={`${trackStyles.feedback} ${answer.trim().toLowerCase() === track.exercise.gapWord ? trackStyles.correct : trackStyles.incorrect}`} role="status">{t(feedback)}</p>}
+              {feedback && <PixelButton className={trackStyles.finish} variant="secondary" type="button" onClick={() => void finishAttempt()} disabled={busy}>{t("Finalizar e salvar resultado")}</PixelButton>}
             </form>}
           </PixelPanel>
           <PixelPanel className={trackStyles.vocabulary}>
-            <PixelSectionHeader title="Palavras da faixa" icon={<Music2 />} />
-            {track.vocabulary.map(item => <article className={styles.item} key={item.term}><strong>{item.term}</strong><span>{item.meaning}</span><p>{item.example}</p>{savedTerms[item.term] ? <span className={styles.saved} role="status">{savedTerms[item.term]}</span> : <button className={styles.saveButton} type="button" onClick={() => void saveVocabularyItem(item)} disabled={savingTerm !== null}><Check size={14}/>{savingTerm === item.term ? "Salvando…" : "Adicionar ao vocabulário"}</button>}</article>)}
+            <PixelSectionHeader title={t("Palavras da faixa")} icon={<Music2 />} />
+            {track.vocabulary.map(item => <article className={styles.item} key={item.term}><strong>{item.term}</strong><span>{t(item.meaning)}</span><p>{t(item.example)}</p>{savedTerms[item.term] ? <span className={styles.saved} role="status">{t(savedTerms[item.term])}</span> : <button className={styles.saveButton} type="button" onClick={() => void saveVocabularyItem(item)} disabled={savingTerm !== null}><Check size={14}/>{savingTerm === item.term ? t("Salvando…") : t("Adicionar ao vocabulário")}</button>}</article>)}
           </PixelPanel>
         </div>
-        <details className={trackStyles.rights}><summary><ShieldCheck size={16}/> Direitos e origem</summary><p><strong>Áudio:</strong> {track.rights.audioRights}</p><p><strong>Letra:</strong> {track.rights.lyricsRights}</p><p><strong>Tradução:</strong> {track.rights.translationRights}</p><p><strong>Fonte:</strong> {track.rights.sourceKind}</p></details>
-        {error && <p className={trackStyles.error} role="alert">{error}</p>}
+        <details className={trackStyles.rights}><summary><ShieldCheck size={16}/> {t("Direitos e origem")}</summary><p><strong>{t("Áudio:")}</strong> {t(track.rights.audioRights)}</p><p><strong>{t("Letra:")}</strong> {t(track.rights.lyricsRights)}</p><p><strong>{t("Tradução:")}</strong> {t(track.rights.translationRights)}</p><p><strong>{t("Fonte:")}</strong> {t(track.rights.sourceKind)}</p></details>
+        {error && <p className={trackStyles.error} role="alert">{t(error)}</p>}
       </>}
     </div>
   </main>;
