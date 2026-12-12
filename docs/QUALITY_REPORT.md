@@ -196,3 +196,10 @@ Discover and document actual commands for build, typecheck, lint, tests, API con
 - Added `apps/web/e2e/accessibility-recovery.spec.ts` with seven additional axe WCAG 2.1 A/AA scans at 334px: unauthorized Evolution and Music, empty Achievements, recoverable Vocabulary error and empty queue, and recoverable Goals error and loaded state. Backend responses are synthetic and intercepted; no database or account is used.
 - Fixed a race in the existing Dashboard axe smoke: it now waits for the streamed page's level-one heading before selecting the development-preview or signed-out/unavailable state.
 - Passed: both accessibility specs together (2/2), `npm run lint`, and `npm run typecheck`. The combined browser run used local Chromium in Next.js development mode; it is not a multi-browser or screen-reader audit.
+- Rebuilt the optimized web app and passed the same two accessibility specs together in production mode (2/2). The fixture-backed flows made no database or account changes.
+
+## NuGet dependency audit gate (2026-12-11)
+
+- API CI now sets NuGet audit mode to all dependencies, sets a moderate minimum severity, and promotes `NU1902`–`NU1904` plus audit-source failure codes `NU1900`/`NU1905` to errors during restore. This keeps the failure condition in the existing restore that feeds build/test and covers transitive package graphs on the pinned .NET 10 SDK.
+- The local workstation exposes only .NET SDK `11.0.100`; `global.json` pins `10.0.405`. Therefore this workflow restore could not be re-run locally on the pinned SDK, and no CI runner result is available before push. Workflow diff whitespace check passed; no database was accessed.
+- References: [NuGet audit warning severity and configuration](https://learn.microsoft.com/en-us/nuget/reference/errors-and-warnings/nu1903) and [NuGet package auditing](https://learn.microsoft.com/en-us/nuget/concepts/auditing-packages).

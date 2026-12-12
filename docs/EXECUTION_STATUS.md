@@ -53,3 +53,8 @@ Both mocks now return 503 until the explicit retry action, then return 200. The 
 - Added seven axe WCAG 2.1 A/AA scans at 334px for unauthorized, empty, recoverable error and post-retry states across Evolution, Achievements, Vocabulary, Goals and Music. Responses are synthetic and intercepted; no database or account is used.
 - Fixed the existing Dashboard accessibility smoke's streamed-render race by waiting for the level-one heading before choosing which real Dashboard state to scan.
 - Passed together in local Chromium development: both axe specs (2/2), web lint and typecheck. Other browser engines and manual assistive-technology review remain unverified.
+
+## NuGet dependency audit gate (2026-12-11)
+
+- API CI's solution restore now audits direct and transitive dependencies and blocks moderate/high/critical vulnerabilities; missing or unsupported vulnerability audit data also fails the restore.
+- Verified the workflow diff with `git diff --check`. The current shell lists only .NET SDK `11.0.100`, while the repository pins `10.0.405`; the changed restore has not been run locally on the pinned version, and no post-change CI run has been observed.
