@@ -1,0 +1,38 @@
+.shell{min-height:100vh;background:var(--bg)}
+.topbar{position:sticky;top:0;z-index:2;display:flex;height:64px;align-items:center;justify-content:space-between;gap:12px;padding:0 clamp(16px,4vw,40px);border-bottom:1px solid var(--line-bright);background:var(--bg)}
+.topbar :global(.brand){height:auto;font-size:24px}
+.content{width:min(960px,100%);margin:0 auto;padding:clamp(24px,5vw,52px) clamp(14px,4vw,36px) 48px}
+.intro{margin-bottom:16px;padding:22px}
+.intro :global(header){align-items:center;margin:0}
+.intro :global(header h1){font-size:clamp(26px,3vw,34px);letter-spacing:-.04em}
+.profilePanel{padding:20px}
+.profilePanel :global(header){margin-bottom:18px}
+.profilePanel :global(header h2){font-size:20px}
+.profileForm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:14px 16px}
+.profileForm>label{display:grid;min-width:0;gap:8px;color:var(--text);font-size:12px;font-weight:700}
+.profileForm>label:nth-of-type(3){grid-column:1/-1}
+.profileForm input,.profileForm select,.deleteForm input[type=password]{width:100%;min-height:44px;padding:0 12px;border:1px solid var(--line-bright);border-radius:var(--radius-control);background:var(--surface-2);color:var(--text);font:inherit;font-size:13px}
+.profileForm input[readonly]{color:var(--muted);cursor:not-allowed}
+.profileForm small{color:var(--muted);font-size:10px;font-weight:400;line-height:1.5}
+.profileActions{grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:10px 16px;margin-top:3px}
+.textAction,.secondaryAction{display:inline-flex;min-height:40px;align-items:center;justify-content:center;gap:8px;padding:7px 9px;border:0;background:transparent;color:var(--cyan);font:inherit;font-size:11px;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.secondaryAction{border:1px solid var(--line-bright);background:var(--surface-raised);color:var(--text);text-decoration:none}
+.textAction:disabled,.secondaryAction:disabled{opacity:.55;cursor:not-allowed}
+.errorMessage,.successMessage{grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:0;font-size:12px;line-height:1.5}
+.errorMessage{color:var(--danger)}
+.successMessage{color:var(--success)}
+.errorMessage a{color:var(--cyan);font-weight:700}
+.deletePanel{margin-top:16px;padding:20px;border-color:#895465}
+.deletePanel :global(header){margin-bottom:12px}
+.deletePanel :global(header h2){font-size:19px}
+.deletePanel :global(header .sectionIcon){color:var(--danger);border-color:#895465}
+.deleteDescription{max-width:66ch;margin:0 0 18px;color:var(--muted);font-size:12px;line-height:1.6}
+.deleteForm{display:grid;max-width:620px;grid-template-columns:1fr;gap:13px}
+.deleteForm>label:first-child{display:grid;gap:8px;color:var(--text);font-size:12px;font-weight:700}
+.deleteConfirm{display:flex;align-items:flex-start;gap:9px;color:var(--muted);font-size:11px;line-height:1.45;cursor:pointer}
+.deleteConfirm input{width:17px;height:17px;flex:none;margin:0;accent-color:var(--cyan)}
+.deleteButton{justify-self:start;min-height:42px;padding:8px 13px;border:1px solid #a45a70;border-radius:var(--radius-control);background:#421c31;box-shadow:3px 3px 0 #040817;color:#ffe0e7;font:inherit;font-size:11px;font-weight:800;cursor:pointer}
+.deleteButton:disabled{opacity:.5;cursor:not-allowed}
+.profileForm input:focus-visible,.profileForm select:focus-visible,.deleteForm input:focus-visible,.textAction:focus-visible,.secondaryAction:focus-visible,.deleteButton:focus-visible{outline:3px solid #fff;outline-offset:3px}
+@media(max-width:700px){.topbar{height:58px}.profilePanel,.deletePanel{padding:16px}.profileForm{grid-template-columns:1fr}.profileForm>label:nth-of-type(3),.profileActions,.errorMessage,.successMessage{grid-column:auto}.profileActions{align-items:flex-start;flex-direction:column}}
+@media(max-width:520px){.content{padding-top:20px}.intro{padding:16px}.intro :global(header){align-items:flex-start}.intro :global(header h1){font-size:26px}.profilePanel :global(header h2){font-size:18px}.deletePanel :global(header){align-items:flex-start}.deletePanel :global(header .sectionAction){flex:1 0 100%;margin-left:52px}}
