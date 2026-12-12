@@ -240,4 +240,5 @@ Discover and document actual commands for build, typecheck, lint, tests, API con
 
 - Registered ASP.NET Identity role services and a named `EchoaAdmin` policy requiring an authenticated principal with the server-managed `Admin` role. No admin route or role-provisioning operation was added.
 - Passed the focused API authorization-policy test (1/1): anonymous and learner principals are denied; the admin role is allowed. This is an in-memory policy test, not a database-backed role assignment or endpoint authorization test. No database was accessed.
+- Added an isolated-database integration regression for role creation, assignment, role-claim generation and revocation. It compiles in the Release API integration-test project but was not run because the dedicated PostgreSQL test service is unavailable; no database was accessed.
 - Trusted out-of-band provisioning/revocation and append-only transactional audit records remain prerequisites before exposing stateful admin features. See `docs/ADMINISTRATION_DESIGN.md`.

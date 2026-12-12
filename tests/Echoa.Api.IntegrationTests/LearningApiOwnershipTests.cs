@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.WebUtilities;
 using Echoa.Application.Estimation;
 using Echoa.Domain.Learning;
 using Echoa.Infrastructure.Persistence;
+using Echoa.Api.Security;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
@@ -20,6 +21,37 @@ namespace Echoa.Api.IntegrationTests;
 
 public sealed class LearningApiOwnershipTests
 {
+    [Fact]
+    public async Task IdentityAdminRole_IsServerManagedAndProducesRoleClaim()
+    {
+        await using var factory = new EchoaApiFactory(RequiredIsolatedTestConnectionString());
+        await using var setup = factory.Services.CreateAsyncScope();
+        var db = setup.ServiceProvider.GetRequiredService<EchoaDbContext>();
+        await db.Database.EnsureDeletedAsync();
+        await db.Database.MigrateAsync();
+
+        var roles = setup.ServiceProvider.GetRequiredService<RoleManager<IdentityRole<Guid>>>();
+        var roleResult = await roles.CreateAsync(new IdentityRole<Guid>(AdminAuthorization.Role));
+        Assert.True(roleResult.Succeeded, string.Join(", ", roleResult.Errors.Select(error => error.Code)));
+
+        var users = setup.ServiceProvider.GetRequiredService<UserManager<EchoaUser>>();
+        var email = await CreateConfirmedLearnerAsync(setup.ServiceProvider, "admin-role-provisioning");
+        var user = (await users.FindByEmailAsync(email))!;
+        var assignment = await users.AddToRoleAsync(user, AdminAuthorization.Role);
+        Assert.True(assignment.Succeeded, string.Join(", ", assignment.Errors.Select(error => error.Code)));
+
+        var principalFactory = setup.ServiceProvider.GetRequiredService<IUserClaimsPrincipalFactory<EchoaUser>>();
+        var principal = await principalFactory.CreateAsync(user);
+        Assert.Contains(principal.Claims, claim => claim.Type == System.Security.Claims.ClaimTypes.Role
+            && claim.Value == AdminAuthorization.Role);
+
+        var revoke = await users.RemoveFromRoleAsync(user, AdminAuthorization.Role);
+        Assert.True(revoke.Succeeded, string.Join(", ", revoke.Errors.Select(error => error.Code)));
+        var revokedPrincipal = await principalFactory.CreateAsync(user);
+        Assert.DoesNotContain(revokedPrincipal.Claims, claim => claim.Type == System.Security.Claims.ClaimTypes.Role
+            && claim.Value == AdminAuthorization.Role);
+    }
+
     [Fact]
     public void ApiStartup_RejectsMissingDatabaseConfiguration()
     {
