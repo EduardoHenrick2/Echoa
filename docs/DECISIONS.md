@@ -139,5 +139,5 @@ Record durable choices with date, status, context, decision, and consequences. P
 
 - **Status:** Accepted and implemented as an automated smoke-test layer.
 - **Context:** Existing keyboard-focus and contrast checks did not scan complete rendered pages for common WCAG A/AA issues.
-- **Decision:** Add `@axe-core/playwright` as a development dependency. Scan ten representative public/learner-facing routes and the initial, answer, feedback and completion states of the authenticated lesson session. Use intercepted synthetic responses for the non-authenticated screen smoke and the existing isolated authenticated-browser CI job for the lesson session.
+- **Decision:** Add `@axe-core/playwright` as a development dependency. Scan ten representative public/learner-facing routes, six authentication form states, and the initial, answer, feedback and completion states of the authenticated lesson session. Use intercepted synthetic responses for the non-authenticated screen smoke and the existing isolated authenticated-browser CI job for the lesson session.
 - **Consequences:** The first scans identified four real name/link-cue issues, which were fixed and rescanned. Keep manual review, assistive technology, remaining state coverage and non-Chromium browsers as open QA gates.
