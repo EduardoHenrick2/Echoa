@@ -265,3 +265,8 @@ Discover and document actual commands for build, typecheck, lint, tests, API con
 
 - The focused Firefox/WebKit smoke checks signed-out `/entrar` and the redesigned `/agenda` at 334, 390, 640, 768, 1024 and 1440px, with Axe WCAG 2.1 A/AA and horizontal-overflow assertions. Both projects passed in development and production mode (2/2 tests per run).
 - The combined route/viewport/Axe sequence took up to 26 seconds per engine locally. The test now has a 90-second budget to avoid Firefox's default 30-second timeout; this is scoped to the comprehensive smoke test. No app code or API was changed and no database was contacted.
+
+## API response cache policy (2026-12-12)
+
+- API middleware applies `Cache-Control: private, no-store` to all `/api/v1` responses, covering personalized data and auth/error responses consistently. Existing route handlers may keep their explicit directives; the final API response policy is enforced at response start.
+- Passed: focused `ApiCacheControlTests` against the API TestServer (2/2), asserting the public liveness response and anonymous `/api/v1/me` 401 both carry the `private` and `no-store` directives. Ran with the pinned .NET SDK 10.0.405 and no `ECHOA_TEST_CONNECTION_STRING`; the test factory supplied an inert connection string and neither case accessed PostgreSQL. Broader authenticated route assertions still depend on the isolated database test setup.

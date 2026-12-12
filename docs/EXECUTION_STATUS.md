@@ -96,3 +96,8 @@ Both mocks now return 503 until the explicit retry action, then return 200. The 
 
 - Re-ran the committed Agenda pixel refresh together with signed-out `/entrar` in Firefox and WebKit at 334, 390, 640, 768, 1024 and 1440px. Both engines passed the Axe WCAG 2.1 A/AA scans and horizontal-overflow assertions in development and production mode (2/2 per run).
 - The six-width, two-route Axe sequence exceeded Playwright's default 30-second test budget in Firefox during the first development run. Increased only this test's timeout to 90 seconds; the repeated development and production runs then passed. No application runtime code changed.
+
+## API response cache policy (2026-12-12)
+
+- Added a central response policy for `/api/v1`: all API responses use `Cache-Control: private, no-store`, including health responses, authentication failures and responses that already set a cache directive.
+- Passed the focused API TestServer regression (2/2): public liveness and unauthenticated `/me` both return the expected status and both cache directives. The test used an inert connection string; no database connection was opened. The full PostgreSQL integration suite remains unrun because the isolated service is unavailable.

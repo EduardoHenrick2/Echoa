@@ -155,3 +155,10 @@ Record durable choices with date, status, context, decision, and consequences. P
 - **Context:** Existing keyboard-focus and contrast checks did not scan complete rendered pages for common WCAG A/AA issues.
 - **Decision:** Add `@axe-core/playwright` as a development dependency. Scan ten representative public/learner-facing routes, six authentication form states, and the initial, answer, feedback and completion states of the authenticated lesson session. Use intercepted synthetic responses for the non-authenticated screen smoke and the existing isolated authenticated-browser CI job for the lesson session.
 - **Consequences:** The first scans identified four real name/link-cue issues, which were fixed and rescanned. Keep manual review, assistive technology, remaining state coverage and non-Chromium browsers as open QA gates.
+
+## 2026-12-12 — Prevent storage of API responses
+
+- **Status:** Accepted and implemented.
+- **Context:** Learner-owned profile, plan, progress, vocabulary and practice responses are served from `/api/v1`. Several handlers already set `private, no-store`, but the directive was inconsistent across the API and could be absent on authentication errors or future routes.
+- **Decision:** Set `Cache-Control: private, no-store` centrally for every `/api/v1` response at response start, regardless of endpoint outcome or existing route-level directive. Keep generated OpenAPI outside this path.
+- **Consequences:** API responses are not stored by browsers or intermediary caches, including 401/404/503 responses. This policy does not control caching of Next.js pages or non-API resources. Focused TestServer coverage verifies liveness and unauthenticated profile responses without a database.

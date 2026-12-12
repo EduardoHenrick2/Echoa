@@ -105,6 +105,19 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseForwardedHeaders();
+app.Use(async (context, next) =>
+{
+    if (context.Request.Path.StartsWithSegments("/api/v1"))
+    {
+        context.Response.OnStarting(() =>
+        {
+            context.Response.Headers.CacheControl = "private, no-store";
+            return Task.CompletedTask;
+        });
+    }
+
+    await next();
+});
 if (!app.Environment.IsDevelopment())
 {
     app.UseHttpsRedirection();

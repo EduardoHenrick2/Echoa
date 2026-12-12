@@ -74,8 +74,6 @@ The product prompt authorizes the full build and orders work in phases. Keep thi
 
 ## Immediate next task
 
-The repository was clean on `codex/echoa-autonomous-development` at handoff, and all application and QA commits had been pushed. The latest quality report documents the authenticated browser-to-API flow, accessibility and responsive checks, Music/Progress error-state fixes, and visual inspections.
-
-On the other machine, fetch this branch and add or locate the new 2D/pixelated design references. Review them and write a concrete visual specification before changing the UI. Preserve keyboard access, contrast, reduced motion, responsive layouts, and the rule against music/artist imagery on the Dashboard.
+This backlog describes the broader product phases; the current isolated execution branch is `codex/echoa-tutor-progress` and remains local-only. Pixel references are already recorded under `docs/design-references/`, and Dashboard, Tutor, Evolution and other primary views have been redesigned. Continue with Tutor Axe coverage, then authenticated Agenda data-state coverage using explicitly synthetic fixtures. Keep the real authenticated API/database CI run as a separate gate for ownership and persistence.
 
 External services and licensed media, production email/AI, Rastro integration, production deployment, and merge to `main` remain gated as already recorded above.

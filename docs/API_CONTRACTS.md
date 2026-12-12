@@ -5,6 +5,7 @@
 - Base path: `/api/v1`. JSON, UTF-8, UTC RFC 3339 instants, opaque UUID identifiers.
 - Success and error shapes are stable and documented; validation errors use `application/problem+json` with field-level details that contain no secrets.
 - Authenticated routes derive learner identity from the authenticated principal, never a caller-supplied user ID. Check ownership on every learner-owned resource.
+- Every `/api/v1` response, including authentication failures and operational health responses, uses `Cache-Control: private, no-store`; clients and intermediaries must not store API responses.
 - List routes use bounded pagination and stable ordering. Use request IDs and idempotency keys for result submission.
 - OpenAPI is generated from the API and checked into or published from CI once the API scaffold exists.
 
