@@ -150,3 +150,9 @@ Both mocks now return 503 until the explicit retry action, then return 200. The 
 - The Identity policy now partitions by remote IP plus the resolved endpoint display name, rather than the raw path. Case-insensitive route variants therefore share one fixed-window bucket; request-path normalization remains only a fallback if endpoint metadata is unavailable.
 - Added a TestServer regression that exhausts the existing 30-request minute window and confirms an uppercase path variant receives HTTP 429. The focused TestServer set covering this policy, trusted-proxy ordering and CSRF passed (23/23). API Release build passed with zero warnings/errors. No database was used.
 - Rate-limit partitions remain in process memory. This fixes a per-process path-variant bypass; it does not provide cross-replica limits or resolve the production proxy/topology gate.
+
+## Admin role revocation freshness (2026-12-12)
+
+- The `EchoaAdmin` policy now checks both the authenticated Admin role claim and current Identity role membership through `UserManager` on each policy evaluation. Stale/forged claims and deleted users fail closed. No admin endpoint or provisioning operation was added.
+- In-memory policy tests now cover anonymous, learner, valid admin, forged/stale admin claim and missing-admin-claim cases. The API Release build passes with zero warnings/errors. The existing PostgreSQL integration test was extended to authorize a principal before and after role revocation, but cannot be run without the isolated database; no database was used in this slice.
+- Current gates remain: approved out-of-band provisioning/revocation, actual endpoint 401/403/authorized coverage, transactional append-only audit records before any state-changing admin route, and the isolated PostgreSQL run. The verifier adds one Identity store membership read when an admin policy is evaluated.

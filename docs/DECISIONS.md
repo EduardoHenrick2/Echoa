@@ -176,3 +176,10 @@ Record durable choices with date, status, context, decision, and consequences. P
 - **Context:** The fixed-window Identity policy previously keyed partitions by the raw request path. Endpoint routing is case-insensitive, so case variants could reach the same handler while creating distinct per-process limiter partitions.
 - **Decision:** Keep the existing per-IP, per-endpoint 30-per-minute policy, but use the resolved endpoint display name as the partition path key. Use an uppercased request path only as a fallback when endpoint metadata is absent. Add an isolated TestServer regression proving case variants share the same limit.
 - **Consequences:** Case-only path variation no longer bypasses the local endpoint limit or creates new partitions. This does not make the in-memory limiter shared across API replicas; production still needs a topology-specific distributed rate-limit decision.
+
+## 2026-12-12 — Recheck admin role membership against Identity
+
+- **Status:** Implemented as authorization hardening; no admin endpoint or provisioning operation is exposed.
+- **Context:** Role claims in an authenticated cookie can outlive a server-side role revocation. Trusting only `RequireRole("Admin")` would leave a stale privileged claim usable until cookie revalidation.
+- **Decision:** Keep the authenticated admin role claim requirement and add an authorization handler that resolves the user and checks current membership through `UserManager` for every `EchoaAdmin` authorization decision. Fail closed when the account or membership is absent.
+- **Consequences:** Forged/stale claims are denied at the protected policy boundary; this adds an Identity store read to any future admin request. A database-backed regression now checks the same pre-revocation principal before and after revocation, but remains unrun without the isolated PostgreSQL service. Provisioning, audit retention and admin workflows remain gated by `ADMINISTRATION_DESIGN.md`.

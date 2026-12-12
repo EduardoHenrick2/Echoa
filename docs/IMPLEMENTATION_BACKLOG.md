@@ -62,7 +62,7 @@ The product prompt authorizes the full build and orders work in phases. Keep thi
 
 ## Phase 12 — Administration and Rastro integration
 
-- [ ] Complete the admin authorization and audit foundation. Identity role services and the `EchoaAdmin` authenticated-role policy are registered; in-memory anonymous/learner/admin policy coverage passes. A PostgreSQL grant/revoke/claim regression is authored and compiles but awaits the isolated DB run. Trusted out-of-band role provisioning/revocation, endpoint-level 401/403/provisioned-access and claim-escalation tests, and transactional append-only audit events remain open. Follow `docs/ADMINISTRATION_DESIGN.md`; do not expose learner search or mutation in the foundation.
+- [ ] Complete the admin authorization and audit foundation. Identity role services and the `EchoaAdmin` policy are registered; it requires an authenticated admin claim and rechecks current server-side membership to reject stale/forged claims. In-memory tests pass. PostgreSQL grant/revoke/current-authorization regression is authored and awaits the isolated DB run. Trusted out-of-band role provisioning/revocation, endpoint-level 401/403/provisioned-access and claim-escalation tests, and transactional append-only audit events remain open. Follow `docs/ADMINISTRATION_DESIGN.md`; do not expose learner search or mutation in the foundation.
 - [ ] Define Rastro identity linkage and authentication; publish a versioned, scoped read-only progress contract.
 
 ## Phases 13–14 — Security, performance and production readiness

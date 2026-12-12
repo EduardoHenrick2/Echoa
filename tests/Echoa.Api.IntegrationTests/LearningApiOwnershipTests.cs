@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Collections.Concurrent;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.AspNetCore.WebUtilities;
@@ -44,9 +45,12 @@ public sealed class LearningApiOwnershipTests
         var principal = await principalFactory.CreateAsync(user);
         Assert.Contains(principal.Claims, claim => claim.Type == System.Security.Claims.ClaimTypes.Role
             && claim.Value == AdminAuthorization.Role);
+        var authorization = setup.ServiceProvider.GetRequiredService<IAuthorizationService>();
+        Assert.True((await authorization.AuthorizeAsync(principal, null, AdminAuthorization.Policy)).Succeeded);
 
         var revoke = await users.RemoveFromRoleAsync(user, AdminAuthorization.Role);
         Assert.True(revoke.Succeeded, string.Join(", ", revoke.Errors.Select(error => error.Code)));
+        Assert.False((await authorization.AuthorizeAsync(principal, null, AdminAuthorization.Policy)).Succeeded);
         var revokedPrincipal = await principalFactory.CreateAsync(user);
         Assert.DoesNotContain(revokedPrincipal.Claims, claim => claim.Type == System.Security.Claims.ClaimTypes.Role
             && claim.Value == AdminAuthorization.Role);
