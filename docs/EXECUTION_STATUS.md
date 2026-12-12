@@ -130,3 +130,4 @@ Both mocks now return 503 until the explicit retry action, then return 200. The 
 
 - Added focused Development TestServer coverage proving identity mutations without an antiforgery request token return `400 invalid_csrf_token`, while a token issued by `/api/v1/auth/csrf` passes validation and reaches routing.
 - Passed the focused .NET test filter (2/2). The fixture uses an inert connection string and both requests stop before any database-dependent endpoint; no database was contacted.
+- Also passed the Domain Release suite (44/44) and Application Release suite (83/83) using the pinned .NET 10 SDK; these suites do not require PostgreSQL.

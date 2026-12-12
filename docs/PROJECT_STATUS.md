@@ -1,8 +1,16 @@
 # Project status
 
-Last audited: 2026-12-11 (America/Sao_Paulo).
+Last audited: 2026-12-12 (America/Sao_Paulo).
 
-## GitHub handoff and next visual direction
+## Current continuation audit (2026-12-12)
+
+- Active isolated checkout: `C:\Users\eduar\.codex\worktrees\echoa-tutor-progress\Echoa`, branch `codex/echoa-tutor-progress`, HEAD `61aa52b`. The worktree is clean. Recent local-only commits add private/no-store enforcement to Next.js API proxy responses and focused API CSRF middleware regressions; no push, merge or deployment was made.
+- Original checkout at `C:\Users\eduar\Documents\Codex\2026-12-10\tud\work\Echoa` remains on `codex/echoa-autonomous-development` with its staged/unstaged Tutor and Agenda WIPs intact. `stash@{0}` (`wip tutor progress opt-in before remote sync`) remains present and untouched.
+- Current checks: web production build passed; full production Playwright suite passed (55 passed, 4 expected skips); Domain Release tests passed (44/44), Application Release tests passed (83/83), and focused API CSRF TestServer tests passed (2/2). The web proxy unit suite passed (9/9), with lint and typecheck passing.
+- The API integration checks above use TestServer only. `ECHOA_TEST_CONNECTION_STRING` is absent and Docker Engine is unavailable on this workstation; no PostgreSQL test or database connection was attempted. Keep PostgreSQL-dependent ownership, migration and persistence checks pending the isolated CI/database runner.
+- Remaining release gates include the real authenticated Agenda/Speaking flows on the isolated runner, broader Tutor safety evaluation, manual assistive-technology review, and documented trusted-proxy/rate-limit and backup/restore plans. Production integrations, merge and deploy remain gated.
+
+## Historical GitHub handoff and next visual direction (2026-12-11)
 
 - The current source and its implementation, regression and visual-review records are maintained on `codex/echoa-autonomous-development`; `main` was not changed. The repository has been kept clean and synchronized to the work branch at handoff.
 - The user wants the next design iteration to be more 2D and pixelated. The detailed references and assets are on another machine and are not present in this checkout. This is recorded as the next visual direction, not as an implemented or fully specified redesign.

@@ -298,3 +298,4 @@ Discover and document actual commands for build, typecheck, lint, tests, API con
 
 - Added a TestServer positive and negative control for Development identity mutations. Missing request tokens are rejected with `invalid_csrf_token`; a request token issued by the API is accepted through CSRF validation.
 - Passed `dotnet test tests/Echoa.Api.IntegrationTests/Echoa.Api.IntegrationTests.csproj --no-restore --filter FullyQualifiedName~CsrfEnforcementTests` (2/2). Requests use an inert connection string and do not access the database.
+- The same workstation verification also passed the .NET Domain Release suite (44/44) and Application Release suite (83/83), without requiring PostgreSQL.
