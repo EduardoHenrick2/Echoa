@@ -63,3 +63,8 @@ Both mocks now return 503 until the explicit retry action, then return 200. The 
 
 - Implemented an opt-in allowlist of exact proxy IPs. Forwarded-for/proto processing is disabled by default, validates configuration at startup, accepts one symmetric hop only from configured proxies, and runs before HTTPS redirection/authentication/rate limiting. IPv4-mapped IPv6 peers are supported in both configuration directions; forwarded-host remains disabled.
 - Passed: focused TestServer coverage (20/20) on SDK `10.0.405`, including a full API startup validation case, with no database connection string supplied; API solution restore and the NuGet audit gate passed. The selected upstream must sanitize forwarded headers; the hosting path and distributed rate limiting remain unresolved production gates.
+
+## Agenda signed-out accessibility regression (2026-12-11)
+
+- Added a separate Axe WCAG 2.1 A/AA scan for Agenda's signed-out state at 334px and 1440px. It confirms the page heading, sign-in message and link before scanning; it uses no account, API fixture or database and does not modify the separate Agenda WIP files.
+- Passed: focused Playwright spec in development and production (1/1 each), web lint, typecheck, Node tests (7/7), and production build. The scanned source is the clean committed Agenda implementation in this worktree; rerun against the preserved Agenda WIP after its integration before treating that visual version as verified.

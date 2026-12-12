@@ -209,3 +209,9 @@ Discover and document actual commands for build, typecheck, lint, tests, API con
 - Added fail-closed opt-in proxy configuration. No forwarded headers are trusted by default. When enabled, only explicit canonical IP literals are accepted; the API processes `X-Forwarded-For` and `X-Forwarded-Proto`, one symmetric hop, before HTTPS redirection/authentication/rate limiting. Forwarded-host is never enabled.
 - Passed: solution restore with the CI NuGet audit properties; focused `ReverseProxyConfigurationTests` (20/20) on .NET SDK `10.0.405`; no database connection string was supplied and no database was contacted. Coverage verifies disabled defaults, startup/config rejection, trusted/untrusted proxies, bidirectional IPv4-mapped IPv6 equivalence, asymmetric-header rejection, one-hop processing, forwarded-host rejection, HTTPS redirection, and IP-based rate-limit partitioning after forwarded-header processing.
 - The feature is not enabled for any environment. The selected upstream proxy must sanitize forwarded headers and the API origin's network path must be verified; hosting topology and per-process limiter scaling remain open production gates.
+
+## Agenda signed-out accessibility regression (2026-12-11)
+
+- Added `apps/web/e2e/agenda-accessibility.spec.ts` to scan the signed-out Agenda route with Axe tags WCAG 2.1 A/AA at 334px and 1440px. The test verifies the signed-out message and login link before scanning. It uses no authenticated account, API fixture or database.
+- Passed: `npm run test:e2e -- e2e/agenda-accessibility.spec.ts` in development (1/1) and production mode (`CI=true`, 1/1); `npm run lint`; `npm test` (7/7); `npm run typecheck`; and `npm run build`. Playwright remains Chromium-only. The test ran against the clean committed Agenda source in its isolated worktree; the separate local Agenda WIP must be rechecked after integration.
+- Independent read-only review found no blocking issues in the assertions, state setup or Axe scope.
