@@ -345,6 +345,48 @@ test("authenticated synthetic learner completes the browser-to-API flow @authent
     ["/musicas/morning-steps-01", "Morning Steps"],
   ]) {
     await verifyKeyboardRoute(page, path, heading);
+    if (path === "/agenda") {
+      const dashboardResponse = await page.evaluate(async () => {
+        const response = await fetch("/api/echoa/dashboard", { cache: "no-store" });
+        return { status: response.status, body: await response.json() };
+      });
+      expect(dashboardResponse.status).toBe(200);
+      const dashboard = dashboardResponse.body as {
+        planDate: string;
+        dailyPlan: Array<{ id: string; title: string; activityCode: string | null; status: string }>;
+      };
+      const weekActivities = dashboard.dailyPlan.filter(item => item.activityCode !== null);
+      expect(weekActivities.length).toBeGreaterThan(0);
+
+      for (const [width, height] of [[334, 796], [1440, 900]]) {
+        await page.setViewportSize({ width, height });
+        await page.goto("/agenda");
+        const today = page.locator("[data-today='true']");
+        await expect(today.locator("time[aria-current='date']")).toHaveAttribute("datetime", dashboard.planDate);
+        await expect(today.locator("li")).toHaveCount(weekActivities.length);
+
+        const completedCount = weekActivities.filter(item => item.status === "Completed").length;
+        await expect(today.getByText(`${completedCount} de ${weekActivities.length} concluídas`)).toBeVisible();
+        for (const item of weekActivities) {
+          const actionable = item.status === "Available" || item.status === "InProgress";
+          const action = item.status === "InProgress" ? "Retomar" : "Iniciar";
+          const link = today.getByRole("link", { name: `${action} ${item.title}`, exact: true });
+          if (actionable) {
+            await expect(link).toHaveAttribute("href",
+              `/licoes/${encodeURIComponent(item.activityCode!)}?planItemId=${encodeURIComponent(item.id)}`);
+          } else {
+            await expect(link).toHaveCount(0);
+          }
+        }
+
+        const dimensions = await page.evaluate(() => ({
+          scrollWidth: document.documentElement.scrollWidth,
+          clientWidth: document.documentElement.clientWidth,
+        }));
+        expect(dimensions.scrollWidth, `Agenda horizontal overflow at ${width}px`)
+          .toBeLessThanOrEqual(dimensions.clientWidth);
+      }
+    }
   }
   const playTrack = page.getByRole("button", { name: "Reproduzir faixa original" });
   await playTrack.focus();
