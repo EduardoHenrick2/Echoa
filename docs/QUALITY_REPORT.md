@@ -287,3 +287,9 @@ Discover and document actual commands for build, typecheck, lint, tests, API con
 
 - The first full production run found stale Tutor E2E locators: one expected the prior privacy copy and three expected the old progress-consent label. Updated those existing checks to the current visible strings; the initial opt-in, error fallback, progress suggestions, privacy notice, message limit and responsive assertions remain in place.
 - Passed focused Tutor/adjacent tests (9/9) and then the complete production E2E suite: `CI=true npm run test:e2e` (55 passed, 4 skipped, 0 failed). The skips were authenticated/database-dependent flows plus the explicitly opt-in synthetic Agenda fixture. Web lint and typecheck passed; no database was accessed.
+
+## Next.js API proxy cache policy (2026-12-12)
+
+- The proxy now unconditionally applies `Cache-Control: private, no-store` to upstream replies and its own 404/503 responses. This prevents a Next.js-generated unavailable/configuration error from being cached and prevents a permissive upstream directive from weakening the browser-facing policy.
+- Passed `npm test` (9/9), `npm run lint` and `npm run typecheck`. Regression cases cover permissive upstream headers, blocked methods, missing API URL and network failure; all use mocked `fetch`, with no real API or database.
+- `npm run build` passed. Full production E2E passed: 55 passed, 4 expected skips, 0 failed. Skips require authentication/database access or the opt-in synthetic Agenda fixture.

@@ -12,11 +12,20 @@ function configureApiUrl(t) {
   });
 }
 
-test("GET data export is allowlisted and preserves the private no-store response", async (t) => {
+function clearApiUrl(t) {
+  const previous = process.env.ECHOA_API_URL;
+  delete process.env.ECHOA_API_URL;
+  t.after(() => {
+    if (previous === undefined) delete process.env.ECHOA_API_URL;
+    else process.env.ECHOA_API_URL = previous;
+  });
+}
+
+test("GET data export overrides a permissive upstream cache directive", async (t) => {
   configureApiUrl(t);
   const fetch = t.mock.method(globalThis, "fetch", async () => new Response("{}", {
     status: 200,
-    headers: { "content-type": "application/json", "cache-control": "private, no-store" },
+    headers: { "content-type": "application/json", "cache-control": "public, max-age=3600" },
   }));
   const request = new NextRequest("http://localhost/api/echoa/me/export?format=json", {
     headers: { cookie: "echoa.auth=session; theme=dark" },
@@ -47,6 +56,7 @@ test("DELETE current account is allowlisted and forwards CSRF, auth cookie, and 
   const response = await DELETE(request, { params: Promise.resolve({ path: ["me"] }) });
 
   assert.equal(response.status, 204);
+  assert.equal(response.headers.get("cache-control"), "private, no-store");
   const [destination, options] = fetch.mock.calls[0].arguments;
   assert.equal(destination.href, "http://127.0.0.1:5068/api/v1/me");
   assert.equal(options.method, "DELETE");
@@ -64,5 +74,34 @@ test("unapproved DELETE routes remain blocked before reaching the API", async (t
   const response = await DELETE(request, { params: Promise.resolve({ path: ["dashboard"] }) });
 
   assert.equal(response.status, 404);
+  assert.equal(response.headers.get("cache-control"), "private, no-store");
   assert.equal(fetch.mock.callCount(), 0);
+});
+
+test("missing API configuration returns a private no-store error without calling fetch", async (t) => {
+  clearApiUrl(t);
+  const fetch = t.mock.method(globalThis, "fetch", async () => new Response(null));
+  const request = new NextRequest("http://localhost/api/echoa/me");
+
+  const response = await GET(request, { params: Promise.resolve({ path: ["me"] }) });
+
+  assert.equal(response.status, 503);
+  assert.equal(response.headers.get("cache-control"), "private, no-store");
+  assert.deepEqual(await response.json(), { error: "api_not_configured" });
+  assert.equal(fetch.mock.callCount(), 0);
+});
+
+test("upstream failure returns a private no-store error", async (t) => {
+  configureApiUrl(t);
+  const fetch = t.mock.method(globalThis, "fetch", async () => {
+    throw new Error("synthetic upstream failure");
+  });
+  const request = new NextRequest("http://localhost/api/echoa/me");
+
+  const response = await GET(request, { params: Promise.resolve({ path: ["me"] }) });
+
+  assert.equal(response.status, 503);
+  assert.equal(response.headers.get("cache-control"), "private, no-store");
+  assert.deepEqual(await response.json(), { error: "api_unavailable" });
+  assert.equal(fetch.mock.callCount(), 1);
 });

@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 
 type RouteContext = { params: Promise<{ path: string[] }> };
+const PRIVATE_NO_STORE = "private, no-store";
 
 const GET_ROUTES = new Set(["auth/csrf", "me", "me/export", "dashboard", "progress", "goals", "achievements", "speaking/history", "vocabulary/reviews", "music/catalog"]);
 const POST_ROUTES = new Set([
@@ -39,10 +40,14 @@ function echoaCookies(rawCookie: string | null) {
 async function proxy(request: NextRequest, context: RouteContext) {
   const { path } = await context.params;
   const route = path.join("/");
-  if (!isAllowed(route, request.method)) return new Response(null, { status: 404 });
+  if (!isAllowed(route, request.method))
+    return new Response(null, { status: 404, headers: { "cache-control": PRIVATE_NO_STORE } });
 
   const apiBaseUrl = process.env.ECHOA_API_URL;
-  if (!apiBaseUrl) return Response.json({ error: "api_not_configured" }, { status: 503 });
+  if (!apiBaseUrl) return Response.json({ error: "api_not_configured" }, {
+    status: 503,
+    headers: { "cache-control": PRIVATE_NO_STORE },
+  });
 
   const destination = new URL(`/api/v1/${route}${request.nextUrl.search}`, apiBaseUrl);
   const headers = new Headers();
@@ -63,19 +68,20 @@ async function proxy(request: NextRequest, context: RouteContext) {
       cache: "no-store",
       redirect: "manual",
     });
-    const responseHeaders = new Headers();
+    const responseHeaders = new Headers({ "cache-control": PRIVATE_NO_STORE });
     const responseType = upstream.headers.get("content-type");
-    const cacheControl = upstream.headers.get("cache-control");
     const location = upstream.headers.get("location");
     if (responseType) responseHeaders.set("content-type", responseType);
-    if (cacheControl) responseHeaders.set("cache-control", cacheControl);
     if (location) responseHeaders.set("location", location);
     for (const setCookie of upstream.headers.getSetCookie()) {
       responseHeaders.append("set-cookie", setCookie);
     }
     return new Response(upstream.body, { status: upstream.status, headers: responseHeaders });
   } catch {
-    return Response.json({ error: "api_unavailable" }, { status: 503 });
+    return Response.json({ error: "api_unavailable" }, {
+      status: 503,
+      headers: { "cache-control": PRIVATE_NO_STORE },
+    });
   }
 }
 
