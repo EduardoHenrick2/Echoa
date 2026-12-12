@@ -1,9 +1,10 @@
 "use client";
 
 import { FormEvent, useState } from "react";
-import Link from "next/link";
+import { ArrowLeft, ArrowRight, KeyRound, LoaderCircle, LogIn, Mail, UserRound } from "lucide-react";
 import { EchoaBrand } from "@/components/echoa-brand";
-import { ArrowLeft, LoaderCircle } from "lucide-react";
+import { PixelBadge, PixelButton, PixelPanel, PixelSectionHeader } from "@/components/pixel-ui";
+import styles from "./auth-form.module.css";
 
 type FormMode = "login" | "register" | "reset" | "setPassword";
 
@@ -12,6 +13,20 @@ const labels: Record<FormMode, string> = {
   register: "Criar conta",
   reset: "Enviar instruções",
   setPassword: "Atualizar senha",
+};
+
+const headings: Record<FormMode, string> = {
+  login: "Que bom ter você de volta",
+  register: "Comece sua jornada",
+  reset: "Recupere o acesso",
+  setPassword: "Defina uma nova senha",
+};
+
+const descriptions: Record<FormMode, string> = {
+  login: "Entre para continuar aprendendo no seu ritmo.",
+  register: "Crie sua conta e monte seu plano de estudos.",
+  reset: "Vamos enviar instruções para o e-mail cadastrado.",
+  setPassword: "Informe o código recebido e escolha uma nova senha.",
 };
 
 export default function AuthForm() {
@@ -59,7 +74,6 @@ export default function AuthForm() {
         window.location.replace("/");
         return;
       }
-
       if (mode === "register") {
         setMessage("Seus dados foram recebidos. Em desenvolvimento, o link de confirmação fica na caixa local em %TEMP%\\echoa-dev-mail.");
       } else if (mode === "reset") {
@@ -76,37 +90,48 @@ export default function AuthForm() {
     }
   }
 
-  return (
-    <main className="auth-shell">
-      <section className="auth-card" aria-labelledby="auth-title">
-        <Link className="auth-back" href="/" aria-label="Voltar para o início"><ArrowLeft size={17} /> Voltar</Link>
-        <EchoaBrand href={null} className="auth-brand" />
-        <p className="eyebrow">SUA JORNADA NO INGLÊS</p>
-        <h1 id="auth-title">{mode === "login" ? "Que bom ter você de volta" : mode === "register" ? "Comece sua jornada" : mode === "setPassword" ? "Defina uma nova senha" : "Recupere o acesso"}</h1>
-        <p className="auth-description">{mode === "login" ? "Entre para continuar aprendendo no seu ritmo." : mode === "register" ? "Crie sua conta e monte seu plano de estudos." : mode === "setPassword" ? "Informe o código recebido e escolha uma nova senha." : "Vamos enviar instruções para o e-mail cadastrado."}</p>
+  const setFormMode = (nextMode: FormMode) => { setMode(nextMode); setMessage(""); };
+  const modeIcon = mode === "login" ? <LogIn /> : mode === "register" ? <UserRound /> : mode === "setPassword" ? <KeyRound /> : <Mail />;
 
-        <form onSubmit={submit}>
+  return <main className={`app-shell ${styles.shell}`}>
+    <header className={styles.topbar}>
+      <EchoaBrand href={null} className={styles.brand} />
+      <PixelButton href="/" variant="secondary" aria-label="Voltar para o início"><ArrowLeft size={16} /> Início</PixelButton>
+    </header>
+    <div className={styles.content}>
+      <PixelPanel className={styles.authCard}>
+        <PixelSectionHeader headingLevel="h1" eyebrow="SUA JORNADA NO INGLÊS" title={headings[mode]}
+          description={descriptions[mode]} icon={modeIcon} action={<PixelBadge tone="cyan">CONTA E ACESSO</PixelBadge>} />
+        <form className={styles.form} onSubmit={submit}>
           <label htmlFor="email">E-mail</label>
-          <input id="email" type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} />
-          {mode === "register" && <><label htmlFor="displayName">Como podemos chamar você?</label><input id="displayName" type="text" autoComplete="name" maxLength={100} required value={displayName} onChange={(event) => setDisplayName(event.target.value)} /></>}
-          {mode === "setPassword" && <><label htmlFor="resetCode">Código de recuperação</label><input id="resetCode" type="text" autoComplete="one-time-code" required value={resetCode} onChange={(event) => setResetCode(event.target.value)} /></>}
+          <input id="email" type="email" autoComplete="email" required value={email} onChange={event => setEmail(event.target.value)} />
+          {mode === "register" && <>
+            <label htmlFor="displayName">Como podemos chamar você?</label>
+            <input id="displayName" type="text" autoComplete="name" maxLength={100} required value={displayName} onChange={event => setDisplayName(event.target.value)} />
+          </>}
+          {mode === "setPassword" && <>
+            <label htmlFor="resetCode">Código de recuperação</label>
+            <input id="resetCode" type="text" autoComplete="one-time-code" required value={resetCode} onChange={event => setResetCode(event.target.value)} />
+          </>}
           {mode !== "reset" && <>
             <label htmlFor="password">Senha</label>
-            <input id="password" type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} minLength={12} required value={password} onChange={(event) => setPassword(event.target.value)} />
+            <input id="password" type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} minLength={12} required value={password} onChange={event => setPassword(event.target.value)} />
+            <small className={styles.passwordNote}>Use ao menos 12 caracteres. Cadastro e recuperação são oferecidos pela API de desenvolvimento.</small>
           </>}
-          <button className="primary-button auth-submit" type="submit" disabled={isBusy}>
-            {isBusy ? <LoaderCircle className="spinner" size={17} /> : labels[mode]}
-          </button>
+          <PixelButton type="submit" className={styles.submit} disabled={isBusy}>
+            {isBusy ? <><LoaderCircle className={styles.spinner} size={17} aria-hidden="true" /> Processando…</> : <>{labels[mode]} <ArrowRight className={styles.submitArrow} size={15} /></>}
+          </PixelButton>
         </form>
 
-        <div className="auth-options">
+        <div className={styles.options}>
           {mode === "login" ? <>
-            <button type="button" onClick={() => { setMode("register"); setMessage(""); }}>Criar conta</button>
-            <button type="button" onClick={() => { setMode("reset"); setMessage(""); }}>Esqueci minha senha</button>
-          </> : <button type="button" onClick={() => { setMode("login"); setMessage(""); }}>Voltar ao login</button>}
+            <button type="button" onClick={() => setFormMode("register")}>Criar conta</button>
+            <button type="button" onClick={() => setFormMode("reset")}>Esqueci minha senha</button>
+          </> : <button type="button" onClick={() => setFormMode("login")}>Voltar ao login</button>}
         </div>
-        <p className="auth-message" role="status" aria-live="polite">{message}</p>
-      </section>
-    </main>
-  );
+        <p className={styles.message} role="status" aria-live="polite">{message}</p>
+        <p className={styles.securityNote}>Sua senha é enviada somente ao endpoint de autenticação da Echoa e não fica salva em armazenamento persistente do navegador.</p>
+      </PixelPanel>
+    </div>
+  </main>;
 }

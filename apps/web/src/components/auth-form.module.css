@@ -1,0 +1,26 @@
+.shell{min-height:100vh;background:var(--bg)}
+.topbar{position:sticky;top:0;z-index:2;display:flex;height:64px;align-items:center;justify-content:space-between;gap:12px;padding:0 clamp(16px,4vw,40px);border-bottom:1px solid var(--line-bright);background:var(--bg)}
+.brand{display:flex;align-items:center;gap:9px;color:var(--text);font-size:23px;font-weight:800;letter-spacing:-.04em}
+.content{display:grid;min-height:calc(100vh - 64px);place-items:center;padding:32px 16px 48px}
+.authCard{width:min(520px,100%);padding:clamp(20px,5vw,32px)}
+.authCard :global(header){align-items:center}
+.authCard :global(header h1){font-size:clamp(26px,4vw,34px);letter-spacing:-.04em}
+.authCard :global(header .sectionAction){flex:none}
+.form{display:grid;gap:10px;margin-top:24px}
+.form label{margin-top:4px;color:var(--text);font-size:12px;font-weight:700}
+.form input{width:100%;min-height:46px;padding:0 12px;border:1px solid var(--line-bright);border-radius:var(--radius-control);background:var(--surface-2);color:var(--text);font:inherit;font-size:14px}
+.form input:focus-visible{outline:3px solid #fff;outline-offset:3px;border-color:var(--cyan)}
+.passwordNote{margin-top:-4px;color:var(--muted);font-size:10px;line-height:1.5}
+.submit{justify-self:stretch;margin-top:8px}
+.authCard :global(header .sectionAction span){white-space:nowrap}
+.spinner{animation:spin 900ms linear infinite}
+.options{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-top:18px}
+.options button{min-height:38px;padding:4px 2px;border:0;background:transparent;color:var(--cyan);font:inherit;font-size:11px;font-weight:700;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.options button:hover{color:var(--text)}
+.message{min-height:20px;margin:16px 0 0;color:var(--warning);font-size:11px;line-height:1.55;overflow-wrap:anywhere}
+.securityNote{margin:12px 0 0;padding-top:12px;border-top:1px solid var(--line);color:var(--subtle);font-size:10px;line-height:1.55}
+.form input:focus-visible,.options button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(max-width:600px){.topbar{height:58px}.brand{font-size:20px}.content{min-height:calc(100vh - 58px);place-items:start center;padding:20px 12px 32px}.authCard{padding:18px}.authCard :global(header){align-items:flex-start;flex-wrap:wrap}.authCard :global(header h1){font-size:27px}.authCard :global(header .sectionAction){flex:1 0 calc(100% - 52px);margin-left:52px}.options{justify-content:flex-start;gap:14px}}
+@media(max-width:380px){.authCard{padding:15px}.authCard :global(header h1){font-size:24px}.form input{min-height:44px}.options{flex-direction:column;gap:2px;align-items:flex-start}}
+@media(prefers-reduced-motion:reduce){.spinner{animation:none}}
