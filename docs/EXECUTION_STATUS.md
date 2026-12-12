@@ -68,3 +68,8 @@ Both mocks now return 503 until the explicit retry action, then return 200. The 
 
 - Added a separate Axe WCAG 2.1 A/AA scan for Agenda's signed-out state at 334px and 1440px. It confirms the page heading, sign-in message and link before scanning; it uses no account, API fixture or database and does not modify the separate Agenda WIP files.
 - Passed: focused Playwright spec in development and production (1/1 each), web lint, typecheck, Node tests (7/7), and production build. The scanned source is the clean committed Agenda implementation in this worktree; rerun against the preserved Agenda WIP after its integration before treating that visual version as verified.
+
+## Firefox and WebKit smoke coverage (2026-12-11)
+
+- Playwright now keeps the full existing suite on Chromium and runs a focused signed-out Agenda smoke in Firefox and WebKit at 334px and 1440px, including Axe WCAG 2.1 A/AA and horizontal-overflow checks. CI installs all three Playwright browser engines.
+- The full production E2E command passed 48 tests with 2 authenticated/database-dependent tests skipped; this includes the Firefox and WebKit smoke (1/1 each). Before the run, two existing Chromium assertions were aligned to the current accessible labels in Music and Tutor. Chromium still runs the broader suite; Firefox/WebKit do not yet run every flow. No post-change hosted CI run was performed.
