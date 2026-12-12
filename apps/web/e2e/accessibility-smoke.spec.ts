@@ -46,6 +46,35 @@ test("public and learner-facing views have no axe WCAG 2.1 A/AA violations in re
   await expect(page.getByRole("heading", { name: "Que bom ter você de volta" })).toBeVisible();
   await expectNoA11yViolations(page, "/entrar · mobile");
 
+  await page.route("**/api/echoa/auth/csrf", route => route.fulfill({
+    status: 200, contentType: "application/json", body: JSON.stringify({ requestToken: "accessibility-token" }),
+  }));
+  await page.route("**/api/echoa/auth/register", route => route.fulfill({ status: 200, contentType: "application/json", body: "{}" }));
+  await page.route("**/api/echoa/auth/forgotPassword", route => route.fulfill({ status: 200, contentType: "application/json", body: "{}" }));
+  await page.route("**/api/echoa/auth/resetPassword", route => route.fulfill({ status: 200, contentType: "application/json", body: "{}" }));
+  await page.route("**/api/echoa/auth/login**", route => route.fulfill({ status: 401 }));
+  await page.getByRole("button", { name: "Criar conta", exact: true }).click();
+  await expect(page.getByLabel("Como podemos chamar você?")).toBeVisible();
+  await expectNoA11yViolations(page, "/entrar · registration");
+
+  await page.getByRole("button", { name: "Voltar ao login" }).click();
+  await page.getByRole("button", { name: "Esqueci minha senha" }).click();
+  await expect(page.getByRole("heading", { name: "Recupere o acesso" })).toBeVisible();
+  await expectNoA11yViolations(page, "/entrar · recovery request");
+  await page.getByLabel("E-mail").fill("student@example.test");
+  await page.getByRole("button", { name: "Enviar instruções" }).click();
+  await expect(page.getByRole("heading", { name: "Defina uma nova senha" })).toBeVisible();
+  await expectNoA11yViolations(page, "/entrar · set new password");
+  await page.getByLabel("Código de recuperação").fill("synthetic-reset-code");
+  await page.getByLabel("Senha").fill("New-Test-Password-43");
+  await page.getByRole("button", { name: "Atualizar senha" }).click();
+  await expect(page.getByRole("status")).toContainText("Senha atualizada");
+  await expectNoA11yViolations(page, "/entrar · password reset confirmation");
+  await page.getByLabel("Senha").fill("Wrong-Test-Password-42");
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await expect(page.getByRole("status")).toContainText("Não foi possível entrar");
+  await expectNoA11yViolations(page, "/entrar · login error");
+
   await page.goto("/");
   const previewHeading = page.getByRole("heading", { name: "Continue evoluindo" });
   if (await previewHeading.isVisible()) {
