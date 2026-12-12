@@ -4,6 +4,7 @@ using System.Collections.Concurrent;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.AspNetCore.WebUtilities;
+using Echoa.Application.Estimation;
 using Echoa.Domain.Learning;
 using Echoa.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
@@ -178,6 +179,104 @@ public sealed class LearningApiOwnershipTests
         Assert.Empty(await db.ActivityAttempts.Where(attempt => attempt.LearnerId == learnerId).ToListAsync());
         Assert.Empty(await db.LearningEvidence.Where(evidence => evidence.LearnerId == learnerId).ToListAsync());
         Assert.DoesNotContain("private-marker", first.Text + second.Text + final.Text);
+    }
+
+    [Fact]
+    public async Task TutorPersonalization_IsExplicitAndUsesOnlyTheAuthenticatedLearnersOwnSummary()
+    {
+        await using var factory = new EchoaApiFactory(RequiredIsolatedTestConnectionString());
+        using var learnerA = factory.CreateClient();
+        using var learnerB = factory.CreateClient();
+        await using var setup = factory.Services.CreateAsyncScope();
+        var db = setup.ServiceProvider.GetRequiredService<EchoaDbContext>();
+        await db.Database.EnsureDeletedAsync();
+        await db.Database.MigrateAsync();
+        var emailA = await CreateConfirmedLearnerAsync(setup.ServiceProvider, "tutor-context-a");
+        var emailB = await CreateConfirmedLearnerAsync(setup.ServiceProvider, "tutor-context-b");
+        await LoginAsync(learnerA, emailA);
+        await LoginAsync(learnerB, emailB);
+
+        var userA = await setup.ServiceProvider.GetRequiredService<UserManager<EchoaUser>>().FindByEmailAsync(emailA);
+        Assert.NotNull(userA);
+        var now = DateTimeOffset.UtcNow;
+        db.SkillEstimates.Add(SkillEstimate.Create(userA.Id, "en", LearningSkill.Grammar, 4.2m, 0.8m,
+            AdaptiveSkillEstimator.AlgorithmVersion, now, evidenceCount: 3));
+        db.LearnerGoals.Add(LearnerGoal.Create(userA.Id, 25, 4, now));
+        var repeatedAttemptOne = LearningActivityAttempt.Start(userA.Id, "en", "grammar-simple-past-01", "1",
+            LearningSkill.Grammar, 1, null, "tutor-miss-repeat-one", now.AddMinutes(-4));
+        repeatedAttemptOne.Complete(0.2m, now.AddMinutes(-3));
+        var repeatedAttemptTwo = LearningActivityAttempt.Start(userA.Id, "en", "grammar-simple-past-01", "1",
+            LearningSkill.Grammar, 1, null, "tutor-miss-repeat-two", now.AddMinutes(-2));
+        repeatedAttemptTwo.Complete(0.2m, now.AddMinutes(-1));
+        var expiredAttempt = LearningActivityAttempt.Start(userA.Id, "en", "grammar-expired-01", "1",
+            LearningSkill.Grammar, 1, null, "tutor-miss-expired", now.AddDays(-92));
+        expiredAttempt.Complete(0.2m, now.AddDays(-91));
+        var otherLanguageAttemptOne = LearningActivityAttempt.Start(userA.Id, "fr", "grammar-french-01", "1",
+            LearningSkill.Grammar, 1, null, "tutor-miss-french-one", now.AddMinutes(-8));
+        otherLanguageAttemptOne.Complete(0.2m, now.AddMinutes(-7));
+        var otherLanguageAttemptTwo = LearningActivityAttempt.Start(userA.Id, "fr", "grammar-french-02", "1",
+            LearningSkill.Grammar, 1, null, "tutor-miss-french-two", now.AddMinutes(-6));
+        otherLanguageAttemptTwo.Complete(0.2m, now.AddMinutes(-5));
+        db.ActivityAttempts.AddRange(repeatedAttemptOne, repeatedAttemptTwo, expiredAttempt,
+            otherLanguageAttemptOne, otherLanguageAttemptTwo);
+        db.LearningEvidence.AddRange(
+            LearningEvidence.FromCompletedAttempt(repeatedAttemptOne, "test-v1"),
+            LearningEvidence.FromCompletedAttempt(repeatedAttemptTwo, "test-v1"),
+            LearningEvidence.FromCompletedAttempt(expiredAttempt, "test-v1"),
+            LearningEvidence.FromCompletedAttempt(otherLanguageAttemptOne, "test-v1"),
+            LearningEvidence.FromCompletedAttempt(otherLanguageAttemptTwo, "test-v1"));
+        await db.SaveChangesAsync();
+
+        using var optedOut = await SendJsonAsync(learnerA, HttpMethod.Post, "/api/v1/tutor/reply",
+            new { message = "Can you explain the past tense?", includeMyProgress = false });
+        Assert.Equal(HttpStatusCode.OK, optedOut.StatusCode);
+        var generic = await optedOut.Content.ReadFromJsonAsync<TutorPersonalizedReply>();
+        Assert.NotNull(generic);
+        Assert.False(generic.Personalized);
+        Assert.DoesNotContain("Based on your saved progress", generic.Text, StringComparison.Ordinal);
+
+        using var optedIn = await SendJsonAsync(learnerA, HttpMethod.Post, "/api/v1/tutor/reply",
+            new { message = "Can you explain the past tense?", includeMyProgress = true });
+        Assert.Equal(HttpStatusCode.OK, optedIn.StatusCode);
+        var tailored = await optedIn.Content.ReadFromJsonAsync<TutorPersonalizedReply>();
+        Assert.NotNull(tailored);
+        Assert.True(tailored.Personalized);
+        Assert.Contains("Grammar", tailored.Text, StringComparison.Ordinal);
+        Assert.Contains("25 minutes a day across 4 days a week", tailored.Text, StringComparison.Ordinal);
+        Assert.DoesNotContain("repeated misses in Grammar", tailored.Text, StringComparison.Ordinal);
+        Assert.True(optedIn.Headers.CacheControl?.NoStore == true);
+
+        var newActivityVersion = LearningActivityAttempt.Start(userA.Id, "en", "grammar-simple-past-01", "2",
+            LearningSkill.Grammar, 1, null, "tutor-miss-new-version", now.AddMinutes(-30));
+        newActivityVersion.Complete(0.2m, now.AddMinutes(-29));
+        db.ActivityAttempts.Add(newActivityVersion);
+        db.LearningEvidence.Add(LearningEvidence.FromCompletedAttempt(newActivityVersion, "test-v1"));
+        await db.SaveChangesAsync();
+
+        using var distinctMisses = await SendJsonAsync(learnerA, HttpMethod.Post, "/api/v1/tutor/reply",
+            new { message = "Can you explain the past tense?", includeMyProgress = true });
+        Assert.Equal(HttpStatusCode.OK, distinctMisses.StatusCode);
+        var distinctMissReply = await distinctMisses.Content.ReadFromJsonAsync<TutorPersonalizedReply>();
+        Assert.NotNull(distinctMissReply);
+        Assert.Contains("repeated misses in Grammar", distinctMissReply.Text, StringComparison.Ordinal);
+
+        userA.LearningLanguage = "fr";
+        Assert.True((await setup.ServiceProvider.GetRequiredService<UserManager<EchoaUser>>().UpdateAsync(userA)).Succeeded);
+        using var unsupportedLanguageReply = await SendJsonAsync(learnerA, HttpMethod.Post, "/api/v1/tutor/reply",
+            new { message = "Can you explain the past tense?", includeMyProgress = true });
+        Assert.Equal(HttpStatusCode.OK, unsupportedLanguageReply.StatusCode);
+        var unsupportedLanguageResult = await unsupportedLanguageReply.Content.ReadFromJsonAsync<TutorPersonalizedReply>();
+        Assert.NotNull(unsupportedLanguageResult);
+        Assert.False(unsupportedLanguageResult.Personalized);
+        Assert.DoesNotContain("Based on your saved progress", unsupportedLanguageResult.Text, StringComparison.Ordinal);
+
+        using var learnerBReply = await SendJsonAsync(learnerB, HttpMethod.Post, "/api/v1/tutor/reply",
+            new { message = "Can you explain the past tense?", includeMyProgress = true });
+        Assert.Equal(HttpStatusCode.OK, learnerBReply.StatusCode);
+        var unrelated = await learnerBReply.Content.ReadFromJsonAsync<TutorPersonalizedReply>();
+        Assert.NotNull(unrelated);
+        Assert.False(unrelated.Personalized);
+        Assert.DoesNotContain("Grammar", unrelated.Text, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -742,6 +841,7 @@ public sealed class LearningApiOwnershipTests
     private sealed record AttemptResponse(Guid AttemptId);
     private sealed record TutorDialogueResponse(string Text, string Mode, bool ConversationPersisted, string? ScenarioId,
         int? NextTurn, bool Completed, string? StateToken);
+    private sealed record TutorPersonalizedReply(string Text, bool Personalized);
     private sealed record AnswerResponse(bool IsCorrect, bool Replayed);
     private sealed record CompletionResponse(bool Replayed, int XpAwarded);
     private sealed record SpeakingPracticeResult(decimal? Score, bool PracticeOnly, bool Replayed);

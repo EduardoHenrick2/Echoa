@@ -732,11 +732,15 @@ app.MapPost("/api/v1/tutor/reply", async (
     TutorRequest request,
     ClaimsPrincipal principal,
     UserManager<EchoaUser> users,
+    EchoaDbContext db,
     ITutorTextProvider tutor,
-    IDataProtectionProvider dataProtection) =>
+    IDataProtectionProvider dataProtection,
+    HttpContext httpContext,
+    CancellationToken cancellationToken) =>
 {
     var user = await users.GetUserAsync(principal);
     if (user is null) return Results.NotFound();
+    httpContext.Response.Headers.CacheControl = "private, no-store";
     var stateProtector = dataProtection.CreateProtector("Echoa.Tutor.Dialogue.v1").ToTimeLimitedDataProtector();
     if (request.ScenarioId is not null && (request.Turn != 0 || request.StateToken is not null))
     {
@@ -758,11 +762,60 @@ app.MapPost("/api/v1/tutor/reply", async (
     }
     try
     {
-        var reply = tutor.Reply(user.LearningLanguage, request.Message, request.ScenarioId, request.Turn);
+        var genericReply = tutor.Reply(user.LearningLanguage, request.Message, request.ScenarioId, request.Turn);
+        var reply = genericReply;
+        TutorLearnerContext? learnerContext = null;
+        if (request.IncludeMyProgress && reply.Mode != "synthetic-local-safety")
+        {
+            var focusSkill = await db.SkillEstimates.AsNoTracking()
+                .Where(item => item.LearnerId == user.Id && item.LanguageCode == user.LearningLanguage
+                    && item.AlgorithmVersion == AdaptiveSkillEstimator.AlgorithmVersion && item.EvidenceCount >= 3)
+                .OrderBy(item => item.Value).ThenByDescending(item => item.Confidence)
+                .Select(item => (LearningSkill?)item.Skill).FirstOrDefaultAsync(cancellationToken);
+            var goal = await db.LearnerGoals.AsNoTracking().Where(item => item.LearnerId == user.Id)
+                .Select(item => new { item.DailyMinutesTarget, item.WeeklyActiveDaysTarget })
+                .SingleOrDefaultAsync(cancellationToken);
+            var recentMisses = await (
+                from evidence in db.LearningEvidence.AsNoTracking()
+                join attempt in db.ActivityAttempts.AsNoTracking()
+                    on evidence.AttemptId equals attempt.Id
+                where evidence.LearnerId == user.Id
+                    && attempt.LearnerId == user.Id
+                    && evidence.LanguageCode == user.LearningLanguage
+                    && attempt.LanguageCode == user.LearningLanguage
+                    && evidence.Score < 0.5m
+                    && evidence.ObservedAt >= DateTimeOffset.UtcNow.AddDays(-90)
+                group evidence by new { attempt.ActivityCode, attempt.ActivityVersion, evidence.Skill } into activityVersion
+                orderby activityVersion.Max(item => item.ObservedAt) descending
+                select new
+                {
+                    activityVersion.Key.Skill,
+                    LastObservedAt = activityVersion.Max(item => item.ObservedAt)
+                })
+                .Take(24)
+                .ToListAsync(cancellationToken);
+            var recurrentDifficulty = recentMisses.GroupBy(item => item.Skill)
+                .Select(group => new { Skill = group.Key, Count = group.Count() })
+                .OrderByDescending(group => group.Count).ThenBy(group => group.Skill)
+                .FirstOrDefault();
+            var recalledVocabularyCount = await db.VocabularyReviewCards.AsNoTracking()
+                .CountAsync(item => item.LearnerId == user.Id && item.LanguageCode == user.LearningLanguage
+                    && item.RepetitionCount >= 2, cancellationToken);
+
+            learnerContext = new TutorLearnerContext(focusSkill, recurrentDifficulty?.Skill,
+                recurrentDifficulty?.Count ?? 0, goal?.DailyMinutesTarget, goal?.WeeklyActiveDaysTarget,
+                recalledVocabularyCount);
+            reply = tutor.Reply(user.LearningLanguage, request.Message, request.ScenarioId, request.Turn, learnerContext);
+        }
+
+        var personalized = learnerContext?.HasPersonalizableSignal == true
+            && reply.Mode != "synthetic-local-safety"
+            && !string.Equals(reply.Text, genericReply.Text, StringComparison.Ordinal);
         var stateToken = reply.ScenarioId is not null && reply.NextTurn is not null
             ? stateProtector.Protect($"{reply.ScenarioId}|{reply.NextTurn}", TimeSpan.FromMinutes(20))
             : null;
-        return Results.Ok(new { reply.Text, reply.Mode, reply.ConversationPersisted, reply.ScenarioId, reply.NextTurn, reply.Completed, stateToken });
+        return Results.Ok(new { reply.Text, reply.Mode, reply.ConversationPersisted, reply.ScenarioId, reply.NextTurn,
+            reply.Completed, stateToken, personalized });
     }
     catch (ArgumentException)
     {

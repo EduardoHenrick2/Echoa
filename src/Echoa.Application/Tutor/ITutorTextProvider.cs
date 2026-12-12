@@ -6,4 +6,7 @@ public interface ITutorTextProvider
     TutorReply Reply(string learningLanguage, string message);
 
     TutorReply Reply(string learningLanguage, string message, string? scenarioId, int turn);
+
+    TutorReply Reply(string learningLanguage, string message, string? scenarioId, int turn,
+        TutorLearnerContext? learnerContext);
 }
