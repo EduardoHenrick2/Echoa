@@ -1,0 +1,40 @@
+.shell{min-height:100vh;background:var(--bg)}
+.topbar{position:sticky;top:0;z-index:2;display:flex;height:64px;align-items:center;justify-content:space-between;gap:12px;padding:0 clamp(16px,4vw,40px);border-bottom:1px solid var(--line-bright);background:var(--bg)}
+.brand{display:flex;align-items:center;gap:9px;color:var(--text);font-size:23px;font-weight:800;letter-spacing:-.04em}
+.content{width:min(820px,100%);margin:0 auto;padding:38px 20px 54px}
+.content>header{margin-bottom:24px}
+.content>header h1{font-size:clamp(27px,4vw,36px);letter-spacing:-.04em}
+.content>header>div:last-child{flex:none}
+.exercise{padding:clamp(18px,4vw,28px)}
+.audioPanel{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:14px;padding:16px;border:1px solid var(--line-bright);background:var(--surface-2)}
+.audioIntro{display:flex;align-items:center;gap:12px;color:var(--cyan)}
+.audioIntro>div{display:grid;gap:4px}
+.audioIntro strong{color:var(--text);font-size:13px}
+.audioIntro span{color:var(--muted);font-size:11px}
+.audioControls{display:flex;align-items:center;gap:8px}
+.speedLabel{color:var(--muted);font-size:10px;font-weight:700}
+.speed{min-height:38px;padding:0 8px;border:1px solid var(--line-bright);border-radius:var(--radius-control);background:var(--surface);color:var(--text);font:inherit;font-size:11px}
+.privacyNote{grid-column:1/-1;margin:0;padding-top:11px;border-top:1px solid var(--line);color:var(--subtle);font-size:10px;line-height:1.55}
+.question{margin:24px 0 18px;padding:18px;border-left:3px solid var(--cyan);background:var(--surface-2)}
+.stepLabel{color:var(--cyan);font-size:9px;font-weight:800;letter-spacing:.1em}
+.question h2{margin:9px 0 0;color:var(--text);font-size:clamp(18px,3vw,23px);line-height:1.45}
+.startState{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:18px;border-top:1px solid var(--line)}
+.startState p{max-width:390px;margin:0;color:var(--muted);font-size:12px;line-height:1.6}
+.answerForm{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:10px;padding-top:18px;border-top:1px solid var(--line)}
+.answerForm label{grid-column:1/-1;color:var(--text);font-size:11px;font-weight:700}
+.answerForm input{width:100%;min-height:46px;padding:0 12px;border:1px solid var(--line-bright);border-radius:var(--radius-control);background:var(--surface-2);color:var(--text);font:inherit;font-size:14px}
+.answerForm input:focus-visible,.speed:focus-visible{outline:3px solid #fff;outline-offset:3px;border-color:var(--cyan)}
+.feedbackState{display:grid;justify-items:start;gap:12px}
+.feedback{margin:0;padding:13px 15px;border:1px solid var(--line-bright);font-size:12px;line-height:1.55}
+.correct{border-color:#248d88;background:#102d30;color:#aaf2df}
+.incorrect{border-color:#8a6738;background:#30251b;color:#ffe0a7}
+.completeState{display:flex;align-items:flex-start;gap:13px;padding:17px;border:1px solid #248d88;background:#102d30;color:#aaf2df}
+.completeIcon{display:grid;place-items:center;flex:none;width:30px;height:30px;background:#164642}
+.completeState strong{font-size:14px}
+.completeState p{margin:7px 0 0;color:#bdd4d5;font-size:11px;line-height:1.55}
+.planLink{display:inline-flex;align-items:center;gap:7px;margin-top:13px;color:var(--cyan);font-size:11px;font-weight:700;text-decoration:none}
+.planLink:hover{text-decoration:underline}
+.error{margin:14px 0 0;padding:11px 13px;border:1px solid #8a454e;background:#301a26;color:#ffb6bf;font-size:11px;line-height:1.5}
+.footerNote{margin:18px 4px 0;color:var(--subtle);font-size:10px;line-height:1.6}
+@media(max-width:600px){.topbar{height:58px}.brand{font-size:20px}.content{padding:27px 14px 38px}.content>header{align-items:flex-start;flex-wrap:wrap}.content>header h1{font-size:28px}.content>header>div:last-child{flex:1 0 calc(100% - 52px);margin-left:52px}.audioPanel{grid-template-columns:1fr}.audioControls{flex-wrap:wrap}.privacyNote{grid-column:auto}.startState{align-items:stretch;flex-direction:column}.startState>a,.startState>button{width:100%}.answerForm{grid-template-columns:1fr}.answerForm label{grid-column:auto}.answerForm>button{width:100%}}
+@media(max-width:380px){.content{padding-right:11px;padding-left:11px}.exercise{padding:15px}.audioPanel{padding:13px}.audioControls{gap:7px}.audioControls>button{flex:1}.question{padding:15px}.question h2{font-size:18px}}
