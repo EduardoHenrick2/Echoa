@@ -19,6 +19,8 @@ async function expectNoHorizontalOverflow(page: Page, width: number) {
 }
 
 test("signed-out entry screens render accessibly across browser engines and responsive widths", async ({ page }) => {
+  test.setTimeout(90_000);
+
   const viewports = [
     { width: 334, height: 796 },
     { width: 390, height: 844 },

@@ -1,6 +1,6 @@
 # Echoa execution status
 
-Last verified: 2026-12-11 (America/Sao_Paulo).
+Last verified: 2026-12-12 (America/Sao_Paulo).
 
 ## Git and preserved work
 
@@ -91,3 +91,8 @@ Both mocks now return 503 until the explicit retry action, then return 200. The 
 
 - Added an authenticated browser check using Chromium's fake audio device and test-only mic permission. It verifies that reference speech uses the expected English phrase/rate without requesting the microphone, recording is opt-in and temporary in a Blob URL, tracks stop, the URL is revoked on completion, the completion call has no audio body, and the UI labels the practice as unscored. The API integration suite separately asserts `PracticeOnly` and `score: null`.
 - Lint, typecheck and production build passed. The Chromium E2E passed 1/1 in development and 1/1 against the production Next.js server with `ECHOA_TEST_SYNTHETIC=1`, an isolated HTTP fixture and fake microphone; it confirmed reference invocation, opt-in capture, Blob cleanup, no audio POST payload and unscored UI. It did not contact the real API/database or physical microphone. The live authenticated CI run still needs to verify the real API contract.
+
+## Agenda cross-browser validation (2026-12-12)
+
+- Re-ran the committed Agenda pixel refresh together with signed-out `/entrar` in Firefox and WebKit at 334, 390, 640, 768, 1024 and 1440px. Both engines passed the Axe WCAG 2.1 A/AA scans and horizontal-overflow assertions in development and production mode (2/2 per run).
+- The six-width, two-route Axe sequence exceeded Playwright's default 30-second test budget in Firefox during the first development run. Increased only this test's timeout to 90 seconds; the repeated development and production runs then passed. No application runtime code changed.
