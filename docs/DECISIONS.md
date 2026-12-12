@@ -106,3 +106,10 @@ Record durable choices with date, status, context, decision, and consequences. P
 - **Context:** `/metas` reads learner-owned UTC goal progress and updates daily minutes/weekly active-day targets through the existing CSRF-protected API. The view must not imply that goals are proficiency scores.
 - **Decision:** Use the shared pixel header, panels, buttons, badges and progress semantics while preserving the same goal fields and endpoint. Keep the heading visible during loading/errors, send 401 learners to sign-in, provide keyboard retry for temporary load errors, and distinguish unset targets from zero progress. Apply saved targets immediately from the existing PUT response without an unnecessary GET.
 - **Consequences:** The screen uses the current API and UTC accounting without changing persistence, XP or proficiency. Dedicated E2E covers the save contract, CSRF, six viewports, 401, 503 retry and no-target state.
+
+## 2026-12-11 — Apply the shared pixel system to Achievements
+
+- **Status:** Accepted and implemented as a visual slice.
+- **Context:** `/conquistas` receives the learner-scoped achievement catalog and each award's `earnedAt` timestamp. It should distinguish earned from pending milestones without turning XP or award count into a proficiency score.
+- **Decision:** Use shared Echoa branding and Pixel UI components, calculate only the earned/catalog count from API data, preserve the award descriptions and dates, and state that gamification is not a proficiency measure. Keep 401 sign-in separate from retryable errors; add a true empty state and keyboard retry without changing the API or award rules.
+- **Consequences:** The screen reflects existing idempotent award records and catalogs only. Synthetic browser coverage checks six viewports, overflow, 401, 503 retry and the empty catalog.
