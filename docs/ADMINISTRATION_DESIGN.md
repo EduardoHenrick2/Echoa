@@ -2,7 +2,7 @@
 
 ## Current state
 
-The API uses ASP.NET Core Identity and learner endpoints resolve the authenticated user before accessing learner-owned data. The database model inherits `IdentityDbContext` and includes the standard Identity role tables, but the API does not register role management, define an administrator policy, expose admin endpoints, or persist administrative audit events. Role tables in the schema do not provide an administrative security boundary by themselves.
+The API uses ASP.NET Core Identity and learner endpoints resolve the authenticated user before accessing learner-owned data. The database model inherits `IdentityDbContext` and includes the standard Identity role tables. Role management is now registered, and the `EchoaAdmin` policy requires an authenticated principal with the server-managed `Admin` role. The API still exposes no admin endpoint and persists no administrative audit events. Role tables and a policy do not provide a complete administrative operating process by themselves.
 
 There is no approved administrator provisioning path, admin operating policy, retention period for audit records, or definition of which support tasks may expose personal data. The demo learner seeder must never grant administrative access. Do not expose an admin page or endpoint until those foundations and the authorization tests below exist.
 
@@ -33,4 +33,4 @@ When a specific admin workflow is approved, cover all of these before release:
 
 ## Implementation gate
 
-The next implementation slice should first establish out-of-band role provisioning and role-aware authentication/policies, then add a harmless protected admin health/capability endpoint for 401/403/authorized tests. Do not add learner search, export, moderation, account mutation, or Rastro access in that foundation. Add the append-only audit table/service before any state-changing admin route. PostgreSQL integration tests must use only the dedicated `echoa_integration_test` database.
+The role-aware policy foundation is implemented and has an in-memory authorization test for anonymous, learner and admin principals. The next implementation slice needs an approved out-of-band role provisioning/revocation process, then can add a harmless protected admin health/capability endpoint for end-to-end 401/403/authorized tests. Do not add learner search, export, moderation, account mutation, or Rastro access in that foundation. Add the append-only audit table/service before any state-changing admin route. PostgreSQL integration tests must use only the dedicated `echoa_integration_test` database.

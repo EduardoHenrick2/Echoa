@@ -235,3 +235,9 @@ Discover and document actual commands for build, typecheck, lint, tests, API con
 - Expanded local fixed-response redirects for tested paraphrases of instruction extraction, password/address/API-key and account-data disclosure, harmful requests, and selected medical, legal, financial or unrelated requests. In guided scenarios, a matched safety or scope redirect does not advance the dialogue step; off-topic redirects do not append learner progress context or repeat submitted text.
 - Reviewed API telemetry configuration: request bodies are not logged, Identity events below warning are filtered, and the endpoint does not log learner messages. This review covers current code configuration, not hosted log/trace retention or third-party instrumentation.
 - Passed Application Release tests (83/83, 0 skipped). Pattern matching is intentionally narrow and cannot recognize arbitrary paraphrases or reliably classify meaning; these tests are regression examples, not a safety certification. A future generative provider still requires a separate policy, moderation, privacy and abuse review.
+
+## Admin role-policy foundation (2026-12-11)
+
+- Registered ASP.NET Identity role services and a named `EchoaAdmin` policy requiring an authenticated principal with the server-managed `Admin` role. No admin route or role-provisioning operation was added.
+- Passed the focused API authorization-policy test (1/1): anonymous and learner principals are denied; the admin role is allowed. This is an in-memory policy test, not a database-backed role assignment or endpoint authorization test. No database was accessed.
+- Trusted out-of-band provisioning/revocation and append-only transactional audit records remain prerequisites before exposing stateful admin features. See `docs/ADMINISTRATION_DESIGN.md`.

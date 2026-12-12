@@ -39,7 +39,7 @@
 | `PUT /api/v1/attempts/{attemptId}/answer` | Submit one bounded answer and receive deterministic feedback. Repeated submissions return the original result. | Authenticated owner; stores only correctness and timestamp, not answer text. Practice-only Speaking rejects text answers. |
 | `POST /api/v1/attempts/{attemptId}/complete` | Complete a scored attempt with evidence, or a practice-only attempt without score/evidence. When linked to a plan, complete the item and make the next eligible item in the same plan available in the same save. | Authenticated owner; repeated completion replays the stored result. |
 
-Music's original local-demo catalog and detail routes are implemented. Third-party playback/catalog integrations remain disabled pending rights, terms, credentials and cost review. Admin and Rastro routes remain future contracts. The API currently has no role-aware admin policy or provisioning path; see `ADMINISTRATION_DESIGN.md` before adding a protected route.
+Music's original local-demo catalog and detail routes are implemented. Third-party playback/catalog integrations remain disabled pending rights, terms, credentials and cost review. Admin and Rastro routes remain future contracts. The API has an `EchoaAdmin` policy requiring the authenticated `Admin` role, but no provisioning path or admin endpoint; see `ADMINISTRATION_DESIGN.md` before adding a protected route.
 
 The Dashboard repairs a plan for the current UTC date if a prior completion left linked items pending with no activity available or in progress. Older development fixture rows that have no linked activity code are skipped.
 

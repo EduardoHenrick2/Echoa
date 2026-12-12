@@ -1,4 +1,5 @@
 using Echoa.Api;
+using Echoa.Api.Security;
 using Echoa.Infrastructure.Persistence;
 using Echoa.Infrastructure.Email;
 using Echoa.Domain.Learning;
@@ -68,7 +69,8 @@ builder.Services.AddIdentityApiEndpoints<EchoaUser>(options =>
     options.Lockout.AllowedForNewUsers = true;
     options.Lockout.MaxFailedAccessAttempts = 5;
     options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
-}).AddEntityFrameworkStores<EchoaDbContext>();
+}).AddRoles<IdentityRole<Guid>>().AddEntityFrameworkStores<EchoaDbContext>();
+builder.Services.AddEchoaAdminAuthorization();
 builder.Services.ConfigureApplicationCookie(options =>
 {
     options.Cookie.Name = "echoa.auth";

@@ -62,7 +62,7 @@ The product prompt authorizes the full build and orders work in phases. Keep thi
 
 ## Phase 12 — Administration and Rastro integration
 
-- [ ] Establish the admin authorization and audit foundation. Current Identity schema has role tables, but role services, policies, provisioning, admin routes and audit events are absent. Follow `docs/ADMINISTRATION_DESIGN.md`: approve a trusted out-of-band role provisioning/revocation path, add role-aware policies, verify 401/403/provisioned access and claim-escalation resistance, and add transactional append-only auditing before any state-changing admin surface. Do not expose learner search or mutation in the foundation.
+- [ ] Complete the admin authorization and audit foundation. Identity role services and the `EchoaAdmin` authenticated-role policy are registered and have an in-memory anonymous/learner/admin policy test. Trusted out-of-band role provisioning/revocation, endpoint-level 401/403/provisioned-access and claim-escalation tests, and transactional append-only audit events remain open. Follow `docs/ADMINISTRATION_DESIGN.md`; do not expose learner search or mutation in the foundation.
 - [ ] Define Rastro identity linkage and authentication; publish a versioned, scoped read-only progress contract.
 
 ## Phases 13–14 — Security, performance and production readiness
