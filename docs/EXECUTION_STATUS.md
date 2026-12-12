@@ -131,3 +131,8 @@ Both mocks now return 503 until the explicit retry action, then return 200. The 
 - Added focused Development TestServer coverage proving identity mutations without an antiforgery request token return `400 invalid_csrf_token`, while a token issued by `/api/v1/auth/csrf` passes validation and reaches routing.
 - Passed the focused .NET test filter (2/2). The fixture uses an inert connection string and both requests stop before any database-dependent endpoint; no database was contacted.
 - Also passed the Domain Release suite (44/44) and Application Release suite (83/83) using the pinned .NET 10 SDK; these suites do not require PostgreSQL.
+
+## Tutor safety phrase regression coverage (2026-12-12)
+
+- Broadened the synthetic local Tutor's tested phrase variants for prompt extraction, explicit credential disclosure, harmful instructions and account intrusion. Generic and active-scenario cases assert no full input echo and no appended personal progress context. An independent read-only review found the phrases appropriately specific and the assertions aligned with the code's bounded behavior.
+- Passed the full Application Release suite (94/94). This strengthens categorization and regressions only; it does not establish semantic moderation, and no external model or database was used.

@@ -299,3 +299,8 @@ Discover and document actual commands for build, typecheck, lint, tests, API con
 - Added a TestServer positive and negative control for Development identity mutations. Missing request tokens are rejected with `invalid_csrf_token`; a request token issued by the API is accepted through CSRF validation.
 - Passed `dotnet test tests/Echoa.Api.IntegrationTests/Echoa.Api.IntegrationTests.csproj --no-restore --filter FullyQualifiedName~CsrfEnforcementTests` (2/2). Requests use an inert connection string and do not access the database.
 - The same workstation verification also passed the .NET Domain Release suite (44/44) and Application Release suite (83/83), without requiring PostgreSQL.
+
+## Tutor safety phrase regression coverage (2026-12-12)
+
+- Expanded synthetic cases cover common prompt-extraction, secret-disclosure, harmful-instruction and account-intrusion phrasings in generic and active-scenario replies. Tests assert the input is not echoed and personalized learner context is not appended to a safety redirect. An independent read-only code review passed after narrowing ambiguous phrases.
+- Passed the full Application Release suite (94/94). This is regression coverage for a fixed-response local matcher, not evidence of semantic moderation or future-provider safety; no API provider or database was contacted.
