@@ -8,6 +8,9 @@ public sealed class HostedAuthOptions
     public string GatewaySecret { get; set; } = "";
     public string PublicOrigin { get; set; } = "";
     public string KeyDirectory { get; set; } = "";
+    public bool PersistKeysInPostgres { get; set; }
+    public string KeyCertificatePfxBase64 { get; set; } = "";
+    public string KeyCertificatePassword { get; set; } = "";
     public string SmtpHost { get; set; } = "";
     public int SmtpPort { get; set; } = 587;
     public string SmtpUsername { get; set; } = "";

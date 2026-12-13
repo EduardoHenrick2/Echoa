@@ -17,6 +17,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
 using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Threading.RateLimiting;
 using System.Text.Json;
@@ -90,16 +91,45 @@ builder.Services.AddAntiforgery(options =>
 
 if (!builder.Environment.IsDevelopment())
 {
+    var initialHosted = builder.Configuration.GetSection("Echoa:HostedAuth").Get<HostedAuthOptions>() ?? new();
+    if (initialHosted is { Enabled: true, PersistKeysInPostgres: true })
+    {
+        X509Certificate2 certificate;
+        try
+        {
+            if (string.IsNullOrWhiteSpace(initialHosted.KeyCertificatePassword)) throw new FormatException();
+            certificate = X509CertificateLoader.LoadPkcs12(
+                Convert.FromBase64String(initialHosted.KeyCertificatePfxBase64),
+                initialHosted.KeyCertificatePassword, X509KeyStorageFlags.EphemeralKeySet);
+            using var rsa = certificate.GetRSAPrivateKey();
+            if (rsa is null || rsa.KeySize < 2048 ||
+                DateTime.UtcNow < certificate.NotBefore.ToUniversalTime() ||
+                DateTime.UtcNow >= certificate.NotAfter.ToUniversalTime())
+            {
+                certificate.Dispose();
+                throw new CryptographicException();
+            }
+        }
+        catch (Exception error) when (error is FormatException or CryptographicException or ArgumentException)
+        {
+            throw new InvalidOperationException("Echoa requires a valid password-protected RSA certificate for its shared session keys.");
+        }
+        builder.Services.AddDataProtection()
+            .PersistKeysToDbContext<EchoaDbContext>()
+            .ProtectKeysWithCertificate(certificate);
+        builder.Services.AddSingleton(certificate);
+    }
+
     builder.Services.AddOptions<HostedAuthOptions>().BindConfiguration("Echoa:HostedAuth")
         .Validate(options => !options.Enabled || options.HasPublicOrigin(), "Echoa:HostedAuth:PublicOrigin must be an HTTPS origin.")
-        .Validate(options => !options.Enabled || options.HasKeyDirectory(), "Echoa:HostedAuth:KeyDirectory must be an existing absolute path on a persistent volume.")
+        .Validate(options => !options.Enabled || options.PersistKeysInPostgres || options.HasKeyDirectory(), "Echoa:HostedAuth:KeyDirectory must be an existing absolute path on a persistent volume.")
         .Validate(options => !options.Enabled || options.HasGatewaySecret(), "Echoa:HostedAuth:GatewaySecret must be configured.")
         .Validate(options => !options.Enabled || options.HasSmtpSettings(), "Echoa:HostedAuth SMTP configuration is incomplete.")
         .ValidateOnStart();
     builder.Services.AddOptions<KeyManagementOptions>().Configure<IOptions<HostedAuthOptions>, ILoggerFactory>(
         (keys, hosted, logs) =>
         {
-            if (hosted.Value.Enabled)
+            if (hosted.Value.Enabled && !hosted.Value.PersistKeysInPostgres)
                 keys.XmlRepository = new FileSystemXmlRepository(new DirectoryInfo(hosted.Value.KeyDirectory), logs);
         });
     builder.Services.AddOptions<DataProtectionOptions>().Configure<IOptions<HostedAuthOptions>>(
