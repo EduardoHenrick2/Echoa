@@ -346,6 +346,22 @@ test("authenticated synthetic learner completes the browser-to-API flow @authent
   ]) {
     await verifyKeyboardRoute(page, path, heading);
   }
+  // Headless Linux does not always provide an installed speech engine. Keep the
+  // player UI and audio controls real, and make only the browser voice deterministic.
+  await page.evaluate(() => {
+    let pending: number | undefined;
+    Object.defineProperty(window, "speechSynthesis", {
+      configurable: true,
+      value: {
+        cancel() { window.clearTimeout(pending); },
+        speak(utterance: SpeechSynthesisUtterance) {
+          pending = window.setTimeout(() => utterance.onend?.(
+            new Event("end") as SpeechSynthesisEvent,
+          ), 3_000);
+        },
+      },
+    });
+  });
   const playTrack = page.getByRole("button", { name: "Reproduzir faixa original" });
   await playTrack.focus();
   await page.keyboard.press("Enter");

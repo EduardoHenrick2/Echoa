@@ -66,3 +66,37 @@ test("unapproved DELETE routes remain blocked before reaching the API", async (t
   assert.equal(response.status, 404);
   assert.equal(fetch.mock.callCount(), 0);
 });
+
+test("hosted email confirmation reaches only the configured API and is never cached", async (t) => {
+  configureApiUrl(t);
+  const upstream = t.mock.method(globalThis, "fetch", async () => new Response("Confirmado", { status: 200 }));
+  const request = new NextRequest("https://echoa.example/api/echoa/auth/confirmEmail?userId=learner&code=synthetic-code");
+  const response = await GET(request, { params: Promise.resolve({ path: ["auth", "confirmEmail"] }) });
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  assert.equal(response.headers.get("referrer-policy"), "no-referrer");
+  const [target, options] = upstream.mock.calls[0].arguments;
+  assert.equal(target.href, "http://127.0.0.1:5068/api/v1/auth/confirmEmail?userId=learner&code=synthetic-code");
+  assert.equal(options.redirect, "manual");
+});
+
+test("the preview gateway uses only the server secret and does not send it to an HTTP API", async (t) => {
+  configureApiUrl(t);
+  const oldSecret = process.env.ECHOA_GATEWAY_SECRET;
+  process.env.ECHOA_GATEWAY_SECRET = "synthetic-server-only-value-for-test";
+  t.after(() => {
+    if (oldSecret === undefined) delete process.env.ECHOA_GATEWAY_SECRET;
+    else process.env.ECHOA_GATEWAY_SECRET = oldSecret;
+  });
+  const upstream = t.mock.method(globalThis, "fetch", async () => new Response("{}", { status: 200 }));
+  const request = new NextRequest("https://echoa.example/api/echoa/auth/csrf", {
+    headers: { "X-Echoa-Gateway": "not-trusted-client-input" },
+  });
+  const context = { params: Promise.resolve({ path: ["auth", "csrf"] }) };
+  assert.equal((await GET(request, context)).status, 503);
+  assert.equal(upstream.mock.callCount(), 0);
+  process.env.ECHOA_API_URL = "https://echoa-api.example";
+  assert.equal((await GET(request, context)).status, 200);
+  const [, options] = upstream.mock.calls[0].arguments;
+  assert.equal(options.headers.get("X-Echoa-Gateway"), "synthetic-server-only-value-for-test");
+});

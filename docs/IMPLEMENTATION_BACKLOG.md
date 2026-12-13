@@ -74,6 +74,8 @@ The product prompt authorizes the full build and orders work in phases. Keep thi
 
 ## Immediate next task
 
+For the private hosted preview, follow [HOSTED_PREVIEW.md](HOSTED_PREVIEW.md). Select a dedicated Echoa Supabase project and a compatible API host/SMTP service; verify the deployed HTTPS signup, confirmation and recovery with a synthetic account before sharing a URL. Do not point Echoa at another application's database.
+
 The repository was clean on `codex/echoa-autonomous-development` at handoff, and all application and QA commits had been pushed. The latest quality report documents the authenticated browser-to-API flow, accessibility and responsive checks, Music/Progress error-state fixes, and visual inspections.
 
 On the other machine, fetch this branch and add or locate the new 2D/pixelated design references. Review them and write a concrete visual specification before changing the UI. Preserve keyboard access, contrast, reduced motion, responsive layouts, and the rule against music/artist imagery on the Dashboard.

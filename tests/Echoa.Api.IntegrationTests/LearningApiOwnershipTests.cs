@@ -48,6 +48,125 @@ public sealed class LearningApiOwnershipTests
     }
 
     [Fact]
+    public async Task HostedAuthDisabled_DoesNotPublishIdentityRoutes()
+    {
+        await using var factory = new OpenApiConfigurationFactory(false);
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+        using var response = await client.GetAsync("/api/v1/auth/csrf");
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public void HostedAuthEnabled_RejectsMissingDeploymentConfiguration()
+    {
+        using var factory = new HostedAuthFactory("Host=127.0.0.1;Database=unused;Username=unused", "", configure: false);
+        var exception = Assert.Throws<OptionsValidationException>(() => factory.CreateClient());
+        Assert.Contains("PublicOrigin", exception.Message);
+        Assert.Contains("KeyDirectory", exception.Message);
+        Assert.Contains("GatewaySecret", exception.Message);
+        Assert.Contains("SMTP", exception.Message);
+    }
+
+    [Fact]
+    public void HostedConfirmation_UsesConfiguredOriginAndKeepsOnlyExpectedParameters()
+    {
+        var id = Guid.NewGuid();
+        var link = Echoa.Api.HostedIdentityEmailSender.ConfirmationLink("https://echoa.example",
+            $"http://untrusted-origin.invalid/api/v1/auth/confirmEmail?userId={id}&amp;code=a-b_c&amp;other=ignored");
+        Assert.Equal($"https://echoa.example/api/echoa/auth/confirmEmail?userId={id}&code=a-b_c", link);
+        Assert.Throws<InvalidOperationException>(() => Echoa.Api.HostedIdentityEmailSender.ConfirmationLink(
+            "https://echoa.example", $"https://example.invalid/unrelated?userId={id}&code=wrong"));
+        Assert.Throws<InvalidOperationException>(() => Echoa.Api.HostedIdentityEmailSender.ConfirmationLink(
+            "https://echoa.example", $"https://example.invalid/api/v1/auth/confirmEmail?userId={id}&code=one&code=two"));
+    }
+
+    [Fact]
+    public async Task HostedAuth_ExercisesCsrfRegistrationConfirmationCookiesRecoveryAndLogout()
+    {
+        var keys = Directory.CreateTempSubdirectory("echoa-integration-keys-");
+        try
+        {
+            await using var factory = new HostedAuthFactory(RequiredIsolatedTestConnectionString(), keys.FullName);
+            var clientOptions = new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://echoa-api.example") };
+            using var client = factory.CreateClient(clientOptions);
+            using var secondBrowser = factory.CreateClient(clientOptions);
+            using var noGateway = factory.CreateClient(clientOptions);
+            using var gatewayDenied = await noGateway.GetAsync("/api/v1/auth/csrf");
+            Assert.Equal(HttpStatusCode.NotFound, gatewayDenied.StatusCode);
+            using var health = await noGateway.GetAsync("/api/v1/health/live");
+            Assert.Equal(HttpStatusCode.OK, health.StatusCode);
+            client.DefaultRequestHeaders.Add("X-Echoa-Gateway", HostedAuthFactory.TestGateway);
+            secondBrowser.DefaultRequestHeaders.Add("X-Echoa-Gateway", HostedAuthFactory.TestGateway);
+            await using var scope = factory.Services.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<EchoaDbContext>();
+            await db.Database.EnsureDeletedAsync();
+            await db.Database.MigrateAsync();
+
+            using var csrfResponse = await client.GetAsync("/api/v1/auth/csrf");
+            Assert.Equal(HttpStatusCode.OK, csrfResponse.StatusCode);
+            Assert.True(csrfResponse.Headers.CacheControl?.NoStore);
+            Assert.Contains(csrfResponse.Headers.GetValues("Set-Cookie"), cookie => cookie.Contains("secure", StringComparison.OrdinalIgnoreCase));
+
+            var email = $"hosted-{Guid.NewGuid():N}@integration.echoa.local";
+            const string password = "HostedEchoaTest9Password";
+            const string newPassword = "HostedEchoaChanged9Pass";
+            var details = new { email, password, displayName = "Hosted learner", preferredUiLanguage = "pt-BR" };
+            using var missingCsrf = await secondBrowser.PostAsJsonAsync("/api/v1/auth/register", details);
+            Assert.Equal(HttpStatusCode.BadRequest, missingCsrf.StatusCode);
+            using var register = await SendJsonAsync(client, HttpMethod.Post, "/api/v1/auth/register", details);
+            Assert.Equal(HttpStatusCode.OK, register.StatusCode);
+            using var duplicate = await SendJsonAsync(client, HttpMethod.Post, "/api/v1/auth/register", details);
+            Assert.Equal(HttpStatusCode.OK, duplicate.StatusCode);
+            Assert.Single(factory.EmailSender.Messages);
+            using var preConfirm = await SendJsonAsync(client, HttpMethod.Post, "/api/v1/auth/login?useCookies=true", new { email, password });
+            Assert.Equal(HttpStatusCode.Unauthorized, preConfirm.StatusCode);
+            using var bearer = await SendJsonAsync(client, HttpMethod.Post, "/api/v1/auth/login", new { email, password });
+            Assert.Equal(HttpStatusCode.BadRequest, bearer.StatusCode);
+
+            using var resend = await SendJsonAsync(client, HttpMethod.Post, "/api/v1/auth/resendConfirmationEmail", new { email });
+            Assert.Equal(HttpStatusCode.OK, resend.StatusCode);
+            var confirmation = new Uri(factory.EmailSender.Messages.Last().LinkOrCode);
+            Assert.Equal("echoa.example", confirmation.Host);
+            Assert.Equal("/api/echoa/auth/confirmEmail", confirmation.AbsolutePath);
+            using var confirmed = await client.GetAsync("/api/v1/auth/confirmEmail" + confirmation.Query);
+            Assert.Equal(HttpStatusCode.OK, confirmed.StatusCode);
+            Assert.Contains("no-referrer", confirmed.Headers.GetValues("Referrer-Policy"));
+
+            using var login = await SendJsonAsync(client, HttpMethod.Post, "/api/v1/auth/login?useCookies=true", new { email, password });
+            Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+            Assert.Contains(login.Headers.GetValues("Set-Cookie"), cookie =>
+                cookie.StartsWith("echoa.auth=") && cookie.Contains("secure", StringComparison.OrdinalIgnoreCase) &&
+                cookie.Contains("httponly", StringComparison.OrdinalIgnoreCase));
+            using var ownAccount = await client.GetAsync("/api/v1/me");
+            Assert.Equal(HttpStatusCode.OK, ownAccount.StatusCode);
+            using var otherAccount = await secondBrowser.GetAsync("/api/v1/me");
+            Assert.Equal(HttpStatusCode.Unauthorized, otherAccount.StatusCode);
+            using var logout = await SendJsonAsync(client, HttpMethod.Post, "/api/v1/auth/logout", null);
+            Assert.Equal(HttpStatusCode.OK, logout.StatusCode);
+            using var afterLogout = await client.GetAsync("/api/v1/me");
+            Assert.Equal(HttpStatusCode.Unauthorized, afterLogout.StatusCode);
+
+            using var forgot = await SendJsonAsync(client, HttpMethod.Post, "/api/v1/auth/forgotPassword", new { email });
+            Assert.Equal(HttpStatusCode.OK, forgot.StatusCode);
+            var code = factory.EmailSender.Messages.Last().LinkOrCode;
+            var count = factory.EmailSender.Messages.Count;
+            using var unknown = await SendJsonAsync(client, HttpMethod.Post, "/api/v1/auth/forgotPassword", new { email = "missing@integration.echoa.local" });
+            Assert.Equal(HttpStatusCode.OK, unknown.StatusCode);
+            Assert.Equal(count, factory.EmailSender.Messages.Count);
+            using var badReset = await SendJsonAsync(client, HttpMethod.Post, "/api/v1/auth/resetPassword", new { email, resetCode = "invalid", newPassword });
+            Assert.Equal(HttpStatusCode.BadRequest, badReset.StatusCode);
+            using var reset = await SendJsonAsync(client, HttpMethod.Post, "/api/v1/auth/resetPassword", new { email, resetCode = code, newPassword });
+            Assert.Equal(HttpStatusCode.OK, reset.StatusCode);
+            using var replay = await SendJsonAsync(client, HttpMethod.Post, "/api/v1/auth/resetPassword", new { email, resetCode = code, newPassword });
+            Assert.Equal(HttpStatusCode.BadRequest, replay.StatusCode);
+            using var oldLogin = await SendJsonAsync(client, HttpMethod.Post, "/api/v1/auth/login?useCookies=true", new { email, password });
+            Assert.Equal(HttpStatusCode.Unauthorized, oldLogin.StatusCode);
+            await LoginAsync(client, email, newPassword);
+        }
+        finally { keys.Delete(recursive: true); }
+    }
+
+    [Fact]
     public async Task DailyPlan_SelectsUnseenListeningAndMakesTheThirdIndependentEvidenceReachable()
     {
         await using var factory = new EchoaApiFactory(RequiredIsolatedTestConnectionString());
@@ -777,6 +896,35 @@ public sealed class LearningApiOwnershipTests
         }
     }
 
+    private sealed class HostedAuthFactory(string connectionString, string keyPath, bool configure = true)
+        : WebApplicationFactory<Program>
+    {
+        public const string TestGateway = "synthetic-gateway-key-for-test-not-a-real-secret";
+        public RecordingEmailSender EmailSender { get; } = new("https://echoa.example");
+        protected override void ConfigureWebHost(IWebHostBuilder builder)
+        {
+            builder.UseEnvironment("Production");
+            builder.ConfigureTestServices(services =>
+            {
+                services.RemoveAll<IEmailSender<EchoaUser>>();
+                services.AddSingleton<IEmailSender<EchoaUser>>(EmailSender);
+            });
+            builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(
+                new Dictionary<string, string?>
+                {
+                    ["ConnectionStrings:Echoa"] = connectionString,
+                    ["Echoa:HostedAuth:Enabled"] = "true",
+                    ["Echoa:HostedAuth:PublicOrigin"] = configure ? "https://echoa.example" : "",
+                    ["Echoa:HostedAuth:KeyDirectory"] = keyPath,
+                    ["Echoa:HostedAuth:GatewaySecret"] = configure ? TestGateway : "",
+                    ["Echoa:HostedAuth:SmtpHost"] = configure ? "smtp.echoa.example" : "",
+                    ["Echoa:HostedAuth:SmtpUsername"] = configure ? "synthetic" : "",
+                    ["Echoa:HostedAuth:SmtpPassword"] = configure ? "synthetic-placeholder" : "",
+                    ["Echoa:HostedAuth:FromAddress"] = configure ? "test@echoa.example" : "",
+                }));
+        }
+    }
+
     private sealed class MissingDatabaseConfigurationFactory : WebApplicationFactory<Program>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -806,13 +954,15 @@ public sealed class LearningApiOwnershipTests
         }
     }
 
-    private sealed class RecordingEmailSender : IEmailSender<EchoaUser>
+    private sealed class RecordingEmailSender(string? hostedOrigin = null) : IEmailSender<EchoaUser>
     {
         public ConcurrentQueue<RecordedMessage> Messages { get; } = new();
 
         public Task SendConfirmationLinkAsync(EchoaUser user, string email, string confirmationLink)
         {
-            Messages.Enqueue(new RecordedMessage(email, "Confirm Echoa account", WebUtility.HtmlDecode(confirmationLink)));
+            Messages.Enqueue(new RecordedMessage(email, "Confirm Echoa account", hostedOrigin is null
+                ? WebUtility.HtmlDecode(confirmationLink)
+                : Echoa.Api.HostedIdentityEmailSender.ConfirmationLink(hostedOrigin, confirmationLink)));
             return Task.CompletedTask;
         }
 
