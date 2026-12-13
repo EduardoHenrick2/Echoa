@@ -1,0 +1,14 @@
+**
+!global.json
+!apps/
+!apps/api/
+!apps/api/Echoa.Api/
+!apps/api/Echoa.Api/**
+!src/
+!src/**
+**/bin
+**/obj
+**/.env*
+**/*.pfx
+**/*.pem
+**/*.key
