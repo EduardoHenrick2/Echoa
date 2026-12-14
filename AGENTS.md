@@ -17,7 +17,7 @@
 ## Validation and Git
 - Discover actual build, lint, typecheck, test, migration, and E2E commands from repository manifests before claiming they exist or running them.
 - Never claim an unrun check passed. Report checks honestly with exact scope and environment limits.
-- Before each commit, inspect status and diff, stage only the task's files, run applicable checks, and make one descriptive commit per independent task. `main` is the default branch; use feature branches for isolated work when appropriate and avoid destructive history rewrites.
+- Before each commit, inspect status and diff, stage only the task's files, run applicable checks, and make one descriptive commit per independent task. Keep `main` as the only persistent branch; create temporary branches only when testing or building something new, and delete them locally and on `origin` immediately after merging into `main`. Avoid destructive history rewrites.
 - Do not claim completion when a required check, review, push, or authorization remains pending.
 
 ## Long-running work
