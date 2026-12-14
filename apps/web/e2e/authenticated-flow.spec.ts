@@ -197,7 +197,7 @@ async function verifySecondLearnerIsolation(browser: Browser, firstAttemptId: st
 
 async function verifyKeyboardRoute(page: import("@playwright/test").Page, path: string, heading?: string, readyText?: string) {
   await page.goto(path);
-  if (heading) await expect(page.getByRole("heading", { name: heading })).toBeVisible();
+  if (heading) await expect(page.getByRole("heading", { name: heading, exact: true })).toBeVisible();
   else await expect(page.locator("main:not(.loading-shell)")).toBeVisible();
   if (readyText) await expect(page.getByText(readyText)).toBeVisible();
   const contrastFindings = await page.evaluate(() => {
