@@ -477,7 +477,9 @@ test("authenticated synthetic learner completes the browser-to-API flow @authent
   await expect(page.getByRole("heading", { name: "Perfil e preferências" })).toBeVisible();
   await expect(page.getByLabel("Nome de exibição")).toHaveValue("Gabriel");
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("link", { name: "Voltar ao início" })).toBeFocused();
+  await expect(page.getByRole("link", { name: "Echoa" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "Início" })).toBeFocused();
   await page.keyboard.press("Tab");
   const displayName = page.getByLabel("Nome de exibição");
   await expect(displayName).toBeFocused();
