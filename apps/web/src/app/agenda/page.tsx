@@ -1,3 +1,4 @@
+import { echoaUpstream } from "@/lib/echoa-upstream.server";
 import { Suspense } from "react";
 import Link from "next/link";
 import { cookies } from "next/headers";
@@ -33,12 +34,12 @@ const EN: UiDictionary = {
 async function getStudyWeek(): Promise<StudyWeekResult> {
   const auth = (await cookies()).get("echoa.auth");
   if (!auth) return { state: "signed-out" };
-  const apiBaseUrl = process.env.ECHOA_API_URL;
-  if (!apiBaseUrl) return { state: "unavailable" };
+  const upstream = echoaUpstream("/api/v1/study-plan/week", { cookie: `${auth.name}=${auth.value}` });
+  if (!upstream) return { state: "unavailable" };
 
   try {
-    const response = await fetch(new URL("/api/v1/study-plan/week", apiBaseUrl), {
-      headers: { cookie: `${auth.name}=${auth.value}` },
+    const response = await fetch(upstream.url, {
+      headers: upstream.headers,
       cache: "no-store",
       redirect: "error",
     });

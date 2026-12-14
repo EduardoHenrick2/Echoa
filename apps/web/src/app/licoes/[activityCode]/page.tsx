@@ -1,3 +1,4 @@
+import { echoaUpstream } from "@/lib/echoa-upstream.server";
 import ActivitySessionView from "@/components/activity-session-view";
 import SpeakingPracticeView from "@/components/speaking-practice-view";
 import { ActivityLoadState, RouteLoadingState } from "@/components/route-status";
@@ -13,12 +14,12 @@ async function getLesson(activityCode: string): Promise<LessonResult> {
   if (!/^[a-z0-9-]{1,80}$/i.test(activityCode)) return { state: "missing" };
   const auth = (await cookies()).get("echoa.auth");
   if (!auth) return { state: "signed-out" };
-  const apiBaseUrl = process.env.ECHOA_API_URL;
-  if (!apiBaseUrl) return { state: "unavailable" };
+  const upstream = echoaUpstream(`/api/v1/activities/${activityCode}`, { cookie: `${auth.name}=${auth.value}` });
+  if (!upstream) return { state: "unavailable" };
 
   try {
-    const response = await fetch(new URL(`/api/v1/activities/${activityCode}`, apiBaseUrl), {
-      headers: { cookie: `${auth.name}=${auth.value}` },
+    const response = await fetch(upstream.url, {
+      headers: upstream.headers,
       cache: "no-store",
       redirect: "error",
     });

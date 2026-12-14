@@ -1,9 +1,10 @@
 import type { NextRequest } from "next/server";
+import { echoaUpstream } from "../../../../lib/echoa-upstream.server.ts";
 
 type RouteContext = { params: Promise<{ path: string[] }> };
 const PRIVATE_NO_STORE = "private, no-store";
 
-const GET_ROUTES = new Set(["auth/csrf", "me", "me/export", "dashboard", "progress", "goals", "achievements", "speaking/history", "vocabulary/reviews", "music/catalog"]);
+const GET_ROUTES = new Set(["auth/csrf", "auth/confirmEmail", "me", "me/export", "dashboard", "progress", "goals", "achievements", "speaking/history", "vocabulary/reviews", "music/catalog"]);
 const POST_ROUTES = new Set([
   "auth/register",
   "auth/login",
@@ -43,14 +44,12 @@ async function proxy(request: NextRequest, context: RouteContext) {
   if (!isAllowed(route, request.method))
     return new Response(null, { status: 404, headers: { "cache-control": PRIVATE_NO_STORE } });
 
-  const apiBaseUrl = process.env.ECHOA_API_URL;
-  if (!apiBaseUrl) return Response.json({ error: "api_not_configured" }, {
+  const target = echoaUpstream(`/api/v1/${route}${request.nextUrl.search}`);
+  if (!target) return Response.json({ error: "api_not_configured" }, {
     status: 503,
     headers: { "cache-control": PRIVATE_NO_STORE },
   });
-
-  const destination = new URL(`/api/v1/${route}${request.nextUrl.search}`, apiBaseUrl);
-  const headers = new Headers();
+  const { url: destination, headers } = target;
   const cookie = echoaCookies(request.headers.get("cookie"));
   const csrfToken = request.headers.get("X-CSRF-TOKEN");
   const contentType = request.headers.get("content-type");
@@ -72,6 +71,10 @@ async function proxy(request: NextRequest, context: RouteContext) {
     const responseType = upstream.headers.get("content-type");
     const location = upstream.headers.get("location");
     if (responseType) responseHeaders.set("content-type", responseType);
+    if (route.startsWith("auth/")) {
+      responseHeaders.set("cache-control", "no-store");
+      responseHeaders.set("referrer-policy", "no-referrer");
+    }
     if (location) responseHeaders.set("location", location);
     for (const setCookie of upstream.headers.getSetCookie()) {
       responseHeaders.append("set-cookie", setCookie);

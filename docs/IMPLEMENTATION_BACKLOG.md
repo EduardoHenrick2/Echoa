@@ -74,6 +74,6 @@ The product prompt authorizes the full build and orders work in phases. Keep thi
 
 ## Immediate next task
 
-This backlog describes the broader product phases; the current isolated execution branch is `codex/echoa-tutor-progress` and remains local-only. Pixel references are already recorded under `docs/design-references/`, and Dashboard, Tutor, Evolution and other primary views have been redesigned. Tutor Axe coverage passes for initial and consented-progress states on mobile and desktop. A separate synthetic Agenda fixture validates weekly-plan presentation at mobile and desktop widths. The existing authenticated CI browser flow now also checks Agenda against real Dashboard/weekly API data, but that database-backed path has not run on this workstation; await its isolated CI result. Local synthetic coverage does not establish ownership or persistence.
+Reconciled the 2D pixel-art redesign (`codex/echoa-tutor-progress`) and the Vercel Services + Neon hosted preview (`codex/echoa-neon-vercel-preview`) into `main`. For enabling hosted registration and login, follow [HOSTED_PREVIEW.md](HOSTED_PREVIEW.md) and [VERCEL_NEON.md](VERCEL_NEON.md): configure SMTP, `PublicOrigin`, and matching `GatewaySecret`/`ECHOA_GATEWAY_SECRET`, enable `Echoa__HostedAuth__Enabled=true` in Preview first, validate the full email/session lifecycle, and then roll out to Production.
 
 External services and licensed media, production email/AI, Rastro integration, production deployment, and merge to `main` remain gated as already recorded above.

@@ -1,13 +1,15 @@
 using Echoa.Domain.Learning;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace Echoa.Infrastructure.Persistence;
 
 public sealed class EchoaDbContext(DbContextOptions<EchoaDbContext> options)
-    : IdentityDbContext<EchoaUser, IdentityRole<Guid>, Guid>(options)
+    : IdentityDbContext<EchoaUser, IdentityRole<Guid>, Guid>(options), IDataProtectionKeyContext
 {
+    public DbSet<DataProtectionKey> DataProtectionKeys { get; set; } = null!;
     public DbSet<SkillEstimate> SkillEstimates => Set<SkillEstimate>();
     public DbSet<ProficiencyEstimate> ProficiencyEstimates => Set<ProficiencyEstimate>();
     public DbSet<DailyPlanItem> DailyPlanItems => Set<DailyPlanItem>();
@@ -23,6 +25,7 @@ public sealed class EchoaDbContext(DbContextOptions<EchoaDbContext> options)
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+        builder.Entity<DataProtectionKey>().ToTable("data_protection_keys");
 
         builder.Entity<EchoaUser>(entity =>
         {

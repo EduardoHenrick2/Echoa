@@ -12,10 +12,15 @@ using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.DataProtection.KeyManagement;
+using Microsoft.AspNetCore.DataProtection.Repositories;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
+using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Logging;
@@ -25,6 +30,8 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Logging.ClearProviders();
 builder.Logging.AddJsonConsole(options => options.JsonWriterOptions = new JsonWriterOptions { Indented = false });
 builder.Logging.AddFilter("Microsoft.AspNetCore.Identity", LogLevel.Warning);
+if (!builder.Environment.IsDevelopment())
+    builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.Warning); // avoid confirmation tokens in request logs
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 builder.Services.AddOptions<ForwardedHeadersOptions>()
@@ -69,7 +76,62 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.ExpireTimeSpan = TimeSpan.FromDays(7);
     options.SlidingExpiration = true;
 });
-builder.Services.AddAntiforgery(options => options.HeaderName = "X-CSRF-TOKEN");
+builder.Services.AddAntiforgery(options =>
+{
+    options.HeaderName = "X-CSRF-TOKEN";
+    if (!builder.Environment.IsDevelopment()) options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+});
+
+if (!builder.Environment.IsDevelopment())
+{
+    var initialHosted = builder.Configuration.GetSection("Echoa:HostedAuth").Get<HostedAuthOptions>() ?? new();
+    if (initialHosted is { Enabled: true, PersistKeysInPostgres: true })
+    {
+        X509Certificate2 certificate;
+        try
+        {
+            if (string.IsNullOrWhiteSpace(initialHosted.KeyCertificatePassword)) throw new FormatException();
+            certificate = X509CertificateLoader.LoadPkcs12(
+                Convert.FromBase64String(initialHosted.KeyCertificatePfxBase64),
+                initialHosted.KeyCertificatePassword, X509KeyStorageFlags.EphemeralKeySet);
+            using var rsa = certificate.GetRSAPrivateKey();
+            if (rsa is null || rsa.KeySize < 2048 ||
+                DateTime.UtcNow < certificate.NotBefore.ToUniversalTime() ||
+                DateTime.UtcNow >= certificate.NotAfter.ToUniversalTime())
+            {
+                certificate.Dispose();
+                throw new CryptographicException();
+            }
+        }
+        catch (Exception error) when (error is FormatException or CryptographicException or ArgumentException)
+        {
+            throw new InvalidOperationException("Echoa requires a valid password-protected RSA certificate for its shared session keys.");
+        }
+        builder.Services.AddDataProtection()
+            .PersistKeysToDbContext<EchoaDbContext>()
+            .ProtectKeysWithCertificate(certificate);
+        builder.Services.AddSingleton(certificate);
+    }
+
+    builder.Services.AddOptions<HostedAuthOptions>().BindConfiguration("Echoa:HostedAuth")
+        .Validate(options => !options.Enabled || options.HasPublicOrigin(), "Echoa:HostedAuth:PublicOrigin must be an HTTPS origin.")
+        .Validate(options => !options.Enabled || options.PersistKeysInPostgres || options.HasKeyDirectory(), "Echoa:HostedAuth:KeyDirectory must be an existing absolute path on a persistent volume.")
+        .Validate(options => !options.Enabled || options.HasGatewaySecret(), "Echoa:HostedAuth:GatewaySecret must be configured.")
+        .Validate(options => !options.Enabled || options.HasSmtpSettings(), "Echoa:HostedAuth SMTP configuration is incomplete.")
+        .ValidateOnStart();
+    builder.Services.AddOptions<KeyManagementOptions>().Configure<IOptions<HostedAuthOptions>, ILoggerFactory>(
+        (keys, hosted, logs) =>
+        {
+            if (hosted.Value.Enabled && !hosted.Value.PersistKeysInPostgres)
+                keys.XmlRepository = new FileSystemXmlRepository(new DirectoryInfo(hosted.Value.KeyDirectory), logs);
+        });
+    builder.Services.AddOptions<DataProtectionOptions>().Configure<IOptions<HostedAuthOptions>>(
+        (protection, hosted) =>
+        {
+            if (hosted.Value.Enabled) protection.ApplicationDiscriminator = "Echoa.Hosted";
+        });
+    builder.Services.AddSingleton<IEmailSender<EchoaUser>, HostedIdentityEmailSender>();
+}
 
 if (builder.Environment.IsDevelopment())
 {
@@ -82,6 +144,32 @@ if (builder.Environment.IsDevelopment())
 }
 
 var app = builder.Build();
+
+var hostedSettings = !app.Environment.IsDevelopment()
+    ? app.Services.GetRequiredService<IOptions<HostedAuthOptions>>().Value
+    : null;
+var hostedAuth = hostedSettings?.Enabled == true;
+var hostedGatewayDigest = hostedSettings is { Enabled: true }
+    ? SHA256.HashData(Encoding.UTF8.GetBytes(hostedSettings.GatewaySecret))
+    : null;
+if (hostedGatewayDigest is not null)
+{
+    app.Use(async (context, next) =>
+    {
+        var path = context.Request.Path.Value;
+        if (path is not ("/api/v1/health/live" or "/api/v1/health/ready"))
+        {
+            var supplied = context.Request.Headers["X-Echoa-Gateway"];
+            if (supplied.Count != 1 || supplied[0] is not { Length: >= 32 and <= 256 } secret ||
+                !CryptographicOperations.FixedTimeEquals(hostedGatewayDigest, SHA256.HashData(Encoding.UTF8.GetBytes(secret))))
+            {
+                context.Response.StatusCode = StatusCodes.Status404NotFound;
+                return;
+            }
+        }
+        await next();
+    });
+}
 
 if (app.Environment.IsDevelopment() || builder.Configuration.GetValue<bool>("Echoa:OpenApi:Enabled"))
     app.MapOpenApi();
@@ -117,7 +205,27 @@ app.Use(async (context, next) =>
     var method = context.Request.Method;
     var isMutation = HttpMethods.IsPost(method) || HttpMethods.IsPut(method)
         || HttpMethods.IsPatch(method) || HttpMethods.IsDelete(method);
-    var identityRoute = context.Request.Path.StartsWithSegments("/api/v1/auth");
+    var identityRoute = context.Request.Path.StartsWithSegments("/api/v1/auth", out var authPath);
+    if (hostedAuth && identityRoute)
+    {
+        context.Response.Headers.CacheControl = "no-store";
+        context.Response.Headers["Referrer-Policy"] = "no-referrer";
+        // The browser uses first-party cookies. Do not expose unused bearer or Identity-management routes.
+        var normalizedAuthPath = authPath.Value?.TrimEnd('/').ToLowerInvariant();
+        if (normalizedAuthPath is not ("/csrf" or "/register" or "/login" or "/logout" or
+            "/confirmemail" or "/resendconfirmationemail" or "/forgotpassword" or "/resetpassword"))
+        {
+            context.Response.StatusCode = StatusCodes.Status404NotFound;
+            return;
+        }
+        if (normalizedAuthPath == "/login" &&
+            !(context.Request.Query.TryGetValue("useCookies", out var useCookies) &&
+              useCookies.Count == 1 && bool.TryParse(useCookies[0], out var useCookie) && useCookie))
+        {
+            context.Response.StatusCode = StatusCodes.Status400BadRequest;
+            return;
+        }
+    }
     if (isMutation && (identityRoute || context.Request.Cookies.ContainsKey("echoa.auth")))
     {
         try
@@ -136,10 +244,11 @@ app.Use(async (context, next) =>
 });
 app.UseAuthorization();
 app.MapControllers();
-if (app.Environment.IsDevelopment())
+if (app.Environment.IsDevelopment() || hostedAuth)
 {
     app.MapGet("/api/v1/auth/csrf", (HttpContext context, IAntiforgery antiforgery) =>
     {
+        context.Response.Headers.CacheControl = "no-store";
         var tokens = antiforgery.GetAndStoreTokens(context);
         return Results.Ok(new { requestToken = tokens.RequestToken });
     }).WithName("GetCsrfToken").WithTags("Authentication");

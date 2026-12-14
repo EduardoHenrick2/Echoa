@@ -1,15 +1,17 @@
 import { cookies } from "next/headers";
+import { echoaUpstream } from "@/lib/echoa-upstream.server";
 import { normalizeUiLanguage } from "@/lib/ui-language";
 
 export async function getRequestUiLanguage() {
   const cookieStore = await cookies();
   const authCookie = cookieStore.get("echoa.auth");
-  const apiBaseUrl = process.env.ECHOA_API_URL;
-  if (!authCookie || !apiBaseUrl) return "pt-BR" as const;
+  if (!authCookie) return "pt-BR" as const;
+  const upstream = echoaUpstream("/api/v1/me", { cookie: `${authCookie.name}=${authCookie.value}` });
+  if (!upstream) return "pt-BR" as const;
 
   try {
-    const response = await fetch(new URL("/api/v1/me", apiBaseUrl), {
-      headers: { cookie: `${authCookie.name}=${authCookie.value}` },
+    const response = await fetch(upstream.url, {
+      headers: upstream.headers,
       cache: "no-store",
       redirect: "error",
     });
