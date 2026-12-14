@@ -287,6 +287,16 @@ if (app.Environment.IsDevelopment() || hostedAuth)
     }).WithOrder(-1).WithName("RegisterLearner").WithTags("Authentication");
     auth.MapIdentityApi<EchoaUser>();
 }
+else
+{
+    // Give the public form an explicit maintenance response without registering Identity routes or issuing a token.
+    app.MapGet("/api/v1/auth/csrf", (HttpContext context) =>
+    {
+        context.Response.Headers.CacheControl = "no-store";
+        context.Response.Headers["Referrer-Policy"] = "no-referrer";
+        return Results.Json(new { error = "auth_not_enabled" }, statusCode: StatusCodes.Status503ServiceUnavailable);
+    }).ExcludeFromDescription();
+}
 app.MapGet("/api/v1/health/live", () => Results.Ok(new { status = "ok" }))
     .WithName("GetLiveness")
     .WithTags("Health");

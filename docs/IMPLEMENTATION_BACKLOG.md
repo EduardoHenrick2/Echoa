@@ -81,3 +81,8 @@ The repository was clean on `codex/echoa-autonomous-development` at handoff, and
 On the other machine, fetch this branch and add or locate the new 2D/pixelated design references. Review them and write a concrete visual specification before changing the UI. Preserve keyboard access, contrast, reduced motion, responsive layouts, and the rule against music/artist imagery on the Dashboard.
 
 External services and licensed media, production email/AI, Rastro integration, production deployment, and merge to `main` remain gated as already recorded above.
+
+### Next hosted-account verification
+
+- Keep production registration closed and use an authenticated transactional sender on a protected Vercel preview with the isolated Neon database.
+- Verify the actual service binding, an email confirmation link, sign-in, password recovery and session persistence before opening production accounts.

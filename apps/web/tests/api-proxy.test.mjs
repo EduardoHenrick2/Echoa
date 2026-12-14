@@ -100,3 +100,17 @@ test("the preview gateway uses only the server secret and does not send it to an
   const [, options] = upstream.mock.calls[0].arguments;
   assert.equal(options.headers.get("X-Echoa-Gateway"), "synthetic-server-only-value-for-test");
 });
+
+test("paused hosted auth returns a no-store error and no session or token", async (t) => {
+  configureApiUrl(t);
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ error: "auth_not_enabled" }, { status: 503 }));
+  const response = await GET(new NextRequest("https://echoa.example/api/echoa/auth/csrf"), {
+    params: Promise.resolve({ path: ["auth", "csrf"] }),
+  });
+
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), { error: "auth_not_enabled" });
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  assert.equal(response.headers.get("set-cookie"), null);
+});

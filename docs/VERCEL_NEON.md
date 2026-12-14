@@ -26,6 +26,9 @@ staging. The browser uses the existing Next.js BFF for learner and identity rout
 ## Hosted accounts gate
 
 Leave hosted accounts off until email and session tests pass. Do not enable demo data.
+With the gate off, the sign-in form reports that accounts are not yet enabled;
+the CSRF route returns a non-cacheable 503 with no token or cookie. Identity
+routes and the production database are not opened by this status response.
 Configure these as host-side variables; production and preview must use separate secrets:
 
 - `Echoa__HostedAuth__PersistKeysInPostgres=true` and a password-protected RSA PFX in

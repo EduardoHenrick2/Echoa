@@ -48,12 +48,21 @@ public sealed class LearningApiOwnershipTests
     }
 
     [Fact]
-    public async Task HostedAuthDisabled_DoesNotPublishIdentityRoutes()
+    public async Task HostedAuthDisabled_ReportsUnavailabilityWithoutPublishingIdentityRoutes()
     {
         await using var factory = new OpenApiConfigurationFactory(false);
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
         using var response = await client.GetAsync("/api/v1/auth/csrf");
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        Assert.True(response.Headers.CacheControl?.NoStore == true);
+        Assert.False(response.Headers.Contains("Set-Cookie"));
+        var problem = await response.Content.ReadFromJsonAsync<Dictionary<string, string>>();
+        Assert.NotNull(problem);
+        Assert.Equal("auth_not_enabled", problem["error"]);
+        Assert.False(problem.ContainsKey("requestToken"));
+
+        using var notPublished = await client.GetAsync("/api/v1/auth/confirmEmail");
+        Assert.Equal(HttpStatusCode.NotFound, notPublished.StatusCode);
     }
 
     [Fact]

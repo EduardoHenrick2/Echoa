@@ -29,8 +29,18 @@ export default function AuthForm() {
     setMessage("");
     try {
       const tokenResponse = await fetch("/api/echoa/auth/csrf", { cache: "no-store" });
-      if (!tokenResponse.ok) throw new Error("A autenticação está indisponível agora.");
+      if (!tokenResponse.ok) {
+        const problem = tokenResponse.status === 503
+          ? await tokenResponse.json().catch(() => null) as { error?: string } | null
+          : null;
+        if (problem?.error === "auth_not_enabled") {
+          setMessage("Acesso a contas ainda não liberado. Você pode voltar à página inicial.");
+          return;
+        }
+        throw new Error("A autenticação está indisponível agora.");
+      }
       const { requestToken } = (await tokenResponse.json()) as { requestToken: string };
+      if (typeof requestToken !== "string" || !requestToken) throw new Error("Token de autenticação indisponível.");
       const endpoint = mode === "login"
         ? "/api/echoa/auth/login?useCookies=true"
         : mode === "register"
@@ -61,16 +71,16 @@ export default function AuthForm() {
       }
 
       if (mode === "register") {
-        setMessage("Seus dados foram recebidos. Em desenvolvimento, o link de confirmação fica na caixa local em %TEMP%\\echoa-dev-mail.");
+        setMessage("Seus dados foram recebidos. Confira seu e-mail para confirmar a conta.");
       } else if (mode === "reset") {
         setMode("setPassword");
-        setMessage("Se houver uma conta confirmada, o código foi enviado. Em desenvolvimento, consulte %TEMP%\\echoa-dev-mail.");
+        setMessage("Se houver uma conta confirmada, você receberá as instruções por e-mail.");
       } else {
         setMode("login"); setPassword(""); setResetCode("");
         setMessage("Senha atualizada. Entre com sua nova senha.");
       }
     } catch {
-      setMessage("Não foi possível conectar à Echoa. Confira se a API local está em execução.");
+      setMessage("Não foi possível acessar sua conta agora. Tente novamente em instantes.");
     } finally {
       setIsBusy(false);
     }
