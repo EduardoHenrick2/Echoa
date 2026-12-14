@@ -231,7 +231,7 @@ export default function MusicTrackView({ trackCode }: { trackCode: string }) {
             </PixelButton>
             <span className={trackStyles.artist}>{track.artist} · {t("sintetizada neste navegador")}</span><PixelBadge tone="cyan">{new Intl.NumberFormat(language).format(track.tempoBpm)} BPM</PixelBadge>
           </div>
-          <div className={trackStyles.lyrics} aria-live="polite">{track.lyrics.map((line, index) => <p className={index === activeLine ? trackStyles.activeLine : ""} key={line.position}>{line.text.replace(new RegExp(track.exercise.gapWord, "i"), index === 0 ? "_____" : track.exercise.gapWord)}</p>)}</div>
+          <div className={trackStyles.lyrics} data-lyrics="" aria-live="polite">{track.lyrics.map((line, index) => <p className={index === activeLine ? trackStyles.activeLine : ""} data-active={index === activeLine ? "true" : undefined} key={line.position}>{line.text.replace(new RegExp(track.exercise.gapWord, "i"), index === 0 ? "_____" : track.exercise.gapWord)}</p>)}</div>
           <p className={trackStyles.privacy}>{t("O acompanhamento é gerado localmente. A leitura das letras usa a voz inglesa configurada no navegador/dispositivo. Nenhum microfone, áudio do aluno ou conteúdo externo é usado.")}</p>
         </PixelPanel>
         <div className={trackStyles.studyGrid}>

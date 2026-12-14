@@ -404,17 +404,17 @@ test("authenticated synthetic learner completes the browser-to-API flow @authent
       },
     });
   });
-  const playTrack = page.getByRole("button", { name: "Reproduzir faixa original" });
+  const playTrack = page.getByRole("button", { name: "Ouvir faixa" });
   await playTrack.focus();
   await page.keyboard.press("Enter");
-  const stopTrack = page.getByRole("button", { name: "Parar reprodução" });
+  const stopTrack = page.getByRole("button", { name: "Parar" });
   await expect(stopTrack).toBeFocused();
-  await expect(page.locator(".music-lyrics")).toHaveAttribute("aria-live", "polite");
-  await expect(page.locator(".music-lyrics .lyric-active")).toBeVisible();
+  await expect(page.locator("[data-lyrics]")).toHaveAttribute("aria-live", "polite");
+  await expect(page.locator('[data-lyrics] [data-active="true"]')).toBeVisible();
   await page.keyboard.press("Enter");
-  const stoppedTrack = page.getByRole("button", { name: "Reproduzir faixa original" });
+  const stoppedTrack = page.getByRole("button", { name: "Ouvir faixa" });
   await expect(stoppedTrack).toBeFocused();
-  await expect(page.locator(".music-lyrics .lyric-active")).toHaveCount(0);
+  await expect(page.locator('[data-lyrics] [data-active="true"]')).toHaveCount(0);
   await page.addInitScript(() => {
     const browserSynthesis = window.speechSynthesis;
     Object.defineProperty(window, "speechSynthesis", {
@@ -428,10 +428,10 @@ test("authenticated synthetic learner completes the browser-to-API flow @authent
     });
   });
   await page.goto("/musicas/morning-steps-01");
-  const failedTrackPlay = page.getByRole("button", { name: "Reproduzir faixa original" });
+  const failedTrackPlay = page.getByRole("button", { name: "Ouvir faixa" });
   await failedTrackPlay.focus();
   await page.keyboard.press("Enter");
-  await expect(page.locator(".exercise-error[role='alert']")).toContainText("A voz do navegador não conseguiu reproduzir a faixa.");
+  await expect(page.getByRole("alert")).toContainText("A voz do navegador não conseguiu reproduzir a faixa.");
   await expect(failedTrackPlay).toBeEnabled();
   const anonymousContext = await browser.newContext();
   try {
