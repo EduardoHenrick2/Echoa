@@ -1,6 +1,6 @@
 # Echoa execution backlog
 
-This file was created on 2026-12-11 because the requested execution backlog path did not exist. Items below reflect the inspected checkout; they do not reconstruct missing historical status.
+This file was created on 2026-12-11 and updated on 2026-12-14 after reconciling `codex/echoa-tutor-progress` and `origin/codex/echoa-neon-vercel-preview` into `main`. Items below reflect the reconciled `main` branch; they do not reconstruct missing historical status.
 
 ## Next actions
 
@@ -18,5 +18,5 @@ This file was created on 2026-12-11 because the requested execution backlog path
 
 ## Commit boundary
 
-Current isolated worktree: `codex/echoa-tutor-progress`, with continuation work committed locally after the original checkout handoff. It is separate from the original checkout, which still has staged/unstaged Tutor and Agenda WIPs plus the named Tutor stash. The original WIPs and stash remain untouched. Stage only explicit paths, inspect the index before every commit, and never push, merge to `main`, or deploy as part of this backlog.
+Reconciled onto `main` (`git push -u origin main`, GitHub default branch switched to `main`). The separate `codex/echoa-tutor-progress` worktree and its superseded `stash@{0}` were left untouched for safety. Production `/api/v1/health/live` and `/api/v1/health/ready` returned `200 OK` against Neon; hosted auth remains gated (`Echoa__HostedAuth__Enabled=false`) until SMTP, `PublicOrigin`, and `GatewaySecret`/`ECHOA_GATEWAY_SECRET` are configured and validated in Preview first. Stage only explicit paths and inspect the index before every commit.
 

@@ -9,7 +9,7 @@
 5. Run formatting, lint, typecheck, build, focused tests and relevant security/accessibility checks that are configured. Record exact commands/outcomes. Fix failures and re-run.
 6. Request an independent read-only review for meaningful/security-sensitive work. The author agent cannot be its sole reviewer.
 7. Update domain docs/backlog to describe actual implementation and remaining risks.
-8. Inspect status and diff, stage only one independent task, run applicable checks, commit descriptively, verify the hash, and push to `codex/echoa-autonomous-development` when available. One independent task per commit. No `main` push, automatic merge or deployment.
+8. Inspect status and diff, stage only one independent task, run applicable checks, commit descriptively, and verify the hash. `main` is the repository default branch; use feature branches for isolated work when needed. Never force-push or perform unapproved production deployments.
 
 ## PostgreSQL API integration tests
 

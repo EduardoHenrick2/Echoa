@@ -1,8 +1,18 @@
 # Project status
 
-Last audited: 2026-12-12 (America/Sao_Paulo).
+Last audited: 2026-12-14 (America/Sao_Paulo).
 
-## Current continuation audit (2026-12-12)
+## Main branch reconciliation, hosted Neon health, and recent fixes (2026-12-14)
+
+- **Branch reconciliation (`main`):** Integrated the 2D pixel-art redesign, PT-BR/en-US UI localization, admin role foundation, trusted proxy header options, and Tutor/Agenda updates from `codex/echoa-tutor-progress` (`f476d45`) with the Vercel Services + Neon hosted preview configuration (`vercel.json`, `Dockerfile.vercel`, `HostedAuthOptions`, `HostedIdentityEmailSender`, `PersistDataProtectionKeys` EF migration, `echoaUpstream`) from `origin/codex/echoa-neon-vercel-preview` (`81519c8`) onto `main`, and updated `server-ui-language.ts` to also route through `echoaUpstream`. `main` is set as the repository default branch.
+- **Production Neon connectivity verified:** Probing the deployed production deployment (`https://echoa-g51re5cyj-eduardohenrick2s-projects.vercel.app`) via `vercel curl` returned `200 OK` on both `/api/v1/health/live` (`{"status":"ok"}`) and `/api/v1/health/ready` (`{"status":"ready"}`).
+- **Authentication & brand fixes:**
+  - Updated ASP.NET Core Identity `RequiredLength` from `12` to `8` (`apps/api/Echoa.Api/Program.cs`).
+  - Updated `AuthForm` (`apps/web/src/components/auth-form.tsx`) so login does not impose a client-side `minLength`, while registration and password reset enforce `8` characters; distinguished disabled/unavailable hosted auth (`404`/`503` on `/api/echoa/auth/csrf` or auth submit) from actual network failures instead of emitting a misleading local-API error.
+  - Replaced `apps/web/public/brand/echoa-mark.svg` with the corrected orientation matching the approved mark: stylized `E` facing right with cyan-to-violet gradient and three concentric sound-wave arcs radiating right.
+- **Remaining hosted-auth rollout gate:** Vercel Production and Preview already have `ConnectionStrings__Echoa`, `Echoa__HostedAuth__PersistKeysInPostgres=true`, `Echoa__HostedAuth__KeyCertificatePfxBase64`, and `Echoa__HostedAuth__KeyCertificatePassword`. `Echoa__HostedAuth__PublicOrigin`, `Echoa__HostedAuth__GatewaySecret`, `ECHOA_GATEWAY_SECRET`, and transactional SMTP variables (`SmtpHost`, `SmtpPort`, `SmtpUsername`, `SmtpPassword`, `FromAddress`) remain to be configured. Enable `Echoa__HostedAuth__Enabled=true` in Preview first, verify registration, email confirmation, login, logout, and password recovery end-to-end, and then enable in Production.
+
+## Prior continuation audit (2026-12-12)
 
 - Active isolated checkout: `C:\Users\eduar\.codex\worktrees\echoa-tutor-progress\Echoa`, branch `codex/echoa-tutor-progress`. The proxy cache policy, API CSRF regressions, expanded Tutor safety-phrase coverage, and persisted PT-BR/en-US interface localization are committed in local history; the worktree is clean after the latest commit. No push, merge or deployment was made.
 - Original checkout at `C:\Users\eduar\Documents\Codex\2026-12-10\tud\work\Echoa` remains on `codex/echoa-autonomous-development` with its staged/unstaged Tutor and Agenda WIPs intact. `stash@{0}` (`wip tutor progress opt-in before remote sync`) remains present and untouched.
