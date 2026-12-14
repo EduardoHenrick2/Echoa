@@ -14,7 +14,7 @@ test("sign-in view fits all supported viewport sizes and exposes keyboard-access
     await page.goto("/entrar");
     await expect(page.getByRole("heading", { name: "Que bom ter você de volta" })).toBeVisible();
     await expect(page.getByLabel("E-mail")).toBeVisible();
-    await expect(page.getByLabel("Senha")).toHaveAttribute("minlength", "12");
+    await expect(page.getByLabel("Senha")).not.toHaveAttribute("minlength");
     await expect(page.getByRole("button", { name: "Criar conta" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Esqueci minha senha" })).toBeVisible();
     const dimensions = await page.evaluate(() => ({
@@ -37,6 +37,7 @@ test("registration submits the existing CSRF-protected payload and retains the l
 
   await page.goto("/entrar");
   await page.getByRole("button", { name: "Criar conta", exact: true }).click();
+  await expect(page.getByLabel("Senha")).toHaveAttribute("minlength", "8");
   await page.getByLabel("E-mail").fill("student@example.test");
   await page.getByLabel("Como podemos chamar você?").fill("Estudante");
   await page.getByLabel("Senha").fill("Long-Test-Password-42");
@@ -63,6 +64,7 @@ test("password recovery advances through reset code and returns to sign-in", asy
   await page.getByLabel("E-mail").fill("student@example.test");
   await page.getByRole("button", { name: "Enviar instruções" }).click();
   await expect(page.getByRole("heading", { name: "Defina uma nova senha" })).toBeVisible();
+  await expect(page.getByLabel("Senha")).toHaveAttribute("minlength", "8");
   await page.getByLabel("Código de recuperação").fill("test-reset-code");
   await page.getByLabel("Senha").fill("New-Test-Password-43");
   await page.getByRole("button", { name: "Atualizar senha" }).click();
@@ -87,4 +89,25 @@ test("sign-in reports a generic credential failure without dropping the form", a
   await expect(page.getByRole("status")).toHaveText("Não foi possível entrar. Confira seus dados e se o e-mail está confirmado.");
   await expect(page.getByLabel("E-mail")).toHaveValue("student@example.test");
   await expect(page.getByLabel("Senha")).toHaveValue("Wrong-Test-Password-42");
+});
+
+test("disabled hosted auth reports unavailability instead of a local API hint", async ({ page }) => {
+  await page.route("**/api/echoa/auth/csrf", route => route.fulfill({ status: 404 }));
+  await page.goto("/entrar");
+  await page.getByLabel("E-mail").fill("student@example.test");
+  await page.getByLabel("Senha").fill("Short1!");
+  await page.getByRole("button", { name: "Entrar" }).click();
+
+  await expect(page.getByRole("status")).toHaveText("A autenticação está desativada ou indisponível no momento.");
+  await expect(page.getByRole("status")).not.toContainText("API local");
+});
+
+test("real network failure reports a connection error distinct from disabled auth", async ({ page }) => {
+  await page.route("**/api/echoa/auth/csrf", route => route.abort());
+  await page.goto("/entrar");
+  await page.getByLabel("E-mail").fill("student@example.test");
+  await page.getByLabel("Senha").fill("Short1!");
+  await page.getByRole("button", { name: "Entrar" }).click();
+
+  await expect(page.getByRole("status")).toHaveText("Não foi possível conectar à Echoa. Verifique sua conexão e tente novamente.");
 });

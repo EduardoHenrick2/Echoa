@@ -14,17 +14,18 @@ const ENGLISH: UiDictionary = {
   "Defina uma nova senha": "Set a new password", "Entre para continuar aprendendo no seu ritmo.": "Sign in to keep learning at your own pace.",
   "Crie sua conta e monte seu plano de estudos.": "Create your account and build your study plan.", "Vamos enviar instruções para o e-mail cadastrado.": "We’ll send instructions to the email address on your account.",
   "Informe o código recebido e escolha uma nova senha.": "Enter the code you received and choose a new password.", "A autenticação está indisponível agora.": "Sign-in is unavailable right now.",
+  "A autenticação está desativada ou indisponível no momento.": "Authentication is currently disabled or unavailable.",
   "Não foi possível entrar. Confira seus dados e se o e-mail está confirmado.": "Could not sign in. Check your details and confirm that your email address is verified.",
-  "Não foi possível criar a conta. Confira o e-mail e use uma senha com ao menos 12 caracteres, incluindo letras maiúsculas, minúsculas e números.": "Could not create your account. Check the email address and use a password with at least 12 characters, including uppercase and lowercase letters and numbers.",
-  "Não foi possível atualizar a senha. Confira o código e use uma senha com ao menos 12 caracteres.": "Could not update the password. Check the code and use a password with at least 12 characters.",
+  "Não foi possível criar a conta. Confira o e-mail e use uma senha com ao menos 8 caracteres, incluindo letras maiúsculas, minúsculas e números.": "Could not create your account. Check the email address and use a password with at least 8 characters, including uppercase and lowercase letters and numbers.",
+  "Não foi possível atualizar a senha. Confira o código e use uma senha com ao menos 8 caracteres.": "Could not update the password. Check the code and use a password with at least 8 characters.",
   "Se houver uma conta para esse e-mail, as instruções serão enviadas.": "If an account exists for this email address, instructions will be sent.",
-  "Seus dados foram recebidos. Em desenvolvimento, o link de confirmação fica na caixa local em %TEMP%\\echoa-dev-mail.": "Your details have been received. In development, the confirmation link is in the local mailbox at %TEMP%\\echoa-dev-mail.",
-  "Se houver uma conta confirmada, o código foi enviado. Em desenvolvimento, consulte %TEMP%\\echoa-dev-mail.": "If a confirmed account exists, the code has been sent. In development, check %TEMP%\\echoa-dev-mail.",
+  "Seus dados foram recebidos. Confira seu e-mail para confirmar a conta (em desenvolvimento local, consulte %TEMP%\\echoa-dev-mail).": "Your details have been received. Check your email to confirm your account (in local development, check %TEMP%\\echoa-dev-mail).",
+  "Se houver uma conta confirmada, o código foi enviado por e-mail (em desenvolvimento local, consulte %TEMP%\\echoa-dev-mail).": "If a confirmed account exists, the code has been sent by email (in local development, check %TEMP%\\echoa-dev-mail).",
   "Senha atualizada. Entre com sua nova senha.": "Password updated. Sign in with your new password.",
-  "Não foi possível conectar à Echoa. Confira se a API local está em execução.": "Could not connect to Echoa. Check whether the local API is running.",
+  "Não foi possível conectar à Echoa. Verifique sua conexão e tente novamente.": "Could not connect to Echoa. Check your connection and try again.",
   "Voltar para o início": "Back to home", "Início": "Home", "SUA JORNADA NO INGLÊS": "YOUR ENGLISH JOURNEY", "CONTA E ACESSO": "ACCOUNT AND ACCESS",
   "E-mail": "Email", "Como podemos chamar você?": "What should we call you?", "Código de recuperação": "Recovery code", "Senha": "Password",
-  "Use ao menos 12 caracteres. Cadastro e recuperação são oferecidos pela API de desenvolvimento.": "Use at least 12 characters. Registration and recovery are provided by the development API.",
+  "Use ao menos 8 caracteres, incluindo letras maiúsculas, minúsculas e números.": "Use at least 8 characters, including uppercase and lowercase letters and numbers.",
   "Processando…": "Processing…", "Esqueci minha senha": "Forgot password?", "Voltar ao login": "Back to sign in",
   "Sua senha é enviada somente ao endpoint de autenticação da Echoa e não fica salva em armazenamento persistente do navegador.": "Your password is sent only to Echoa’s authentication endpoint and is not stored in persistent browser storage.",
 };
@@ -68,7 +69,12 @@ export default function AuthForm() {
     setMessage("");
     try {
       const tokenResponse = await fetch("/api/echoa/auth/csrf", { cache: "no-store" });
-      if (!tokenResponse.ok) throw new Error("A autenticação está indisponível agora.");
+      if (!tokenResponse.ok) {
+        setMessage(tokenResponse.status === 404 || tokenResponse.status === 503
+          ? "A autenticação está desativada ou indisponível no momento."
+          : "A autenticação está indisponível agora.");
+        return;
+      }
       const { requestToken } = (await tokenResponse.json()) as { requestToken: string };
       const endpoint = mode === "login"
         ? "/api/echoa/auth/login?useCookies=true"
@@ -85,11 +91,15 @@ export default function AuthForm() {
       });
 
       if (!response.ok) {
+        if (response.status === 404 || response.status === 503) {
+          setMessage("A autenticação está desativada ou indisponível no momento.");
+          return;
+        }
         setMessage(mode === "login"
           ? "Não foi possível entrar. Confira seus dados e se o e-mail está confirmado."
           : mode === "register"
-            ? "Não foi possível criar a conta. Confira o e-mail e use uma senha com ao menos 12 caracteres, incluindo letras maiúsculas, minúsculas e números."
-            : mode === "setPassword" ? "Não foi possível atualizar a senha. Confira o código e use uma senha com ao menos 12 caracteres."
+            ? "Não foi possível criar a conta. Confira o e-mail e use uma senha com ao menos 8 caracteres, incluindo letras maiúsculas, minúsculas e números."
+            : mode === "setPassword" ? "Não foi possível atualizar a senha. Confira o código e use uma senha com ao menos 8 caracteres."
               : "Se houver uma conta para esse e-mail, as instruções serão enviadas.");
         return;
       }
@@ -99,16 +109,16 @@ export default function AuthForm() {
         return;
       }
       if (mode === "register") {
-        setMessage("Seus dados foram recebidos. Em desenvolvimento, o link de confirmação fica na caixa local em %TEMP%\\echoa-dev-mail.");
+        setMessage("Seus dados foram recebidos. Confira seu e-mail para confirmar a conta (em desenvolvimento local, consulte %TEMP%\\echoa-dev-mail).");
       } else if (mode === "reset") {
         setMode("setPassword");
-        setMessage("Se houver uma conta confirmada, o código foi enviado. Em desenvolvimento, consulte %TEMP%\\echoa-dev-mail.");
+        setMessage("Se houver uma conta confirmada, o código foi enviado por e-mail (em desenvolvimento local, consulte %TEMP%\\echoa-dev-mail).");
       } else {
         setMode("login"); setPassword(""); setResetCode("");
         setMessage("Senha atualizada. Entre com sua nova senha.");
       }
     } catch {
-      setMessage("Não foi possível conectar à Echoa. Confira se a API local está em execução.");
+      setMessage("Não foi possível conectar à Echoa. Verifique sua conexão e tente novamente.");
     } finally {
       setIsBusy(false);
     }
@@ -139,8 +149,8 @@ export default function AuthForm() {
           </>}
           {mode !== "reset" && <>
             <label htmlFor="password">{t("Senha")}</label>
-            <input id="password" type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} minLength={12} required value={password} onChange={event => setPassword(event.target.value)} />
-            <small className={styles.passwordNote}>{t("Use ao menos 12 caracteres. Cadastro e recuperação são oferecidos pela API de desenvolvimento.")}</small>
+            <input id="password" type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} minLength={mode === "login" ? undefined : 8} required value={password} onChange={event => setPassword(event.target.value)} />
+            {mode !== "login" && <small className={styles.passwordNote}>{t("Use ao menos 8 caracteres, incluindo letras maiúsculas, minúsculas e números.")}</small>}
           </>}
           <PixelButton type="submit" className={styles.submit} disabled={isBusy}>
             {isBusy ? <><LoaderCircle className={styles.spinner} size={17} aria-hidden="true" /> {t("Processando…")}</> : <>{t(labels[mode])} <ArrowRight className={styles.submitArrow} size={15} /></>}
