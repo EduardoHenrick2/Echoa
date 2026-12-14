@@ -38,6 +38,18 @@ if (isolatedPreviewBranch && builder.Configuration.GetValue<bool>("EchoaPreviewP
     });
 }
 
+if (builder.Configuration.GetValue<bool>("EchoaOwnerAccess:Enabled"))
+{
+    builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+    {
+        ["Echoa:HostedAuth:Enabled"] = "true",
+        ["Echoa:HostedAuth:OwnerLoginOnly"] = "true",
+        ["Echoa:HostedAuth:PublicOrigin"] = "https://echoa-two.vercel.app",
+        ["Echoa:HostedAuth:OwnerEmail"] = builder.Configuration["EchoaOwnerAccess:Email"],
+        ["Echoa:HostedAuth:GatewaySecret"] = builder.Configuration["EchoaOwnerAccess:GatewaySecret"],
+    });
+}
+
 builder.Logging.ClearProviders();
 builder.Logging.AddJsonConsole(options => options.JsonWriterOptions = new JsonWriterOptions { Indented = false });
 builder.Logging.AddFilter("Microsoft.AspNetCore.Identity", LogLevel.Warning);
@@ -140,7 +152,10 @@ if (!builder.Environment.IsDevelopment())
             (isolatedPreviewBranch && options.PreviewLoginUntil is not null && options.HasIsolatedPreviewDatabase(
                 builder.Configuration["VERCEL_ENV"], builder.Configuration.GetConnectionString("Echoa"))),
             "Preview sign-in requires a Vercel Preview deployment, the isolated preview database and an expiry.")
-        .Validate(options => !options.Enabled || options.PreviewLoginOnly || options.HasSmtpSettings(), "Echoa:HostedAuth SMTP configuration is incomplete.")
+        .Validate(options => !options.Enabled || !options.OwnerLoginOnly ||
+            options.HasOwnerLoginSettings(builder.Configuration["VERCEL_ENV"], builder.Configuration.GetConnectionString("Echoa")),
+            "Owner sign-in requires the Echoa production origin, production database, verified configuration and persistent keys.")
+        .Validate(options => !options.Enabled || options.PreviewLoginOnly || options.OwnerLoginOnly || options.HasSmtpSettings(), "Echoa:HostedAuth SMTP configuration is incomplete.")
         .ValidateOnStart();
     builder.Services.AddOptions<KeyManagementOptions>().Configure<IOptions<HostedAuthOptions>, ILoggerFactory>(
         (keys, hosted, logs) =>
@@ -173,6 +188,7 @@ var hostedSettings = !app.Environment.IsDevelopment()
     : null;
 var hostedAuth = hostedSettings?.Enabled == true;
 var previewLoginOnly = hostedAuth && hostedSettings!.PreviewLoginOnly;
+var ownerLoginOnly = hostedAuth && hostedSettings!.OwnerLoginOnly;
 var hostedGatewayDigest = hostedSettings is { Enabled: true }
     ? SHA256.HashData(Encoding.UTF8.GetBytes(hostedSettings.GatewaySecret))
     : null;
@@ -190,6 +206,9 @@ if (hostedGatewayDigest is not null)
                 context.Response.StatusCode = StatusCodes.Status404NotFound;
                 return;
             }
+            // The server-only gateway accepts HTTPS service bindings. Vercel terminates
+            // TLS before the container; never trust a browser-provided forwarding header.
+            if (ownerLoginOnly) context.Request.Scheme = "https";
             if (previewLoginOnly && DateTimeOffset.UtcNow >= hostedSettings!.PreviewLoginUntil!.Value)
             {
                 context.Response.Headers.CacheControl = "no-store";
@@ -228,7 +247,7 @@ app.Use(async (context, next) =>
         context.Response.Headers["Referrer-Policy"] = "no-referrer";
         // The browser uses first-party cookies. Do not expose unused bearer or Identity-management routes.
         var normalizedAuthPath = authPath.Value?.TrimEnd('/').ToLowerInvariant();
-        if (previewLoginOnly && normalizedAuthPath is not ("/csrf" or "/login" or "/logout"))
+        if ((previewLoginOnly || ownerLoginOnly) && normalizedAuthPath is not ("/csrf" or "/login" or "/logout"))
         {
             context.Response.StatusCode = StatusCodes.Status404NotFound;
             return;
@@ -279,42 +298,64 @@ if (app.Environment.IsDevelopment() || hostedAuth)
         await signIn.SignOutAsync();
         return Results.Ok();
     }).RequireAuthorization().WithName("LogoutLearner").WithTags("Authentication");
-    auth.MapPost("/register", async (
-        RegisterLearnerRequest request, UserManager<EchoaUser> users,
-        IEmailSender<EchoaUser> emailSender, HttpRequest httpRequest) =>
+    if (ownerLoginOnly)
     {
-        var email = request.Email?.Trim();
-        var displayName = request.DisplayName?.Trim();
-        if (string.IsNullOrWhiteSpace(email) || email.Length > 256
-            || string.IsNullOrWhiteSpace(displayName) || displayName.Length > 100
-            || request.PreferredUiLanguage is not ("pt-BR" or "en-US"))
-            return Results.ValidationProblem(new Dictionary<string, string[]>
-            {
-                ["profile"] = ["Informe e-mail válido, nome de 1 a 100 caracteres e idioma de interface suportado."]
-            });
-
-        if (await users.FindByEmailAsync(email) is not null)
-            return Results.Ok(); // keep duplicate-account responses indistinguishable
-
-        var learner = new EchoaUser
+        auth.MapPost("/login", async (
+            Microsoft.AspNetCore.Identity.Data.LoginRequest request,
+            SignInManager<EchoaUser> signIn,
+            UserManager<EchoaUser> users) =>
         {
-            UserName = email, Email = email, DisplayName = displayName,
-            PreferredUiLanguage = request.PreferredUiLanguage, LearningLanguage = "en"
-        };
-        var result = await users.CreateAsync(learner, request.Password ?? string.Empty);
-        if (!result.Succeeded)
-            return Results.ValidationProblem(result.Errors.GroupBy(error => error.Code)
-                .ToDictionary(group => group.Key, group => group.Select(error => error.Description).ToArray()));
+            if (string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrEmpty(request.Password) ||
+                request.Email.Length > 256 || request.Password.Length > 256 ||
+                !string.Equals(users.NormalizeEmail(request.Email.Trim()), users.NormalizeEmail(hostedSettings!.OwnerEmail),
+                    StringComparison.Ordinal))
+                return Results.Unauthorized();
+            var owner = await users.FindByEmailAsync(hostedSettings.OwnerEmail);
+            if (owner is null) return Results.Unauthorized();
+            var result = await signIn.PasswordSignInAsync(owner, request.Password,
+                isPersistent: false, lockoutOnFailure: true);
+            return result.Succeeded ? Results.Ok() : Results.Unauthorized();
+        }).WithName("LoginOwner").WithTags("Authentication");
+    }
+    else
+    {
+        auth.MapPost("/register", async (
+            RegisterLearnerRequest request, UserManager<EchoaUser> users,
+            IEmailSender<EchoaUser> emailSender, HttpRequest httpRequest) =>
+        {
+            var email = request.Email?.Trim();
+            var displayName = request.DisplayName?.Trim();
+            if (string.IsNullOrWhiteSpace(email) || email.Length > 256
+                || string.IsNullOrWhiteSpace(displayName) || displayName.Length > 100
+                || request.PreferredUiLanguage is not ("pt-BR" or "en-US"))
+                return Results.ValidationProblem(new Dictionary<string, string[]>
+                {
+                    ["profile"] = ["Informe e-mail válido, nome de 1 a 100 caracteres e idioma de interface suportado."]
+                });
 
-        var code = await users.GenerateEmailConfirmationTokenAsync(learner);
-        var encodedCode = Microsoft.AspNetCore.WebUtilities.WebEncoders.Base64UrlEncode(System.Text.Encoding.UTF8.GetBytes(code));
-        var confirmationLink = Microsoft.AspNetCore.WebUtilities.QueryHelpers.AddQueryString(
-            $"{httpRequest.Scheme}://{httpRequest.Host}/api/v1/auth/confirmEmail",
-            new Dictionary<string, string?> { ["userId"] = learner.Id.ToString(), ["code"] = encodedCode });
-        await emailSender.SendConfirmationLinkAsync(learner, email, confirmationLink);
-        return Results.Ok();
-    }).WithOrder(-1).WithName("RegisterLearner").WithTags("Authentication");
-    auth.MapIdentityApi<EchoaUser>();
+            if (await users.FindByEmailAsync(email) is not null)
+                return Results.Ok(); // keep duplicate-account responses indistinguishable
+
+            var learner = new EchoaUser
+            {
+                UserName = email, Email = email, DisplayName = displayName,
+                PreferredUiLanguage = request.PreferredUiLanguage, LearningLanguage = "en"
+            };
+            var result = await users.CreateAsync(learner, request.Password ?? string.Empty);
+            if (!result.Succeeded)
+                return Results.ValidationProblem(result.Errors.GroupBy(error => error.Code)
+                    .ToDictionary(group => group.Key, group => group.Select(error => error.Description).ToArray()));
+
+            var code = await users.GenerateEmailConfirmationTokenAsync(learner);
+            var encodedCode = Microsoft.AspNetCore.WebUtilities.WebEncoders.Base64UrlEncode(System.Text.Encoding.UTF8.GetBytes(code));
+            var confirmationLink = Microsoft.AspNetCore.WebUtilities.QueryHelpers.AddQueryString(
+                $"{httpRequest.Scheme}://{httpRequest.Host}/api/v1/auth/confirmEmail",
+                new Dictionary<string, string?> { ["userId"] = learner.Id.ToString(), ["code"] = encodedCode });
+            await emailSender.SendConfirmationLinkAsync(learner, email, confirmationLink);
+            return Results.Ok();
+        }).WithOrder(-1).WithName("RegisterLearner").WithTags("Authentication");
+        auth.MapIdentityApi<EchoaUser>();
+    }
 }
 else
 {

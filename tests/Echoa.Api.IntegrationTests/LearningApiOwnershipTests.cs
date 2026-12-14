@@ -79,6 +79,25 @@ public sealed class LearningApiOwnershipTests
             $"Host=localhost;Database={database};Username={role}"));
     }
 
+    [Theory]
+    [InlineData("production", "echoa", "echoa_runtime", "owner@echoa.example", "https://echoa-two.vercel.app", true, false, true)]
+    [InlineData("preview", "echoa", "echoa_runtime", "owner@echoa.example", "https://echoa-two.vercel.app", true, false, false)]
+    [InlineData("production", "echoa_preview", "echoa_preview_runtime", "owner@echoa.example", "https://echoa-two.vercel.app", true, false, false)]
+    [InlineData("production", "echoa", "echoa_runtime", "", "https://echoa-two.vercel.app", true, false, false)]
+    [InlineData("production", "echoa", "echoa_runtime", "owner@echoa.example", "http://echoa-two.vercel.app", true, false, false)]
+    [InlineData("production", "echoa", "echoa_runtime", "owner@echoa.example", "https://echoa-two.vercel.app", false, false, false)]
+    [InlineData("production", "echoa", "echoa_runtime", "owner@echoa.example", "https://echoa-two.vercel.app", true, true, false)]
+    public void OwnerLoginOnly_RequiresPinnedProductionConfiguration(string environment, string database,
+        string role, string email, string origin, bool persist, bool preview, bool allowed)
+    {
+        var options = new Echoa.Api.HostedAuthOptions
+        {
+            OwnerEmail = email, PublicOrigin = origin, PersistKeysInPostgres = persist, PreviewLoginOnly = preview,
+        };
+        Assert.Equal(allowed, options.HasOwnerLoginSettings(environment,
+            $"Host=localhost;Database={database};Username={role}"));
+    }
+
     [Fact]
     public void HostedAuthEnabled_RejectsMissingDeploymentConfiguration()
     {

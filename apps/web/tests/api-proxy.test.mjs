@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { NextRequest } from "next/server.js";
-import { DELETE, GET } from "../src/app/api/echoa/[...path]/route.ts";
+import { DELETE, GET, POST } from "../src/app/api/echoa/[...path]/route.ts";
 
 function configureApiUrl(t) {
   const previous = process.env.ECHOA_API_URL;
@@ -113,4 +113,24 @@ test("paused hosted auth returns a no-store error and no session or token", asyn
   assert.deepEqual(await response.json(), { error: "auth_not_enabled" });
   assert.equal(response.headers.get("cache-control"), "no-store");
   assert.equal(response.headers.get("set-cookie"), null);
+});
+
+test("owner-only mode blocks public signup, confirmation and recovery before forwarding", async (t) => {
+  t.mock.method(globalThis, "fetch", async () => assert.fail("Unexpected upstream call"));
+  const before = [process.env.VERCEL_ENV, process.env.ECHOA_OWNER_LOGIN_ONLY];
+  process.env.VERCEL_ENV = "production";
+  process.env.ECHOA_OWNER_LOGIN_ONLY = "true";
+  t.after(() => {
+    for (const [i, key] of ["VERCEL_ENV", "ECHOA_OWNER_LOGIN_ONLY"].entries()) {
+      if (before[i] === undefined) delete process.env[key];
+      else process.env[key] = before[i];
+    }
+  });
+  for (const action of ["register", "resendConfirmationEmail", "forgotPassword", "resetPassword", "confirmEmail", "refresh"]) {
+    const method = action === "confirmEmail" ? "GET" : "POST";
+    const req = new NextRequest("https://echoa-two.vercel.app/api/echoa/auth/" + action, { method });
+    const res = await (method === "GET" ? GET : POST)(req, { params: Promise.resolve({ path: ["auth", action] }) });
+    assert.equal(res.status, 404);
+    assert.equal(res.headers.get("cache-control"), "no-store");
+  }
 });

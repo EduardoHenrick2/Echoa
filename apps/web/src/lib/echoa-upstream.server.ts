@@ -7,6 +7,10 @@ export function echoaPreviewLoginOnly() {
     && process.env.ECHOA_PREVIEW_PILOT_ENABLED === "true";
 }
 
+export function echoaOwnerLoginOnly() {
+  return process.env.VERCEL_ENV === "production" && process.env.ECHOA_OWNER_LOGIN_ONLY === "true";
+}
+
 export function echoaUpstream(path: string, initialHeaders?: HeadersInit) {
   const apiBaseUrl = process.env.ECHOA_API_URL;
   if (!apiBaseUrl || !path.startsWith("/api/v1/")) return null;
@@ -21,7 +25,8 @@ export function echoaUpstream(path: string, initialHeaders?: HeadersInit) {
     headers.delete("X-Echoa-Gateway");
     const gatewaySecret = echoaPreviewLoginOnly()
       ? process.env.ECHOA_PREVIEW_PILOT_GATEWAY_SECRET
-      : process.env.ECHOA_GATEWAY_SECRET;
+      : echoaOwnerLoginOnly() ? process.env.ECHOA_OWNER_GATEWAY_SECRET : process.env.ECHOA_GATEWAY_SECRET;
+    if (echoaOwnerLoginOnly() && !gatewaySecret) return null;
     if (gatewaySecret) {
       if (url.protocol !== "https:") return null;
       headers.set("X-Echoa-Gateway", gatewaySecret);

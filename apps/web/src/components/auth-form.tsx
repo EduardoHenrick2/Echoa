@@ -14,7 +14,10 @@ const labels: Record<FormMode, string> = {
   setPassword: "Atualizar senha",
 };
 
-export default function AuthForm({ previewLoginOnly = false }: { previewLoginOnly?: boolean }) {
+export default function AuthForm({ previewLoginOnly = false, ownerLoginOnly = false }: {
+  previewLoginOnly?: boolean;
+  ownerLoginOnly?: boolean;
+}) {
   const [mode, setMode] = useState<FormMode>("login");
   const [email, setEmail] = useState("");
   const [displayName, setDisplayName] = useState("");
@@ -57,7 +60,9 @@ export default function AuthForm({ previewLoginOnly = false }: { previewLoginOnl
 
       if (!response.ok) {
         setMessage(mode === "login"
-          ? "Não foi possível entrar. Confira seus dados e se o e-mail está confirmado."
+          ? (ownerLoginOnly
+            ? "Não foi possível entrar. Confira seu e-mail e sua senha."
+            : "Não foi possível entrar. Confira seus dados e se o e-mail está confirmado.")
           : mode === "register"
             ? "Não foi possível criar a conta. Confira o e-mail e use uma senha com ao menos 12 caracteres, incluindo letras maiúsculas, minúsculas e números."
             : mode === "setPassword" ? "Não foi possível atualizar a senha. Confira o código e use uma senha com ao menos 12 caracteres."
@@ -109,7 +114,7 @@ export default function AuthForm({ previewLoginOnly = false }: { previewLoginOnl
           </button>
         </form>
 
-        {previewLoginOnly ? <p className="auth-description">Use a conta de teste fornecida para esta prévia.</p> : <div className="auth-options">
+        {ownerLoginOnly ? <p className="auth-description">Acesso privado. Cadastro público desativado.</p> : previewLoginOnly ? <p className="auth-description">Use a conta de teste fornecida para esta prévia.</p> : <div className="auth-options">
           {mode === "login" ? <>
             <button type="button" onClick={() => { setMode("register"); setMessage(""); }}>Criar conta</button>
             <button type="button" onClick={() => { setMode("reset"); setMessage(""); }}>Esqueci minha senha</button>

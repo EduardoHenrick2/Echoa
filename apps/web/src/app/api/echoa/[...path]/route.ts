@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { echoaUpstream } from "../../../../lib/echoa-upstream.server.ts";
+import { echoaOwnerLoginOnly, echoaUpstream } from "../../../../lib/echoa-upstream.server.ts";
 
 type RouteContext = { params: Promise<{ path: string[] }> };
 
@@ -41,6 +41,10 @@ async function proxy(request: NextRequest, context: RouteContext) {
   const { path } = await context.params;
   const route = path.join("/");
   if (!isAllowed(route, request.method)) return new Response(null, { status: 404 });
+  if (echoaOwnerLoginOnly() && route.startsWith("auth/") &&
+      route !== "auth/csrf" && route !== "auth/login" && route !== "auth/logout") {
+    return new Response(null, { status: 404, headers: { "cache-control": "no-store" } });
+  }
 
   const target = echoaUpstream(`/api/v1/${route}${request.nextUrl.search}`);
   if (!target) return Response.json({ error: "api_not_configured" }, { status: 503 });

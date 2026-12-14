@@ -6,6 +6,8 @@ namespace Echoa.Api;
 public sealed class HostedAuthOptions
 {
     public bool Enabled { get; set; }
+    public bool OwnerLoginOnly { get; set; }
+    public string OwnerEmail { get; set; } = "";
     public bool PreviewLoginOnly { get; set; }
     public DateTimeOffset? PreviewLoginUntil { get; set; }
     public string GatewaySecret { get; set; } = "";
@@ -39,6 +41,20 @@ public sealed class HostedAuthOptions
         {
             var connection = new NpgsqlConnectionStringBuilder(connectionString);
             return connection.Database == "echoa_preview" && connection.Username == "echoa_preview_runtime";
+        }
+        catch (ArgumentException) { return false; }
+    }
+
+    public bool HasOwnerLoginSettings(string? environment, string? connectionString)
+    {
+        if (environment != "production" || PreviewLoginOnly || !PersistKeysInPostgres ||
+            !string.Equals(PublicOrigin, "https://echoa-two.vercel.app", StringComparison.Ordinal) ||
+            !MailAddress.TryCreate(OwnerEmail, out var owner) || owner.Address != OwnerEmail ||
+            string.IsNullOrWhiteSpace(connectionString)) return false;
+        try
+        {
+            var connection = new NpgsqlConnectionStringBuilder(connectionString);
+            return connection.Database == "echoa" && connection.Username == "echoa_runtime";
         }
         catch (ArgumentException) { return false; }
     }
