@@ -1,13 +1,4 @@
-.shell{
-  min-height:100vh;
-  background:
-    radial-gradient(circle at 18% 14%, rgba(33, 226, 230, 0.12), transparent 38%),
-    radial-gradient(circle at 84% 18%, rgba(140, 124, 255, 0.14), transparent 42%),
-    linear-gradient(rgba(33, 226, 230, 0.03) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(33, 226, 230, 0.03) 1px, transparent 1px),
-    var(--bg);
-  background-size:auto, auto, 24px 24px, 24px 24px, auto;
-}
+.shell{min-height:100vh;background:var(--bg)}
 .topbar{
   position:sticky;
   top:0;
@@ -19,8 +10,7 @@
   gap:12px;
   padding:0 clamp(16px,4vw,40px);
   border-bottom:1px solid var(--line-bright);
-  background:rgba(8, 12, 29, 0.94);
-  backdrop-filter:blur(8px);
+  background:var(--bg);
 }
 .brand{display:flex;align-items:center;gap:9px;color:var(--text);font-size:23px;font-weight:800;letter-spacing:-.04em}
 .content{
