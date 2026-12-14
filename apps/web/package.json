@@ -10,7 +10,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "node --test",
     "test:e2e": "playwright test",
-    "test:e2e:authenticated": "playwright test --workers=1 e2e/activity-session.spec.ts e2e/speaking-audio.spec.ts e2e/authenticated-flow.spec.ts --grep @authenticated"
+    "test:e2e:authenticated": "playwright test e2e/activity-session.spec.ts e2e/speaking-audio.spec.ts --grep @authenticated && playwright test e2e/authenticated-flow.spec.ts --grep @authenticated"
   },
   "dependencies": {
     "lucide-react": "1.89.0",
