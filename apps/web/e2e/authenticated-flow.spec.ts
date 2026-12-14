@@ -290,6 +290,8 @@ test("authenticated synthetic learner completes the browser-to-API flow @authent
   await resetSyntheticPassword(page, demoPassword!);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/entrar");
+  await expect(page.getByRole("heading", { name: "Que bom ter você de volta" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Voltar" })).toBeVisible();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Voltar" })).toBeFocused();
   await page.keyboard.press("Tab");
