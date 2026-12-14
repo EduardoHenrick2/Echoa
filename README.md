@@ -1,45 +1,89 @@
-# Echoa
+<p align="center">
+  <img src="apps/web/public/brand/echoa-mark.svg" alt="Logo da Echoa" width="72" height="72" />
+</p>
 
-Plataforma adaptativa para aprender inglês conectando **Listening**, **Speaking**, **Reading**, **Writing**, **Grammar** e **Vocabulary** em uma jornada contínua, com identidade visual 2D em pixel art e suporte a interface em `pt-BR` e `en-US`.
+<h1 align="center">Echoa</h1>
+
+<p align="center">
+  <strong>Learn through every sound</strong><br />
+  Plataforma adaptativa para aprender inglês conectando Listening, Speaking, Reading, Writing, Grammar e Vocabulary em uma jornada contínua.
+</p>
+
+<p align="center">
+  <a href="https://github.com/EduardoHenrick2/Echoa/actions/workflows/ci.yml">
+    <img src="https://github.com/EduardoHenrick2/Echoa/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI" />
+  </a>
+  <img src="https://img.shields.io/badge/.NET-10%20LTS-512BD4?logo=dotnet&logoColor=white" alt=".NET 10 LTS" />
+  <img src="https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white" alt="Next.js 16" />
+  <img src="https://img.shields.io/badge/PostgreSQL-18-4169E1?logo=postgresql&logoColor=white" alt="PostgreSQL 18" />
+  <img src="https://img.shields.io/badge/Vercel-Services-000000?logo=vercel&logoColor=white" alt="Vercel Services" />
+</p>
+
+---
+
+## Sobre o sistema
+
+A **Echoa** organiza o estudo de inglês em torno de evidências reais de aprendizagem, prática guiada e música contextual. O aluno acompanha seu progresso diário e semanal no Dashboard, executa lições curtas de todas as competências, revisa vocabulário com repetição espaçada, pratica compreensão auditiva com letras sincronizadas e interage com um tutor local determinístico — mantendo a evolução linguística separada de recompensas de jogo.
+
+### Website e hospedagem
+
+- **URL de produção (Vercel):** [https://echoa-eduardohenrick2s-projects.vercel.app](https://echoa-eduardohenrick2s-projects.vercel.app)
+- **Região e infraestrutura:** Vercel Services (`web` Next.js + `api` container ASP.NET Core em `gru1` / São Paulo) conectados ao **PostgreSQL Neon** (schema privado `echoa`).
+- **Proteção e estado atual:** o ambiente hospedado utiliza **Vercel Deployment Protection** e mantém o cadastro público (`Echoa__HostedAuth__Enabled`) desligado até a configuração final de SMTP transacional, `PublicOrigin` e `GatewaySecret`/`ECHOA_GATEWAY_SECRET`. Os endpoints `/api/v1/health/live` e `/api/v1/health/ready` respondem `200 OK` conectados ao Neon.
 
 ---
 
 ## Princípios do produto
 
-- **Evidência separada de gamificação:** XP, sequência diária (`streak`), nível de jogo e conquistas são armazenados separadamente das estimativas provisórias de proficiência.
-- **Dashboard focado na jornada:** o painel inicial exibe plano do dia, resumo de evolução, competências e insight da Echoa — sem player de música nem imagens de artistas (regra explícita de escopo; música pertence a `/musicas`).
-- **Direitos e privacidade por camada:** áudio, letras, sincronização, tradução e processamento por IA possuem metadados de direitos separados; o catálogo atual usa conteúdo original da Echoa.
-- **Sem envio automático para terceiros:** o Tutor IA atual usa um provedor determinístico local e o Speaking grava apenas localmente no navegador (sem upload de áudio). Integrações externas (SMTP de produção, provedores de IA/STT/TTS, catálogos musicais e Rastro) são habilitadas apenas com configuração e aprovação explícitas.
+- **Evidência separada de gamificação:** XP, sequência diária (`streak`), nível de jogo e conquistas ficam isolados das estimativas provisórias de proficiência (`adaptive-v1`).
+- **Dashboard focado na jornada:** o painel inicial exibe plano diário, jornada, estimativa de fluência, competências e insight da Echoa — **sem player de música nem imagens de artistas** (experiências musicais pertencem exclusivamente a `/musicas`).
+- **Direitos e privacidade por camada:** áudio, letras, sincronização, tradução e processamento por IA carregam metadados de direitos separados; o catálogo atual utiliza conteúdo original da Echoa.
+- **Privacidade por padrão:** o Tutor IA usa provedor determinístico local, respostas de atividades não são armazenadas após a avaliação e gravações de Speaking ficam apenas na memória do navegador (sem upload). Integrações externas (SMTP de produção, LLMs/STT/TTS, catálogos musicais e Rastro) exigem configuração e aprovação explícitas.
+- **Identidade visual 2D em pixel art:** tema noturno em azul-marinho e ciano com componentes acessíveis, suporte a `prefers-reduced-motion` e idioma de interface configurável (`pt-BR` e `en-US`).
+
+---
+
+## Arquitetura
+
+```mermaid
+flowchart LR
+  Browser[Navegador do Aluno] -->|HTTPS mesma origem| Web[Next.js Web App + BFF /api/echoa]
+  Web -->|ECHOA_API_URL + X-Echoa-Gateway| API[ASP.NET Core Modular Monolith]
+  API --> App[Echoa.Application]
+  App --> Domain[Echoa.Domain]
+  App --> Infra[Echoa.Infrastructure / EF Core 10]
+  Infra --> DB[(PostgreSQL 18 / Neon)]
+  Infra -. habilitado via configuração .-> SMTP[SMTP Transacional]
+  API -. contrato futuro somente leitura .-> Rastro[Rastro]
+```
+
+### Stack tecnológica
+
+| Camada | Tecnologia | Observações |
+|---|---|---|
+| **Frontend & BFF** | Next.js 16.5, React 19, TypeScript, Tailwind CSS v4, CSS Modules, Lucide | Proxy BFF em `/api/echoa/[...path]` + `echoaUpstream` para Server Components |
+| **Backend** | ASP.NET Core (.NET 10 LTS), C#, OpenAPI | Monólito modular com ASP.NET Core Identity, cookies `HttpOnly` e CSRF (`X-CSRF-TOKEN`) |
+| **Persistência** | PostgreSQL 18, EF Core 10 LTS, Npgsql | Schema dedicado, migrações versionadas e chaves Data Protection persistidas no banco |
+| **Qualidade** | Node `node --test`, xUnit, Playwright, `@axe-core/playwright` | Suíte unitária, TestServer, integração PostgreSQL isolada, acessibilidade e E2E |
+| **Deploy** | Vercel Services (`vercel.json`) + Docker (`Dockerfile.vercel`) + Neon | Região `gru1`, container não-root para a API e proteção por gateway |
 
 ---
 
 ## Módulos implementados
 
-| Rota / Área | Descrição |
-|---|---|
-| `/` (Dashboard) | Saudação, jornada visual, estimativa de fluência atual, competências, plano diário adaptativo e insight da Echoa (com prévia demonstrativa apenas em `Development`). |
-| `/entrar` (Autenticação) | Login, cadastro, recuperação por código e redefinição de senha via cookies `HttpOnly` e proteção CSRF (`X-CSRF-TOKEN`). |
-| `/licoes` e `/licoes/[activityCode]` | Catálogo e sessões de Listening, Reading, Writing, Grammar, Vocabulary e prática guiada de Speaking. |
-| `/agenda` | Plano semanal de estudos em UTC com retomada direta das atividades do dia. |
-| `/vocabulario` | Baralho pessoal de vocabulário com repetição espaçada determinística e fila de revisão. |
-| `/musicas` e `/musicas/[trackCode]` | Experiência musical com faixa original da Echoa, síntese local, destaque por verso, exercício cloze e salvamento de vocabulário. |
-| `/tutor` | Simulações locais em 3 etapas com limites de entrada, proteção contra prompt-extraction e personalização opt-in via progresso recente. |
-| `/evolucao` | Histórico de 8 semanas, confiança por competência e evidências pontuadas (sem armazenar texto bruto de respostas). |
-| `/metas` | Metas semanais configuráveis de minutos por dia e dias ativos. |
-| `/conquistas` | Marcos de gamificação (atividades, sequências e XP) desbloqueados de forma idempotente. |
-| `/perfil` | Preferências do aprendiz (`pt-BR` / `en-US`), exportação JSON privada (`/api/v1/me/export`) e exclusão de conta confirmada por senha. |
-
----
-
-## Arquitetura e stack
-
-- **Frontend (`apps/web`):** Next.js 16, React 19, TypeScript, CSS Modules + Tailwind CSS v4. O navegador conversa apenas com a mesma origem via BFF em `/api/echoa/[...path]` e Server Components usando `echoaUpstream`.
-- **Backend (`apps/api/Echoa.Api` + `src/`):** ASP.NET Core (.NET 10 LTS) organizado em monólito modular:
-  - `src/Echoa.Domain` — regras de domínio, pontuação, repetição espaçada e gamificação.
-  - `src/Echoa.Application` — casos de uso, catálogos originais, estimador adaptativo (`adaptive-v1`), planejador diário e provedor local do Tutor.
-  - `src/Echoa.Infrastructure` — EF Core 10 LTS, PostgreSQL (Npgsql), ASP.NET Core Identity, persistência de chaves Data Protection e adaptador de e-mail local.
-- **Banco de dados:** PostgreSQL 18 (local via Docker Compose na porta `55432`/`5433` ou **Neon** em produção/preview no schema privado `echoa`).
-- **Hospedagem (`vercel.json` + `Dockerfile.vercel`):** Vercel Services (`web` Next.js + `api` container ASP.NET Core em `gru1`), com binding privado `ECHOA_API_URL` e proteção opcional por cabeçalho `X-Echoa-Gateway`.
+| Rota | Módulo | Funcionalidades principais |
+|---|---|---|
+| `/` | **Dashboard** | Saudação, jornada visual, estimativa de fluência atual, competências, plano diário adaptativo e insight da Echoa (com prévia demonstrativa em `Development`). |
+| `/entrar` | **Autenticação** | Login (sem trava de tamanho na entrada), cadastro e redefinição de senha (mínimo de 8 caracteres), recuperação por código, proteção CSRF e distinção clara entre auth desativada e falha de rede. |
+| `/licoes` e `/licoes/[activityCode]` | **Lições & Speaking** | Catálogo e sessões de Listening, Reading, Writing, Grammar, Vocabulary e prática guiada *repeat-after-me* de Speaking com gravação local opcional. |
+| `/agenda` | **Agenda** | Plano semanal de estudos em UTC com acompanhamento por dia e retomada direta das atividades de hoje. |
+| `/vocabulario` | **Vocabulário** | Baralho pessoal com criação de cards, revelação de significado, fila pendente e repetição espaçada determinística. |
+| `/musicas` e `/musicas/[trackCode]` | **Músicas** | Catálogo original da Echoa, síntese instrumental local, leitura falada pelo navegador, destaque sincronizado de versos, exercício cloze, direitos por componente e salvamento no vocabulário. |
+| `/tutor` | **Tutor IA** | Simulações locais em 3 etapas, limite de 1.000 caracteres, tokens de turno protegidos, redirecionamento de segurança determinístico e personalização opt-in via progresso recente. |
+| `/evolucao` | **Evolução** | Histórico de 8 semanas, níveis de confiança por competência e evidências pontuadas (sem armazenar texto bruto de respostas). |
+| `/metas` | **Metas** | Metas semanais configuráveis de minutos diários (5–240 min) e dias ativos (1–7 dias), integradas à geração de planos futuros. |
+| `/conquistas` | **Conquistas** | Marcos de gamificação (atividades concluídas, sequências em UTC e XP acumulado) atribuídos de forma idempotente. |
+| `/perfil` | **Perfil** | Edição de nome de exibição e idioma da interface (`pt-BR` / `en-US`), exportação JSON privada (`/api/v1/me/export`) e exclusão transacional da conta confirmada por senha. |
 
 ---
 
@@ -47,17 +91,17 @@ Plataforma adaptativa para aprender inglês conectando **Listening**, **Speaking
 
 ```text
 apps/
-  api/Echoa.Api/              API ASP.NET Core, autenticação, saúde e segurança
-  web/                        Aplicação Next.js, BFF proxy, UI e testes Playwright
+  api/Echoa.Api/              API ASP.NET Core, endpoints de saúde, auth e segurança
+  web/                        Aplicação Next.js, proxy BFF, componentes UI e E2E Playwright
 src/
-  Echoa.Domain/               Entidades e regras puras de domínio
-  Echoa.Application/          Casos de uso, catálogos e contratos
-  Echoa.Infrastructure/       EF Core, migrações e adaptadores de persistência/e-mail
+  Echoa.Domain/               Entidades, estimativa adaptativa, espaçamento e regras de domínio
+  Echoa.Application/          Casos de uso, catálogos originais, planejador e tutor local
+  Echoa.Infrastructure/       EF Core DbContext, migrações, Identity e adaptadores de e-mail
 tests/
   Echoa.Domain.Tests/         Testes unitários de domínio
   Echoa.Application.Tests/    Testes de aplicação
-  Echoa.Api.IntegrationTests/ Testes de integração com PostgreSQL isolado
-docs/                         Arquitetura, decisões, contratos, QA, Vercel/Neon e backlog
+  Echoa.Api.IntegrationTests/ Testes TestServer (CSRF, cache, proxy, admin) e PostgreSQL isolado
+docs/                         Arquitetura, decisões, contratos, QA, Vercel/Neon e backlogs
 ```
 
 ---
@@ -72,7 +116,7 @@ docs/                         Arquitetura, decisões, contratos, QA, Vercel/Neon
 ### Passo a passo
 
 1. Na raiz, copie `.env.example` para `.env` e defina `ECHOA_DB_PASSWORD` com uma senha local (não versione `.env`).
-2. Suba o PostgreSQL local:
+2. Inicie o PostgreSQL local:
    ```powershell
    docker compose up -d postgres
    ```
@@ -82,38 +126,79 @@ docs/                         Arquitetura, decisões, contratos, QA, Vercel/Neon
    $env:ECHOA_DEMO_PASSWORD = '<senha-local-forte>'
    dotnet run --project apps/api/Echoa.Api/Echoa.Api.csproj --launch-profile http
    ```
-   Os e-mails de confirmação e recuperação em `Development` são gravados localmente em `%TEMP%\echoa-dev-mail`.
-4. Copie `apps/web/.env.example` para `apps/web/.env.local` (apontando `ECHOA_API_URL` para a API local) e inicie o frontend:
+   Os links de confirmação e códigos de recuperação em `Development` são gravados localmente em `%TEMP%\echoa-dev-mail` (nenhum e-mail externo é enviado).
+4. Copie `apps/web/.env.example` para `apps/web/.env.local` (com `ECHOA_API_URL=http://127.0.0.1:5068`) e inicie o frontend:
    ```powershell
    cd apps/web
    npm ci
    npm run dev
    ```
-5. Acesse `http://localhost:3000`. Sem API/banco disponíveis em `Development`, o Dashboard exibe uma prévia identificada como demonstração.
+5. Acesse `http://localhost:3000`. Sem API ou banco configurados em `Development`, o Dashboard exibe uma prévia identificada como demonstração.
 
 ---
 
 ## Validação e testes
 
-- **Backend (.NET):**
-  ```powershell
-  dotnet build -c Release
-  dotnet test -c Release --filter "FullyQualifiedName!~IntegrationTests"
-  ```
-  Para executar a suíte de integração contra um banco PostgreSQL descartável e isolado (`echoa_integration_test`), configure `ECHOA_TEST_CONNECTION_STRING` antes de rodar `dotnet test tests/Echoa.Api.IntegrationTests/Echoa.Api.IntegrationTests.csproj -c Release`.
-- **Frontend (`apps/web`):**
-  ```powershell
-  npm test            # testes unitários Node (incluindo BFF proxy)
-  npm run typecheck   # next typegen + tsc --noEmit
-  npm run lint        # ESLint
-  npm run build       # build de produção Next.js
-  npm run test:e2e    # testes Playwright (use test:e2e:authenticated para fluxo DB completo)
-  ```
+### Backend (.NET)
+
+```powershell
+# Compilar em Release
+dotnet build Echoa.sln -c Release
+
+# Testes unitários e de aplicação (sem banco)
+dotnet test Echoa.sln -c Release --no-build --filter "FullyQualifiedName!~IntegrationTests"
+
+# Testes de API em memória (CSRF, Cache-Control, Rate Limit, ForwardedHeaders, Admin Policy, HostedAuth config)
+dotnet test tests/Echoa.Api.IntegrationTests/Echoa.Api.IntegrationTests.csproj -c Release --no-build --filter "FullyQualifiedName!~LearningApiOwnershipTests|FullyQualifiedName~HostedAuthDisabled|FullyQualifiedName~HostedAuthEnabled|FullyQualifiedName~HostedConfirmation"
+```
+
+Para executar a suíte completa de integração com banco real contra uma base PostgreSQL descartável e isolada chamada exatamente `echoa_integration_test`:
+
+```powershell
+$env:ECHOA_TEST_CONNECTION_STRING = "Host=127.0.0.1;Port=55432;Database=echoa_integration_test;Username=postgres;Password=<senha>"
+dotnet test tests/Echoa.Api.IntegrationTests/Echoa.Api.IntegrationTests.csproj -c Release
+```
+
+### Frontend (`apps/web`)
+
+```powershell
+npm test                                    # Testes unitários Node (proxy BFF, idioma, tutor)
+npm run typecheck                           # next typegen + tsc --noEmit
+npm run lint                                # ESLint
+npm run build                               # Build de produção Next.js
+npx playwright test --grep-invert @authenticated  # Suíte E2E e acessibilidade (axe) sem banco
+npm run test:e2e:authenticated              # Fluxo autenticado completo (requer API + DB)
+```
+
+### Integração contínua (CI)
+
+O workflow [.github/workflows/ci.yml](.github/workflows/ci.yml) executa automaticamente em pushes e pull requests para `main`:
+1. **`API build and tests`:** restore, auditoria NuGet, build Release, testes unitários/aplicação/integração com PostgreSQL 18.7 e geração do script idempotente de migrações EF.
+2. **`Web checks`:** `npm test`, `npm run typecheck`, `npm run lint`, `npm run build`, `npm audit --omit=dev` e testes Playwright não autenticados.
+3. **`Authenticated browser flow`:** sobe PostgreSQL 18.7 + API em Release com seed sintético e executa os testes `@authenticated` de ponta a ponta no Chromium.
 
 ---
 
-## Hospedagem e pendências atuais
+## Variáveis de ambiente
 
-- O deploy no Vercel utiliza `vercel.json` (Next.js + container ASP.NET Core) conectado ao **Neon** (`health/live` e `health/ready` verificados com `200 OK`).
-- **Autenticação hospedada (`Echoa__HostedAuth__Enabled`):** permanece desligada em produção até concluir a configuração de SMTP transacional, `PublicOrigin`, `GatewaySecret` / `ECHOA_GATEWAY_SECRET` e validar o ciclo completo em **Preview** antes de ativar em **Production**. Veja [docs/VERCEL_NEON.md](docs/VERCEL_NEON.md) e [docs/HOSTED_PREVIEW.md](docs/HOSTED_PREVIEW.md).
-- **Documentação principal:** [AGENTS.md](AGENTS.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DECISIONS.md](docs/DECISIONS.md), [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md), [docs/IMPLEMENTATION_BACKLOG.md](docs/IMPLEMENTATION_BACKLOG.md) e [docs/QUALITY_REPORT.md](docs/QUALITY_REPORT.md).
+### Desenvolvimento local
+- **Raiz (`.env`):** `ECHOA_DB_PASSWORD`
+- **Web (`apps/web/.env.local`):** `ECHOA_API_URL`
+- **API (opcional em `Development`):** `Echoa__SeedDemoData`, `ECHOA_DEMO_PASSWORD`
+
+### Produção / Preview (Vercel + Neon)
+Consulte [docs/VERCEL_NEON.md](docs/VERCEL_NEON.md) e [docs/HOSTED_PREVIEW.md](docs/HOSTED_PREVIEW.md) para a lista completa. Em resumo:
+- **Banco e sessão (já provisionados no Vercel):** `ConnectionStrings__Echoa`, `Echoa__HostedAuth__PersistKeysInPostgres=true`, `Echoa__HostedAuth__KeyCertificatePfxBase64`, `Echoa__HostedAuth__KeyCertificatePassword`.
+- **Gate pendente para habilitar cadastro/login hospedados:** `Echoa__HostedAuth__PublicOrigin`, `Echoa__HostedAuth__GatewaySecret`, `ECHOA_GATEWAY_SECRET`, parâmetros SMTP (`SmtpHost`, `SmtpPort`, `SmtpUsername`, `SmtpPassword`, `FromAddress`) e `Echoa__HostedAuth__Enabled=true` (validar primeiro em **Preview** antes de ligar em **Production**).
+
+---
+
+## Documentação
+
+- [AGENTS.md](AGENTS.md) — Regras de engenharia, fluxo de trabalho e política de branch única (`main`)
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — Arquitetura, módulos e limites de integração
+- [docs/DECISIONS.md](docs/DECISIONS.md) — Registro de decisões arquiteturais (ADRs)
+- [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md) — Estado atual e auditorias
+- [docs/IMPLEMENTATION_BACKLOG.md](docs/IMPLEMENTATION_BACKLOG.md) e [docs/EXECUTION_BACKLOG.md](docs/EXECUTION_BACKLOG.md) — Backlog por fase e próximas ações
+- [docs/QUALITY_REPORT.md](docs/QUALITY_REPORT.md) — Cobertura de testes, acessibilidade e limitações conhecidas
+- [docs/VERCEL_NEON.md](docs/VERCEL_NEON.md) e [docs/HOSTED_PREVIEW.md](docs/HOSTED_PREVIEW.md) — Guia de deploy e ativação de contas hospedadas
