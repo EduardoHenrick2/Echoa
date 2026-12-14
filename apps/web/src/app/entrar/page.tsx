@@ -1,4 +1,5 @@
 import AuthForm from "@/components/auth-form";
+import { echoaPreviewLoginOnly } from "@/lib/echoa-upstream.server";
 
 export const metadata = {
   title: "Entrar — Echoa",
@@ -6,5 +7,5 @@ export const metadata = {
 };
 
 export default function SignInPage() {
-  return <AuthForm />;
+  return <AuthForm previewLoginOnly={echoaPreviewLoginOnly()} />;
 }

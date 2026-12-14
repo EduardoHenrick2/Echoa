@@ -54,11 +54,13 @@ in [HOSTED_PREVIEW.md](HOSTED_PREVIEW.md).
 
 ### Invited sign-in without mail
 
-For a protected Vercel Preview only, set `Echoa__HostedAuth__Enabled` and
-`Echoa__HostedAuth__PreviewLoginOnly` to true, specify a UTC expiry in
-`Echoa__HostedAuth__PreviewLoginUntil`, and give both services the same
-server-only gateway secret. Use only `echoa_preview` / `echoa_preview_runtime`
-with encrypted session keys. `NEXT_PUBLIC_ECHOA_PREVIEW_LOGIN_ONLY=true`
+Only the branch `codex/echoa-private-login-test` in the Vercel Preview
+environment reads the isolated `EchoaPreviewPilot` settings. Enable
+`EchoaPreviewPilot__Enabled` and `ECHOA_PREVIEW_PILOT_ENABLED`, set a UTC
+expiry in `EchoaPreviewPilot__Until`, and set the same server-only
+secret in `EchoaPreviewPilot__GatewaySecret` and
+`ECHOA_PREVIEW_PILOT_GATEWAY_SECRET`. It uses only `echoa_preview`
+and `echoa_preview_runtime` with encrypted session keys. The preview
 hides signup and recovery; the API blocks those routes independently.
-Provision only synthetic accounts with temporary credentials in this database.
+Provision only synthetic accounts with temporary credentials.
 Do not promote this preview, reuse a production account or enter sensitive data.

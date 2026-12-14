@@ -25,6 +25,18 @@ using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Logging;
 
 var builder = WebApplication.CreateBuilder(args);
+var isolatedPreviewBranch = builder.Configuration["VERCEL_ENV"] == "preview" &&
+    builder.Configuration["VERCEL_GIT_COMMIT_REF"] == "codex/echoa-private-login-test";
+if (isolatedPreviewBranch && builder.Configuration.GetValue<bool>("EchoaPreviewPilot:Enabled"))
+{
+    builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+    {
+        ["Echoa:HostedAuth:Enabled"] = "true",
+        ["Echoa:HostedAuth:PreviewLoginOnly"] = "true",
+        ["Echoa:HostedAuth:PreviewLoginUntil"] = builder.Configuration["EchoaPreviewPilot:Until"],
+        ["Echoa:HostedAuth:GatewaySecret"] = builder.Configuration["EchoaPreviewPilot:GatewaySecret"],
+    });
+}
 
 builder.Logging.ClearProviders();
 builder.Logging.AddJsonConsole(options => options.JsonWriterOptions = new JsonWriterOptions { Indented = false });
@@ -125,7 +137,7 @@ if (!builder.Environment.IsDevelopment())
         .Validate(options => !options.Enabled || options.PersistKeysInPostgres || options.HasKeyDirectory(), "Echoa:HostedAuth:KeyDirectory must be an existing absolute path on a persistent volume.")
         .Validate(options => !options.Enabled || options.HasGatewaySecret(), "Echoa:HostedAuth:GatewaySecret must be configured.")
         .Validate(options => !options.Enabled || !options.PreviewLoginOnly ||
-            (options.PreviewLoginUntil is not null && options.HasIsolatedPreviewDatabase(
+            (isolatedPreviewBranch && options.PreviewLoginUntil is not null && options.HasIsolatedPreviewDatabase(
                 builder.Configuration["VERCEL_ENV"], builder.Configuration.GetConnectionString("Echoa"))),
             "Preview sign-in requires a Vercel Preview deployment, the isolated preview database and an expiry.")
         .Validate(options => !options.Enabled || options.PreviewLoginOnly || options.HasSmtpSettings(), "Echoa:HostedAuth SMTP configuration is incomplete.")

@@ -5,8 +5,6 @@ import Link from "next/link";
 import { EchoaBrand } from "@/components/echoa-brand";
 import { ArrowLeft, LoaderCircle } from "lucide-react";
 
-const previewLoginOnly = process.env.NEXT_PUBLIC_ECHOA_PREVIEW_LOGIN_ONLY === "true";
-
 type FormMode = "login" | "register" | "reset" | "setPassword";
 
 const labels: Record<FormMode, string> = {
@@ -16,7 +14,7 @@ const labels: Record<FormMode, string> = {
   setPassword: "Atualizar senha",
 };
 
-export default function AuthForm() {
+export default function AuthForm({ previewLoginOnly = false }: { previewLoginOnly?: boolean }) {
   const [mode, setMode] = useState<FormMode>("login");
   const [email, setEmail] = useState("");
   const [displayName, setDisplayName] = useState("");
