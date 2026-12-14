@@ -433,7 +433,7 @@ test("authenticated synthetic learner completes the browser-to-API flow @authent
   const failedTrackPlay = page.getByRole("button", { name: "Ouvir faixa" });
   await failedTrackPlay.focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("alert")).toContainText("A voz do navegador não conseguiu reproduzir a faixa.");
+  await expect(page.locator("main").getByRole("alert")).toContainText("A voz do navegador não conseguiu reproduzir a faixa.");
   await expect(failedTrackPlay).toBeEnabled();
   const anonymousContext = await browser.newContext();
   try {
