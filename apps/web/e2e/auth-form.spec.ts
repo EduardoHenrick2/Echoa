@@ -17,6 +17,8 @@ test("sign-in view fits all supported viewport sizes and exposes keyboard-access
     await expect(page.getByLabel("Senha")).not.toHaveAttribute("minlength");
     await expect(page.getByRole("button", { name: "Criar conta" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Esqueci minha senha" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Quem somos" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Como a Echoa funciona" })).toBeVisible();
     const dimensions = await page.evaluate(() => ({
       scrollWidth: document.documentElement.scrollWidth,
       clientWidth: document.documentElement.clientWidth,

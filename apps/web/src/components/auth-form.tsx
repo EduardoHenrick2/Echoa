@@ -1,9 +1,26 @@
 "use client";
 
 import { FormEvent, useState } from "react";
-import { ArrowLeft, ArrowRight, KeyRound, LoaderCircle, LogIn, Mail, UserRound } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  BarChart3,
+  CalendarCheck,
+  Compass,
+  KeyRound,
+  Layers,
+  LoaderCircle,
+  LogIn,
+  Mail,
+  MessageSquare,
+  Music2,
+  ShieldCheck,
+  Sparkles,
+  UserRound,
+} from "lucide-react";
 import { EchoaBrand } from "@/components/echoa-brand";
-import { PixelBadge, PixelButton, PixelPanel, PixelSectionHeader } from "@/components/pixel-ui";
+import { EchoaMascot } from "@/components/echoa-mascot";
+import { PixelBadge, PixelButton, PixelIcon, PixelPanel, PixelSectionHeader } from "@/components/pixel-ui";
 import { useUiText } from "@/lib/ui-language-provider";
 import type { UiDictionary } from "@/lib/ui-language";
 import styles from "./auth-form.module.css";
@@ -28,6 +45,28 @@ const ENGLISH: UiDictionary = {
   "Use ao menos 8 caracteres, incluindo letras maiúsculas, minúsculas e números.": "Use at least 8 characters, including uppercase and lowercase letters and numbers.",
   "Processando…": "Processing…", "Esqueci minha senha": "Forgot password?", "Voltar ao login": "Back to sign in",
   "Sua senha é enviada somente ao endpoint de autenticação da Echoa e não fica salva em armazenamento persistente do navegador.": "Your password is sent only to Echoa’s authentication endpoint and is not stored in persistent browser storage.",
+  "Sobre a Echoa": "About Echoa",
+  "SOBRE A ECHOA": "ABOUT ECHOA",
+  "Quem somos": "Who we are",
+  "INGLÊS NA PRÁTICA": "ENGLISH IN PRACTICE",
+  "A Echoa é uma plataforma adaptativa criada para transformar o estudo de inglês em uma jornada clara, contínua e orientada por evidências reais de aprendizagem.": "Echoa is an adaptive platform built to turn English study into a clear, continuous journey guided by real learning evidence.",
+  "Learn through every sound — conectamos escuta, fala, leitura, escrita, gramática, vocabulário e música sem confundir pontuação de jogo com proficiência.": "Learn through every sound — we connect listening, speaking, reading, writing, grammar, vocabulary, and music without mixing game points with proficiency.",
+  "6 competências": "6 skills",
+  "Listening, Speaking, Reading, Writing, Grammar e Vocabulary no mesmo fluxo.": "Listening, Speaking, Reading, Writing, Grammar, and Vocabulary in one flow.",
+  "Evidência real": "Real evidence",
+  "XP e sequências premiam sua constância; estimativas mudam só com atividades pontuadas.": "XP and streaks reward consistency; skill estimates change only with scored evidence.",
+  "Privacidade por padrão": "Privacy by default",
+  "Sem upload de áudio do aluno e sem envio de conversas a provedores externos não aprovados.": "No learner audio uploads and no sending conversations to unapproved external providers.",
+  "PASSO A PASSO": "STEP BY STEP",
+  "Como a Echoa funciona": "How Echoa works",
+  "Plano diário adaptativo": "Adaptive daily plan",
+  "Defina sua meta de minutos e dias ativos na semana. A Echoa prioriza as competências que mais precisam de reforço.": "Set your daily minutes and active days. Echoa prioritizes the skills that need reinforcement most.",
+  "Lições curtas e música contextual": "Short lessons and contextual music",
+  "Pratique diálogos, leitura, escrita, gramática e faixas originais com destaque por verso, exercício cloze e direitos declarados.": "Practice dialogues, reading, writing, grammar, and original tracks with highlighted lyrics, cloze exercises, and declared rights.",
+  "Tutor local e repetição espaçada": "Local tutor and spaced repetition",
+  "Simule situações reais com nosso tutor determinístico e salve palavras direto das lições e músicas para revisar no momento certo.": "Practice real-life scenarios with our deterministic tutor and save words straight from lessons and tracks for spaced review.",
+  "Evolução transparente": "Transparent progress",
+  "Acompanhe seu histórico de 8 semanas, níveis de confiança por competência, conquistas e exporte seus dados quando quiser.": "Follow your 8-week history, skill confidence, and achievements, and export your data whenever you want.",
 };
 
 type FormMode = "login" | "register" | "reset" | "setPassword";
@@ -52,6 +91,37 @@ const descriptions: Record<FormMode, string> = {
   reset: "Vamos enviar instruções para o e-mail cadastrado.",
   setPassword: "Informe o código recebido e escolha uma nova senha.",
 };
+
+const HOW_IT_WORKS_STEPS = [
+  {
+    number: "01",
+    tone: "cyan" as const,
+    icon: CalendarCheck,
+    title: "Plano diário adaptativo",
+    summary: "Defina sua meta de minutos e dias ativos na semana. A Echoa prioriza as competências que mais precisam de reforço.",
+  },
+  {
+    number: "02",
+    tone: "blue" as const,
+    icon: Music2,
+    title: "Lições curtas e música contextual",
+    summary: "Pratique diálogos, leitura, escrita, gramática e faixas originais com destaque por verso, exercício cloze e direitos declarados.",
+  },
+  {
+    number: "03",
+    tone: "violet" as const,
+    icon: MessageSquare,
+    title: "Tutor local e repetição espaçada",
+    summary: "Simule situações reais com nosso tutor determinístico e salve palavras direto das lições e músicas para revisar no momento certo.",
+  },
+  {
+    number: "04",
+    tone: "cyan" as const,
+    icon: BarChart3,
+    title: "Evolução transparente",
+    summary: "Acompanhe seu histórico de 8 semanas, níveis de confiança por competência, conquistas e exporte seus dados quando quiser.",
+  },
+];
 
 export default function AuthForm() {
   const t = useUiText(ENGLISH);
@@ -166,6 +236,70 @@ export default function AuthForm() {
         <p className={styles.message} role="status" aria-live="polite">{t(message)}</p>
         <p className={styles.securityNote}>{t("Sua senha é enviada somente ao endpoint de autenticação da Echoa e não fica salva em armazenamento persistente do navegador.")}</p>
       </PixelPanel>
+
+      <section className={styles.showcase} aria-label={t("Sobre a Echoa")}>
+        <PixelPanel className={styles.aboutPanel}>
+          <PixelSectionHeader headingLevel="h2" eyebrow={t("SOBRE A ECHOA")} title={t("Quem somos")}
+            icon={<Compass />} action={<PixelBadge tone="cyan">{t("INGLÊS NA PRÁTICA")}</PixelBadge>} />
+          <div className={styles.aboutHero}>
+            <div className={styles.mascotFrame}>
+              <EchoaMascot className={styles.mascotCompanion} />
+            </div>
+            <div className={styles.aboutCopy}>
+              <p className={styles.lead}>
+                {t("A Echoa é uma plataforma adaptativa criada para transformar o estudo de inglês em uma jornada clara, contínua e orientada por evidências reais de aprendizagem.")}
+              </p>
+              <p className={styles.subLead}>
+                {t("Learn through every sound — conectamos escuta, fala, leitura, escrita, gramática, vocabulário e música sem confundir pontuação de jogo com proficiência.")}
+              </p>
+            </div>
+          </div>
+
+          <ul className={styles.pillars}>
+            <li className={styles.pillar}>
+              <PixelIcon tone="cyan"><Layers size={16} /></PixelIcon>
+              <div>
+                <strong>{t("6 competências")}</strong>
+                <p>{t("Listening, Speaking, Reading, Writing, Grammar e Vocabulary no mesmo fluxo.")}</p>
+              </div>
+            </li>
+            <li className={styles.pillar}>
+              <PixelIcon tone="blue"><Sparkles size={16} /></PixelIcon>
+              <div>
+                <strong>{t("Evidência real")}</strong>
+                <p>{t("XP e sequências premiam sua constância; estimativas mudam só com atividades pontuadas.")}</p>
+              </div>
+            </li>
+            <li className={styles.pillar}>
+              <PixelIcon tone="violet"><ShieldCheck size={16} /></PixelIcon>
+              <div>
+                <strong>{t("Privacidade por padrão")}</strong>
+                <p>{t("Sem upload de áudio do aluno e sem envio de conversas a provedores externos não aprovados.")}</p>
+              </div>
+            </li>
+          </ul>
+        </PixelPanel>
+
+        <PixelPanel className={styles.howPanel}>
+          <PixelSectionHeader headingLevel="h2" eyebrow={t("PASSO A PASSO")} title={t("Como a Echoa funciona")}
+            icon={<Layers />} />
+          <ol className={styles.steps}>
+            {HOW_IT_WORKS_STEPS.map(step => {
+              const Icon = step.icon;
+              return (
+                <li className={styles.stepCard} key={step.number}>
+                  <div className={styles.stepTop}>
+                    <span className={styles.stepNumber}>{step.number}</span>
+                    <PixelIcon tone={step.tone}><Icon size={16} /></PixelIcon>
+                    <h3>{t(step.title)}</h3>
+                  </div>
+                  <p>{t(step.summary)}</p>
+                </li>
+              );
+            })}
+          </ol>
+        </PixelPanel>
+      </section>
     </div>
   </main>;
 }

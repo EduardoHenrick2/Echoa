@@ -1,26 +1,170 @@
-.shell{min-height:100vh;background:var(--bg)}
-.topbar{position:sticky;top:0;z-index:2;display:flex;height:64px;align-items:center;justify-content:space-between;gap:12px;padding:0 clamp(16px,4vw,40px);border-bottom:1px solid var(--line-bright);background:var(--bg)}
+.shell{
+  min-height:100vh;
+  background:
+    radial-gradient(circle at 18% 14%, rgba(33, 226, 230, 0.12), transparent 38%),
+    radial-gradient(circle at 84% 18%, rgba(140, 124, 255, 0.14), transparent 42%),
+    linear-gradient(rgba(33, 226, 230, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(33, 226, 230, 0.03) 1px, transparent 1px),
+    var(--bg);
+  background-size:auto, auto, 24px 24px, 24px 24px, auto;
+}
+.topbar{
+  position:sticky;
+  top:0;
+  z-index:2;
+  display:flex;
+  height:64px;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:0 clamp(16px,4vw,40px);
+  border-bottom:1px solid var(--line-bright);
+  background:rgba(8, 12, 29, 0.94);
+  backdrop-filter:blur(8px);
+}
 .brand{display:flex;align-items:center;gap:9px;color:var(--text);font-size:23px;font-weight:800;letter-spacing:-.04em}
-.content{display:grid;min-height:calc(100vh - 64px);place-items:center;padding:32px 16px 48px}
-.authCard{width:min(520px,100%);padding:clamp(20px,5vw,32px)}
+.content{
+  width:min(1140px,100%);
+  margin:0 auto;
+  min-height:calc(100vh - 64px);
+  display:grid;
+  grid-template-columns:minmax(0, 450px) minmax(0, 1fr);
+  align-items:start;
+  gap:24px;
+  padding:clamp(22px, 4vw, 44px) clamp(12px, 3vw, 28px) 48px;
+}
+.authCard{min-width:0;width:100%;padding:clamp(20px,4vw,30px)}
 .authCard :global(header){align-items:center}
-.authCard :global(header h1){font-size:clamp(26px,4vw,34px);letter-spacing:-.04em}
+.authCard :global(header h1){font-size:clamp(25px,3.2vw,32px);letter-spacing:-.04em}
 .authCard :global(header .sectionAction){flex:none}
-.form{display:grid;gap:10px;margin-top:24px}
+.authCard :global(header .sectionAction span){white-space:nowrap}
+.form{display:grid;gap:10px;margin-top:22px}
 .form label{margin-top:4px;color:var(--text);font-size:12px;font-weight:700}
 .form input{width:100%;min-height:46px;padding:0 12px;border:1px solid var(--line-bright);border-radius:var(--radius-control);background:var(--surface-2);color:var(--text);font:inherit;font-size:14px}
 .form input:focus-visible{outline:3px solid #fff;outline-offset:3px;border-color:var(--cyan)}
-.passwordNote{margin-top:-4px;color:var(--muted);font-size:10px;line-height:1.5}
+.passwordNote{margin-top:-2px;color:#b8c5e3;font-size:11px;line-height:1.5}
 .submit{justify-self:stretch;margin-top:8px}
-.authCard :global(header .sectionAction span){white-space:nowrap}
 .spinner{animation:spin 900ms linear infinite}
 .options{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-top:18px}
-.options button{min-height:38px;padding:4px 2px;border:0;background:transparent;color:var(--cyan);font:inherit;font-size:11px;font-weight:700;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.options button{min-height:38px;padding:4px 2px;border:0;background:transparent;color:var(--cyan);font:inherit;font-size:12px;font-weight:700;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
 .options button:hover{color:var(--text)}
-.message{min-height:20px;margin:16px 0 0;color:var(--warning);font-size:11px;line-height:1.55;overflow-wrap:anywhere}
-.securityNote{margin:12px 0 0;padding-top:12px;border-top:1px solid var(--line);color:var(--subtle);font-size:10px;line-height:1.55}
+.message{min-height:20px;margin:16px 0 0;color:var(--warning);font-size:12px;line-height:1.55;overflow-wrap:anywhere}
+.securityNote{margin:12px 0 0;padding-top:12px;border-top:1px solid var(--line);color:#b2bfde;font-size:11px;line-height:1.55}
 .form input:focus-visible,.options button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+
+.showcase{min-width:0;display:grid;gap:20px}
+.aboutPanel,.howPanel{min-width:0;padding:clamp(18px,3.5vw,26px)}
+.aboutPanel :global(header),.howPanel :global(header){align-items:center}
+.aboutPanel :global(header h2),.howPanel :global(header h2){font-size:clamp(20px,2.4vw,24px);letter-spacing:-.03em}
+.aboutPanel :global(header .sectionAction){flex:none}
+.aboutHero{
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr);
+  align-items:center;
+  gap:18px;
+  margin-top:18px;
+  padding:16px;
+  border:1px solid var(--line);
+  border-radius:var(--radius-control);
+  background:linear-gradient(160deg, rgba(21,31,57,0.92), rgba(12,19,40,0.96));
+  box-shadow:var(--shadow-hard);
+}
+.mascotFrame{
+  display:grid;
+  place-items:center;
+  width:96px;
+  height:106px;
+  border:1px solid var(--line-bright);
+  border-radius:var(--radius-control);
+  background:radial-gradient(circle at 50% 45%, rgba(33,226,230,0.16), var(--surface-2) 72%);
+}
+.mascotCompanion{margin-top:0 !important;transform:scale(0.84) rotate(-4deg) !important}
+.aboutCopy{min-width:0;display:grid;gap:8px}
+.lead{margin:0;color:var(--text);font-size:14px;line-height:1.6;font-weight:600}
+.subLead{margin:0;color:#c2cce6;font-size:12px;line-height:1.6}
+
+.pillars{
+  list-style:none;
+  margin:16px 0 0;
+  padding:0;
+  display:grid;
+  grid-template-columns:repeat(3, minmax(0, 1fr));
+  gap:12px;
+}
+.pillar{
+  min-width:0;
+  display:grid;
+  align-content:start;
+  gap:10px;
+  padding:13px;
+  border:1px solid var(--line);
+  border-radius:var(--radius-control);
+  background:var(--surface-2);
+}
+.pillar strong{display:block;color:var(--text);font-size:13px;font-weight:800}
+.pillar p{margin:5px 0 0;color:#c2cce6;font-size:11px;line-height:1.55}
+
+.steps{
+  list-style:none;
+  margin:18px 0 0;
+  padding:0;
+  display:grid;
+  grid-template-columns:repeat(2, minmax(0, 1fr));
+  gap:12px;
+}
+.stepCard{
+  min-width:0;
+  display:grid;
+  align-content:start;
+  gap:9px;
+  padding:14px;
+  border:1px solid var(--line);
+  border-radius:var(--radius-control);
+  background:var(--surface-2);
+  box-shadow:var(--shadow-hard);
+}
+.stepTop{display:flex;align-items:center;gap:9px;min-width:0}
+.stepNumber{
+  flex:none;
+  display:inline-grid;
+  place-items:center;
+  min-width:28px;
+  height:24px;
+  padding:0 6px;
+  border:1px solid var(--cyan);
+  border-radius:var(--radius-control);
+  background:rgba(33, 226, 230, 0.14);
+  color:var(--cyan);
+  font-size:11px;
+  font-weight:800;
+  letter-spacing:.04em;
+}
+.stepTop h3{margin:0;color:var(--text);font-size:13px;font-weight:800;line-height:1.35}
+.stepCard p{margin:0;color:#c2cce6;font-size:12px;line-height:1.55}
+
 @keyframes spin{to{transform:rotate(360deg)}}
-@media(max-width:600px){.topbar{height:58px}.brand{font-size:20px}.content{min-height:calc(100vh - 58px);place-items:start center;padding:20px 12px 32px}.authCard{padding:18px}.authCard :global(header){align-items:flex-start;flex-wrap:wrap}.authCard :global(header h1){font-size:27px}.authCard :global(header .sectionAction){flex:1 0 calc(100% - 52px);margin-left:52px}.options{justify-content:flex-start;gap:14px}}
-@media(max-width:380px){.authCard{padding:15px}.authCard :global(header h1){font-size:24px}.form input{min-height:44px}.options{flex-direction:column;gap:2px;align-items:flex-start}}
+
+@media(max-width:960px){
+  .content{grid-template-columns:minmax(0, 1fr);max-width:680px}
+}
+@media(max-width:680px){
+  .pillars,.steps{grid-template-columns:minmax(0, 1fr)}
+}
+@media(max-width:600px){
+  .topbar{height:58px}
+  .brand{font-size:20px}
+  .content{min-height:calc(100vh - 58px);gap:16px;padding:18px 12px 32px}
+  .authCard,.aboutPanel,.howPanel{padding:17px}
+  .authCard :global(header),.aboutPanel :global(header),.howPanel :global(header){align-items:flex-start;flex-wrap:wrap}
+  .authCard :global(header h1){font-size:26px}
+  .authCard :global(header .sectionAction),.aboutPanel :global(header .sectionAction){flex:1 0 calc(100% - 52px);margin-left:52px}
+  .aboutHero{grid-template-columns:minmax(0, 1fr);justify-items:start}
+  .options{justify-content:flex-start;gap:14px}
+}
+@media(max-width:380px){
+  .authCard,.aboutPanel,.howPanel{padding:14px}
+  .authCard :global(header h1){font-size:23px}
+  .form input{min-height:44px}
+  .options{flex-direction:column;gap:2px;align-items:flex-start}
+}
 @media(prefers-reduced-motion:reduce){.spinner{animation:none}}
