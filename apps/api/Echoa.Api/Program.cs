@@ -121,10 +121,14 @@ if (!builder.Environment.IsDevelopment())
     }
 
     builder.Services.AddOptions<HostedAuthOptions>().BindConfiguration("Echoa:HostedAuth")
-        .Validate(options => !options.Enabled || options.HasPublicOrigin(), "Echoa:HostedAuth:PublicOrigin must be an HTTPS origin.")
+        .Validate(options => !options.Enabled || options.PreviewLoginOnly || options.HasPublicOrigin(), "Echoa:HostedAuth:PublicOrigin must be an HTTPS origin.")
         .Validate(options => !options.Enabled || options.PersistKeysInPostgres || options.HasKeyDirectory(), "Echoa:HostedAuth:KeyDirectory must be an existing absolute path on a persistent volume.")
         .Validate(options => !options.Enabled || options.HasGatewaySecret(), "Echoa:HostedAuth:GatewaySecret must be configured.")
-        .Validate(options => !options.Enabled || options.HasSmtpSettings(), "Echoa:HostedAuth SMTP configuration is incomplete.")
+        .Validate(options => !options.Enabled || !options.PreviewLoginOnly ||
+            (options.PreviewLoginUntil is not null && options.HasIsolatedPreviewDatabase(
+                builder.Configuration["VERCEL_ENV"], builder.Configuration.GetConnectionString("Echoa"))),
+            "Preview sign-in requires a Vercel Preview deployment, the isolated preview database and an expiry.")
+        .Validate(options => !options.Enabled || options.PreviewLoginOnly || options.HasSmtpSettings(), "Echoa:HostedAuth SMTP configuration is incomplete.")
         .ValidateOnStart();
     builder.Services.AddOptions<KeyManagementOptions>().Configure<IOptions<HostedAuthOptions>, ILoggerFactory>(
         (keys, hosted, logs) =>
@@ -156,6 +160,7 @@ var hostedSettings = !app.Environment.IsDevelopment()
     ? app.Services.GetRequiredService<IOptions<HostedAuthOptions>>().Value
     : null;
 var hostedAuth = hostedSettings?.Enabled == true;
+var previewLoginOnly = hostedAuth && hostedSettings!.PreviewLoginOnly;
 var hostedGatewayDigest = hostedSettings is { Enabled: true }
     ? SHA256.HashData(Encoding.UTF8.GetBytes(hostedSettings.GatewaySecret))
     : null;
@@ -171,6 +176,13 @@ if (hostedGatewayDigest is not null)
                 !CryptographicOperations.FixedTimeEquals(hostedGatewayDigest, SHA256.HashData(Encoding.UTF8.GetBytes(secret))))
             {
                 context.Response.StatusCode = StatusCodes.Status404NotFound;
+                return;
+            }
+            if (previewLoginOnly && DateTimeOffset.UtcNow >= hostedSettings!.PreviewLoginUntil!.Value)
+            {
+                context.Response.Headers.CacheControl = "no-store";
+                context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+                await context.Response.WriteAsJsonAsync(new { error = "auth_not_enabled" });
                 return;
             }
         }
@@ -204,6 +216,11 @@ app.Use(async (context, next) =>
         context.Response.Headers["Referrer-Policy"] = "no-referrer";
         // The browser uses first-party cookies. Do not expose unused bearer or Identity-management routes.
         var normalizedAuthPath = authPath.Value?.TrimEnd('/').ToLowerInvariant();
+        if (previewLoginOnly && normalizedAuthPath is not ("/csrf" or "/login" or "/logout"))
+        {
+            context.Response.StatusCode = StatusCodes.Status404NotFound;
+            return;
+        }
         if (normalizedAuthPath is not ("/csrf" or "/register" or "/login" or "/logout" or
             "/confirmemail" or "/resendconfirmationemail" or "/forgotpassword" or "/resetpassword"))
         {

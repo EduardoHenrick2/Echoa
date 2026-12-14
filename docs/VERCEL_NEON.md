@@ -51,3 +51,14 @@ recovery, CSRF, and that sessions survive deployment restarts. Then apply the sa
 release to a separate production database using production-only configuration and
 verify it before opening public signup. See also the hosted auth verification list
 in [HOSTED_PREVIEW.md](HOSTED_PREVIEW.md).
+
+### Invited sign-in without mail
+
+For a protected Vercel Preview only, set `Echoa__HostedAuth__Enabled` and
+`Echoa__HostedAuth__PreviewLoginOnly` to true, specify a UTC expiry in
+`Echoa__HostedAuth__PreviewLoginUntil`, and give both services the same
+server-only gateway secret. Use only `echoa_preview` / `echoa_preview_runtime`
+with encrypted session keys. `NEXT_PUBLIC_ECHOA_PREVIEW_LOGIN_ONLY=true`
+hides signup and recovery; the API blocks those routes independently.
+Provision only synthetic accounts with temporary credentials in this database.
+Do not promote this preview, reuse a production account or enter sensitive data.

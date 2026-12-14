@@ -65,6 +65,20 @@ public sealed class LearningApiOwnershipTests
         Assert.Equal(HttpStatusCode.NotFound, notPublished.StatusCode);
     }
 
+    [Theory]
+    [InlineData("preview", "echoa_preview", "echoa_preview_runtime", true, true)]
+    [InlineData("production", "echoa_preview", "echoa_preview_runtime", true, false)]
+    [InlineData("preview", "echoa", "echoa_runtime", true, false)]
+    [InlineData("preview", "echoa_preview", "echoa_runtime", true, false)]
+    [InlineData("preview", "echoa_preview", "echoa_preview_runtime", false, false)]
+    public void PreviewLoginOnly_RequiresIsolatedPreview(string environment, string database, string role,
+        bool persist, bool allowed)
+    {
+        var options = new Echoa.Api.HostedAuthOptions { PersistKeysInPostgres = persist };
+        Assert.Equal(allowed, options.HasIsolatedPreviewDatabase(environment,
+            $"Host=localhost;Database={database};Username={role}"));
+    }
+
     [Fact]
     public void HostedAuthEnabled_RejectsMissingDeploymentConfiguration()
     {

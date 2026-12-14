@@ -1,10 +1,13 @@
 using System.Net.Mail;
+using Npgsql;
 
 namespace Echoa.Api;
 
 public sealed class HostedAuthOptions
 {
     public bool Enabled { get; set; }
+    public bool PreviewLoginOnly { get; set; }
+    public DateTimeOffset? PreviewLoginUntil { get; set; }
     public string GatewaySecret { get; set; } = "";
     public string PublicOrigin { get; set; } = "";
     public string KeyDirectory { get; set; } = "";
@@ -27,6 +30,18 @@ public sealed class HostedAuthOptions
 
     public bool HasGatewaySecret() => GatewaySecret.Length >= 32 && GatewaySecret.Length <= 256 &&
         GatewaySecret.All(character => character is > ' ' and <= '~');
+
+    public bool HasIsolatedPreviewDatabase(string? environment, string? connectionString)
+    {
+        if (environment != "preview" || !PersistKeysInPostgres || string.IsNullOrWhiteSpace(connectionString))
+            return false;
+        try
+        {
+            var connection = new NpgsqlConnectionStringBuilder(connectionString);
+            return connection.Database == "echoa_preview" && connection.Username == "echoa_preview_runtime";
+        }
+        catch (ArgumentException) { return false; }
+    }
 
     public bool HasSmtpSettings() =>
         Uri.CheckHostName(SmtpHost) != UriHostNameType.Unknown &&

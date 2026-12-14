@@ -5,6 +5,8 @@ import Link from "next/link";
 import { EchoaBrand } from "@/components/echoa-brand";
 import { ArrowLeft, LoaderCircle } from "lucide-react";
 
+const previewLoginOnly = process.env.NEXT_PUBLIC_ECHOA_PREVIEW_LOGIN_ONLY === "true";
+
 type FormMode = "login" | "register" | "reset" | "setPassword";
 
 const labels: Record<FormMode, string> = {
@@ -109,12 +111,12 @@ export default function AuthForm() {
           </button>
         </form>
 
-        <div className="auth-options">
+        {previewLoginOnly ? <p className="auth-description">Use a conta de teste fornecida para esta prévia.</p> : <div className="auth-options">
           {mode === "login" ? <>
             <button type="button" onClick={() => { setMode("register"); setMessage(""); }}>Criar conta</button>
             <button type="button" onClick={() => { setMode("reset"); setMessage(""); }}>Esqueci minha senha</button>
           </> : <button type="button" onClick={() => { setMode("login"); setMessage(""); }}>Voltar ao login</button>}
-        </div>
+        </div>}
         <p className="auth-message" role="status" aria-live="polite">{message}</p>
       </section>
     </main>
