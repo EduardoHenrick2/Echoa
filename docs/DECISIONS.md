@@ -177,6 +177,15 @@ Record durable choices with date, status, context, decision, and consequences. P
 - **Decision:** Keep the existing per-IP, per-endpoint 30-per-minute policy, but use the resolved endpoint display name as the partition path key. Use an uppercased request path only as a fallback when endpoint metadata is absent. Add an isolated TestServer regression proving case variants share the same limit.
 - **Consequences:** Case-only path variation no longer bypasses the local endpoint limit or creates new partitions. This does not make the in-memory limiter shared across API replicas; production still needs a topology-specific distributed rate-limit decision.
 
+## 2026-12-14 — Support optional hosted email confirmation and gateway-authenticated TLS scheme
+
+- **Status:** Accepted and deployed in Production (`https://echoa-two.vercel.app`).
+- **Context:** Hosted Production (`echoa-two.vercel.app`) previously pointed to an older owner-only branch deployment, while `main` required SMTP settings at startup whenever `Echoa:HostedAuth:Enabled=true`. Additionally, Vercel Services terminates TLS before forwarding internal HTTP traffic to the ASP.NET Core container (`http://0.0.0.0:80`), causing `Antiforgery` with `CookieSecurePolicy.Always` to throw HTTP 500 on `/api/v1/auth/csrf` unless `Request.Scheme` reflects HTTPS after trusted gateway verification.
+- **Decision:**
+  1. Add `Echoa:HostedAuth:RequireConfirmedEmail` (default `true`). When explicitly set to `false`, hosted registration and cookie sign-in work immediately without SMTP, returning `{ emailConfirmationRequired: false }`, while email-dependent routes (`/confirmEmail`, `/resendConfirmationEmail`, `/forgotPassword`, `/resetPassword`) fail closed with `503` (`email_delivery_not_configured`) whenever SMTP settings are incomplete.
+  2. Keep `CookieSecurePolicy.Always` on `echoa.auth` and `Antiforgery` and keep `ReverseProxyConfiguration` strict and unchanged for client IP / untrusted proxy headers. Inside the `X-Echoa-Gateway` middleware, only after the constant-time `FixedTimeEquals` gateway secret check succeeds for a non-health route (which the Next.js BFF only attaches over `https:`), normalize `context.Request.Scheme` to `https`.
+- **Consequences:** Learners can register and sign in immediately on `https://echoa-two.vercel.app` with CSRF, `HttpOnly`/`Secure`/`SameSite=Strict` cookies, and Neon-persisted Data Protection keys. Password recovery and email confirmation remain safely disabled with `503` until transactional SMTP credentials are configured and `RequireConfirmedEmail` is restored to `true`.
+
 ## 2026-12-12 — Recheck admin role membership against Identity
 
 - **Status:** Implemented as authorization hardening; no admin endpoint or provisioning operation is exposed.

@@ -27,9 +27,9 @@ A **Echoa** organiza o estudo de inglês em torno de evidências reais de aprend
 
 ### Website e hospedagem
 
-- **URL de produção (Vercel):** [https://echoa-eduardohenrick2s-projects.vercel.app](https://echoa-eduardohenrick2s-projects.vercel.app)
+- **URL de produção (Vercel):** [https://echoa-two.vercel.app](https://echoa-two.vercel.app)
 - **Região e infraestrutura:** Vercel Services (`web` Next.js + `api` container ASP.NET Core em `gru1` / São Paulo) conectados ao **PostgreSQL Neon** (schema privado `echoa`).
-- **Proteção e estado atual:** o ambiente hospedado utiliza **Vercel Deployment Protection** e mantém o cadastro público (`Echoa__HostedAuth__Enabled`) desligado até a configuração final de SMTP transacional, `PublicOrigin` e `GatewaySecret`/`ECHOA_GATEWAY_SECRET`. Os endpoints `/api/v1/health/live` e `/api/v1/health/ready` respondem `200 OK` conectados ao Neon.
+- **Estado atual:** `Echoa__HostedAuth__Enabled=true` com `Echoa__HostedAuth__RequireConfirmedEmail=false`, `PublicOrigin`, `GatewaySecret`/`ECHOA_GATEWAY_SECRET` e persistência de chaves Data Protection no Neon ativos em Produção. Cadastro direto e login por cookie (`HttpOnly`, `Secure`, `SameSite=Strict`) com proteção CSRF funcionam em `/entrar`. Fluxos dependentes de e-mail (`/forgotPassword`, `/resetPassword`, `/resendConfirmationEmail`, `/confirmEmail`) retornam `503` (`email_delivery_not_configured`) até a configuração de um servidor SMTP transacional. Os endpoints `/api/v1/health/live` e `/api/v1/health/ready` respondem `200 OK`.
 
 ---
 
@@ -188,8 +188,8 @@ O workflow [.github/workflows/ci.yml](.github/workflows/ci.yml) executa automati
 
 ### Produção / Preview (Vercel + Neon)
 Consulte [docs/VERCEL_NEON.md](docs/VERCEL_NEON.md) e [docs/HOSTED_PREVIEW.md](docs/HOSTED_PREVIEW.md) para a lista completa. Em resumo:
-- **Banco e sessão (já provisionados no Vercel):** `ConnectionStrings__Echoa`, `Echoa__HostedAuth__PersistKeysInPostgres=true`, `Echoa__HostedAuth__KeyCertificatePfxBase64`, `Echoa__HostedAuth__KeyCertificatePassword`.
-- **Gate pendente para habilitar cadastro/login hospedados:** `Echoa__HostedAuth__PublicOrigin`, `Echoa__HostedAuth__GatewaySecret`, `ECHOA_GATEWAY_SECRET`, parâmetros SMTP (`SmtpHost`, `SmtpPort`, `SmtpUsername`, `SmtpPassword`, `FromAddress`) e `Echoa__HostedAuth__Enabled=true` (validar primeiro em **Preview** antes de ligar em **Production**).
+- **Ativos em Produção no Vercel:** `ConnectionStrings__Echoa`, `Echoa__HostedAuth__PersistKeysInPostgres=true`, `Echoa__HostedAuth__KeyCertificatePfxBase64`, `Echoa__HostedAuth__KeyCertificatePassword`, `Echoa__HostedAuth__Enabled=true`, `Echoa__HostedAuth__RequireConfirmedEmail=false`, `Echoa__HostedAuth__PublicOrigin=https://echoa-two.vercel.app`, `Echoa__HostedAuth__GatewaySecret`, `ECHOA_GATEWAY_SECRET` e `Echoa__SeedDemoData=false`.
+- **Pendente para habilitar confirmação e recuperação por e-mail:** parâmetros SMTP (`SmtpHost`, `SmtpPort`, `SmtpUsername`, `SmtpPassword`, `FromAddress`) e retorno de `Echoa__HostedAuth__RequireConfirmedEmail=true`.
 
 ---
 

@@ -118,6 +118,95 @@ public sealed class LearningApiOwnershipTests
     }
 
     [Fact]
+    public async Task HostedAuth_AllowsStartupWithoutSmtpWhenEmailConfirmationIsDisabled()
+    {
+        var keys = Directory.CreateTempSubdirectory("echoa-nosmtp-keys-");
+        try
+        {
+            await using var factory = new HostedAuthFactory(
+                "Host=127.0.0.1;Database=unused;Username=unused",
+                keys.FullName,
+                configure: true,
+                requireConfirmedEmail: false,
+                configureSmtp: false);
+            var clientOptions = new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://echoa-api.example") };
+            using var noGateway = factory.CreateClient(clientOptions);
+            using var denied = await noGateway.GetAsync("/api/v1/auth/csrf");
+            Assert.Equal(HttpStatusCode.NotFound, denied.StatusCode);
+
+            using var client = factory.CreateClient(clientOptions);
+            client.DefaultRequestHeaders.Add("X-Echoa-Gateway", HostedAuthFactory.TestGateway);
+            using var csrfResponse = await client.GetAsync("/api/v1/auth/csrf");
+            Assert.Equal(HttpStatusCode.OK, csrfResponse.StatusCode);
+            Assert.True(csrfResponse.Headers.CacheControl?.NoStore);
+            Assert.Contains(csrfResponse.Headers.GetValues("Set-Cookie"), cookie => cookie.Contains("secure", StringComparison.OrdinalIgnoreCase));
+        }
+        finally { keys.Delete(recursive: true); }
+    }
+
+    [Fact]
+    public async Task HostedAuth_Returns503ForEmailDependentRoutesWhenSmtpIsNotConfigured()
+    {
+        var keys = Directory.CreateTempSubdirectory("echoa-nosmtp-routes-");
+        try
+        {
+            await using var factory = new HostedAuthFactory(
+                "Host=127.0.0.1;Database=unused;Username=unused",
+                keys.FullName,
+                configure: true,
+                requireConfirmedEmail: false,
+                configureSmtp: false);
+            using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://echoa-api.example") });
+            client.DefaultRequestHeaders.Add("X-Echoa-Gateway", HostedAuthFactory.TestGateway);
+
+            using var forgot = await client.PostAsJsonAsync("/api/v1/auth/forgotPassword", new { email = "learner@example.test" });
+            Assert.Equal(HttpStatusCode.ServiceUnavailable, forgot.StatusCode);
+            Assert.Contains("email_delivery_not_configured", await forgot.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+
+            using var reset = await client.PostAsJsonAsync("/api/v1/auth/resetPassword", new { email = "learner@example.test", resetCode = "code", newPassword = "Password1" });
+            Assert.Equal(HttpStatusCode.ServiceUnavailable, reset.StatusCode);
+            Assert.Contains("email_delivery_not_configured", await reset.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+
+            using var resend = await client.PostAsJsonAsync("/api/v1/auth/resendConfirmationEmail", new { email = "learner@example.test" });
+            Assert.Equal(HttpStatusCode.ServiceUnavailable, resend.StatusCode);
+            Assert.Contains("email_delivery_not_configured", await resend.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+
+            using var confirm = await client.GetAsync($"/api/v1/auth/confirmEmail?userId={Guid.NewGuid()}&code=abc");
+            Assert.Equal(HttpStatusCode.ServiceUnavailable, confirm.StatusCode);
+            Assert.Contains("email_delivery_not_configured", await confirm.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        }
+        finally { keys.Delete(recursive: true); }
+    }
+
+    [Fact]
+    public async Task HostedAuth_AcceptsTlsTerminatedHttpRequestAfterGatewayVerification()
+    {
+        var keys = Directory.CreateTempSubdirectory("echoa-gateway-tls-keys-");
+        try
+        {
+            await using var factory = new HostedAuthFactory(
+                "Host=127.0.0.1;Database=unused;Username=unused",
+                keys.FullName,
+                configure: true,
+                requireConfirmedEmail: false,
+                configureSmtp: false);
+            var clientOptions = new WebApplicationFactoryClientOptions { BaseAddress = new Uri("http://echoa-api.example") };
+            using var noGateway = factory.CreateClient(clientOptions);
+            using var denied = await noGateway.GetAsync("/api/v1/auth/csrf");
+            Assert.Equal(HttpStatusCode.NotFound, denied.StatusCode);
+
+            using var client = factory.CreateClient(clientOptions);
+            client.DefaultRequestHeaders.Add("X-Echoa-Gateway", HostedAuthFactory.TestGateway);
+            using var csrfResponse = await client.GetAsync("/api/v1/auth/csrf");
+            Assert.Equal(HttpStatusCode.OK, csrfResponse.StatusCode);
+            var cookies = csrfResponse.Headers.GetValues("Set-Cookie").ToArray();
+            Assert.Contains(cookies, cookie => cookie.Contains("secure", StringComparison.OrdinalIgnoreCase));
+            Assert.Contains(cookies, cookie => cookie.Contains("httponly", StringComparison.OrdinalIgnoreCase));
+        }
+        finally { keys.Delete(recursive: true); }
+    }
+
+    [Fact]
     public async Task HostedAuth_ExercisesCsrfRegistrationConfirmationCookiesRecoveryAndLogout()
     {
         var keys = Directory.CreateTempSubdirectory("echoa-integration-keys-");
@@ -1034,7 +1123,12 @@ public sealed class LearningApiOwnershipTests
         }
     }
 
-    private sealed class HostedAuthFactory(string connectionString, string keyPath, bool configure = true)
+    private sealed class HostedAuthFactory(
+        string connectionString,
+        string keyPath,
+        bool configure = true,
+        bool requireConfirmedEmail = true,
+        bool configureSmtp = true)
         : WebApplicationFactory<Program>
     {
         public const string TestGateway = "synthetic-gateway-key-for-test-not-a-real-secret";
@@ -1052,13 +1146,14 @@ public sealed class LearningApiOwnershipTests
                 {
                     ["ConnectionStrings:Echoa"] = connectionString,
                     ["Echoa:HostedAuth:Enabled"] = "true",
+                    ["Echoa:HostedAuth:RequireConfirmedEmail"] = requireConfirmedEmail.ToString(),
                     ["Echoa:HostedAuth:PublicOrigin"] = configure ? "https://echoa.example" : "",
                     ["Echoa:HostedAuth:KeyDirectory"] = keyPath,
                     ["Echoa:HostedAuth:GatewaySecret"] = configure ? TestGateway : "",
-                    ["Echoa:HostedAuth:SmtpHost"] = configure ? "smtp.echoa.example" : "",
-                    ["Echoa:HostedAuth:SmtpUsername"] = configure ? "synthetic" : "",
-                    ["Echoa:HostedAuth:SmtpPassword"] = configure ? "synthetic-placeholder" : "",
-                    ["Echoa:HostedAuth:FromAddress"] = configure ? "test@echoa.example" : "",
+                    ["Echoa:HostedAuth:SmtpHost"] = configure && configureSmtp ? "smtp.echoa.example" : "",
+                    ["Echoa:HostedAuth:SmtpUsername"] = configure && configureSmtp ? "synthetic" : "",
+                    ["Echoa:HostedAuth:SmtpPassword"] = configure && configureSmtp ? "synthetic-placeholder" : "",
+                    ["Echoa:HostedAuth:FromAddress"] = configure && configureSmtp ? "test@echoa.example" : "",
                 }));
         }
     }

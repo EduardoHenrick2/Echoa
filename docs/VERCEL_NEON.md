@@ -23,28 +23,17 @@ staging. The browser uses the existing Next.js BFF for learner and identity rout
   endpoints respond, and unauthenticated learner requests cannot return private data.
   Readiness only verifies connectivity; check the migration history separately.
 
-## Hosted accounts gate
+## Hosted accounts status
 
-Leave hosted accounts off until email and session tests pass. Do not enable demo data.
-Configure these as host-side variables; production and preview must use separate secrets:
-
-- `Echoa__HostedAuth__PersistKeysInPostgres=true` and a password-protected RSA PFX in
-  `Echoa__HostedAuth__KeyCertificatePfxBase64`, with its password in
-  `Echoa__HostedAuth__KeyCertificatePassword`. The certificate encrypts ASP.NET
-  keys at rest in Neon. Back up it and its password separately in the team's secret
-  manager before launch. Keep the certificate available while keys encrypted with it
-  are in use. Do not silently replace it on each deployment.
-- `Echoa__HostedAuth__PublicOrigin` must be the actual HTTPS web origin.
-- `Echoa__HostedAuth__GatewaySecret` and `ECHOA_GATEWAY_SECRET` must match and stay
-  server-only. Verify the Vercel service binding uses HTTPS before enabling this check.
-- Set `Echoa__HostedAuth__SmtpHost`, `Echoa__HostedAuth__SmtpPort` (STARTTLS),
-  `Echoa__HostedAuth__SmtpUsername`, `Echoa__HostedAuth__SmtpPassword` and
-  `Echoa__HostedAuth__FromAddress` from an authenticated transactional-email
-  provider; do not reuse a personal mailbox password.
-
-When those checks are satisfied, enable `Echoa__HostedAuth__Enabled` only in a
-protected preview first. Verify email delivery, registration, confirmation, login,
-recovery, CSRF, and that sessions survive deployment restarts. Then apply the same
-release to a separate production database using production-only configuration and
-verify it before opening public signup. See also the hosted auth verification list
-in [HOSTED_PREVIEW.md](HOSTED_PREVIEW.md).
+- Production (`https://echoa-two.vercel.app`) currently runs `Echoa__HostedAuth__Enabled=true`
+  with `Echoa__HostedAuth__RequireConfirmedEmail=false`, `Echoa__HostedAuth__PublicOrigin=https://echoa-two.vercel.app`,
+  matching `Echoa__HostedAuth__GatewaySecret` / `ECHOA_GATEWAY_SECRET`, and Neon Postgres
+  Data Protection persistence (`PersistKeysInPostgres=true` + certificate secrets).
+- Until transactional SMTP is configured (`Echoa__HostedAuth__SmtpHost`, `SmtpPort`,
+  `SmtpUsername`, `SmtpPassword`, `FromAddress`), email-dependent routes (`/confirmEmail`,
+  `/resendConfirmationEmail`, `/forgotPassword`, `/resetPassword`) return `503`
+  (`email_delivery_not_configured`).
+- Once an authenticated transactional-email provider is configured in Preview and verified
+  end-to-end (delivery, confirmation, recovery, CSRF, and session survival across restarts),
+  set `Echoa__HostedAuth__RequireConfirmedEmail=true` in Preview and then Production. See also
+  the hosted auth verification list in [HOSTED_PREVIEW.md](HOSTED_PREVIEW.md).

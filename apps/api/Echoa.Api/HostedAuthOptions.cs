@@ -5,6 +5,7 @@ namespace Echoa.Api;
 public sealed class HostedAuthOptions
 {
     public bool Enabled { get; set; }
+    public bool RequireConfirmedEmail { get; set; } = true;
     public string GatewaySecret { get; set; } = "";
     public string PublicOrigin { get; set; } = "";
     public string KeyDirectory { get; set; } = "";

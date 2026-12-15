@@ -51,9 +51,14 @@ builder.Services.AddSingleton<OriginalMusicCatalog>();
 builder.Services.AddSingleton<AdaptiveSkillEstimator>();
 builder.Services.AddSingleton<DailyPlanPlanner>();
 builder.Services.AddScoped<DevelopmentDemoSeeder>();
+var initialHosted = !builder.Environment.IsDevelopment()
+    ? builder.Configuration.GetSection("Echoa:HostedAuth").Get<HostedAuthOptions>() ?? new()
+    : null;
+var requireConfirmedEmail = builder.Environment.IsDevelopment()
+    || initialHosted is not { Enabled: true, RequireConfirmedEmail: false };
 builder.Services.AddIdentityApiEndpoints<EchoaUser>(options =>
 {
-    options.SignIn.RequireConfirmedEmail = true;
+    options.SignIn.RequireConfirmedEmail = requireConfirmedEmail;
     options.User.RequireUniqueEmail = true;
     options.Password.RequiredLength = 8;
     options.Password.RequireDigit = true;
@@ -84,7 +89,6 @@ builder.Services.AddAntiforgery(options =>
 
 if (!builder.Environment.IsDevelopment())
 {
-    var initialHosted = builder.Configuration.GetSection("Echoa:HostedAuth").Get<HostedAuthOptions>() ?? new();
     if (initialHosted is { Enabled: true, PersistKeysInPostgres: true })
     {
         X509Certificate2 certificate;
@@ -117,7 +121,7 @@ if (!builder.Environment.IsDevelopment())
         .Validate(options => !options.Enabled || options.HasPublicOrigin(), "Echoa:HostedAuth:PublicOrigin must be an HTTPS origin.")
         .Validate(options => !options.Enabled || options.PersistKeysInPostgres || options.HasKeyDirectory(), "Echoa:HostedAuth:KeyDirectory must be an existing absolute path on a persistent volume.")
         .Validate(options => !options.Enabled || options.HasGatewaySecret(), "Echoa:HostedAuth:GatewaySecret must be configured.")
-        .Validate(options => !options.Enabled || options.HasSmtpSettings(), "Echoa:HostedAuth SMTP configuration is incomplete.")
+        .Validate(options => !options.Enabled || !options.RequireConfirmedEmail || options.HasSmtpSettings(), "Echoa:HostedAuth SMTP configuration is incomplete.")
         .ValidateOnStart();
     builder.Services.AddOptions<KeyManagementOptions>().Configure<IOptions<HostedAuthOptions>, ILoggerFactory>(
         (keys, hosted, logs) =>
@@ -165,6 +169,10 @@ if (hostedGatewayDigest is not null)
             {
                 context.Response.StatusCode = StatusCodes.Status404NotFound;
                 return;
+            }
+            if (!context.Request.IsHttps)
+            {
+                context.Request.Scheme = Uri.UriSchemeHttps;
             }
         }
         await next();
@@ -216,6 +224,13 @@ app.Use(async (context, next) =>
             "/confirmemail" or "/resendconfirmationemail" or "/forgotpassword" or "/resetpassword"))
         {
             context.Response.StatusCode = StatusCodes.Status404NotFound;
+            return;
+        }
+        if (!hostedSettings!.HasSmtpSettings() &&
+            normalizedAuthPath is ("/confirmemail" or "/resendconfirmationemail" or "/forgotpassword" or "/resetpassword"))
+        {
+            context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+            await context.Response.WriteAsJsonAsync(new { error = "email_delivery_not_configured" });
             return;
         }
         if (normalizedAuthPath == "/login" &&
@@ -272,8 +287,12 @@ if (app.Environment.IsDevelopment() || hostedAuth)
                 ["profile"] = ["Informe e-mail válido, nome de 1 a 100 caracteres e idioma de interface suportado."]
             });
 
+        var shouldSendConfirmation = app.Environment.IsDevelopment()
+            || hostedSettings is { RequireConfirmedEmail: true }
+            || hostedSettings?.HasSmtpSettings() == true;
+
         if (await users.FindByEmailAsync(email) is not null)
-            return Results.Ok(); // keep duplicate-account responses indistinguishable
+            return Results.Ok(new { emailConfirmationRequired = requireConfirmedEmail }); // keep duplicate-account responses indistinguishable
 
         var learner = new EchoaUser
         {
@@ -285,13 +304,16 @@ if (app.Environment.IsDevelopment() || hostedAuth)
             return Results.ValidationProblem(result.Errors.GroupBy(error => error.Code)
                 .ToDictionary(group => group.Key, group => group.Select(error => error.Description).ToArray()));
 
-        var code = await users.GenerateEmailConfirmationTokenAsync(learner);
-        var encodedCode = Microsoft.AspNetCore.WebUtilities.WebEncoders.Base64UrlEncode(System.Text.Encoding.UTF8.GetBytes(code));
-        var confirmationLink = Microsoft.AspNetCore.WebUtilities.QueryHelpers.AddQueryString(
-            $"{httpRequest.Scheme}://{httpRequest.Host}/api/v1/auth/confirmEmail",
-            new Dictionary<string, string?> { ["userId"] = learner.Id.ToString(), ["code"] = encodedCode });
-        await emailSender.SendConfirmationLinkAsync(learner, email, confirmationLink);
-        return Results.Ok();
+        if (shouldSendConfirmation)
+        {
+            var code = await users.GenerateEmailConfirmationTokenAsync(learner);
+            var encodedCode = Microsoft.AspNetCore.WebUtilities.WebEncoders.Base64UrlEncode(System.Text.Encoding.UTF8.GetBytes(code));
+            var confirmationLink = Microsoft.AspNetCore.WebUtilities.QueryHelpers.AddQueryString(
+                $"{httpRequest.Scheme}://{httpRequest.Host}/api/v1/auth/confirmEmail",
+                new Dictionary<string, string?> { ["userId"] = learner.Id.ToString(), ["code"] = encodedCode });
+            await emailSender.SendConfirmationLinkAsync(learner, email, confirmationLink);
+        }
+        return Results.Ok(new { emailConfirmationRequired = requireConfirmedEmail });
     }).WithOrder(-1).WithName("RegisterLearner").WithTags("Authentication");
     auth.MapIdentityApi<EchoaUser>();
 }

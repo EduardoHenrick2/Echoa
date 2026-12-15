@@ -55,6 +55,11 @@ public sealed class HostedIdentityEmailSender(
     private async Task SendAsync(string recipient, string subject, string body)
     {
         var options = configuration.Value;
+        if (!options.HasSmtpSettings())
+        {
+            logger.LogWarning("Echoa Identity email delivery skipped because SMTP is not configured.");
+            return;
+        }
         using var client = new SmtpClient(options.SmtpHost, options.SmtpPort)
         {
             EnableSsl = true,

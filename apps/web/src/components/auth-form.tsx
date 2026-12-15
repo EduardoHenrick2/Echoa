@@ -37,6 +37,8 @@ const ENGLISH: UiDictionary = {
   "Não foi possível atualizar a senha. Confira o código e use uma senha com ao menos 8 caracteres.": "Could not update the password. Check the code and use a password with at least 8 characters.",
   "Se houver uma conta para esse e-mail, as instruções serão enviadas.": "If an account exists for this email address, instructions will be sent.",
   "Seus dados foram recebidos. Confira seu e-mail para confirmar a conta (em desenvolvimento local, consulte %TEMP%\\echoa-dev-mail).": "Your details have been received. Check your email to confirm your account (in local development, check %TEMP%\\echoa-dev-mail).",
+  "Conta criada com sucesso! Entre com seu e-mail e senha.": "Account created! Sign in with your email and password.",
+  "A recuperação de senha por e-mail ainda não está configurada neste ambiente.": "Password recovery by email is not configured in this environment yet.",
   "Se houver uma conta confirmada, o código foi enviado por e-mail (em desenvolvimento local, consulte %TEMP%\\echoa-dev-mail).": "If a confirmed account exists, the code has been sent by email (in local development, check %TEMP%\\echoa-dev-mail).",
   "Senha atualizada. Entre com sua nova senha.": "Password updated. Sign in with your new password.",
   "Não foi possível conectar à Echoa. Verifique sua conexão e tente novamente.": "Could not connect to Echoa. Check your connection and try again.",
@@ -162,6 +164,13 @@ export default function AuthForm() {
 
       if (!response.ok) {
         if (response.status === 404 || response.status === 503) {
+          if (response.status === 503 && (mode === "reset" || mode === "setPassword")) {
+            const errorPayload = (await response.json().catch(() => null)) as { error?: string } | null;
+            if (errorPayload?.error === "email_delivery_not_configured") {
+              setMessage("A recuperação de senha por e-mail ainda não está configurada neste ambiente.");
+              return;
+            }
+          }
           setMessage("A autenticação está desativada ou indisponível no momento.");
           return;
         }
@@ -179,7 +188,14 @@ export default function AuthForm() {
         return;
       }
       if (mode === "register") {
-        setMessage("Seus dados foram recebidos. Confira seu e-mail para confirmar a conta (em desenvolvimento local, consulte %TEMP%\\echoa-dev-mail).");
+        const payload = (await response.json().catch(() => null)) as { emailConfirmationRequired?: boolean } | null;
+        if (payload?.emailConfirmationRequired === false) {
+          setMode("login");
+          setPassword("");
+          setMessage("Conta criada com sucesso! Entre com seu e-mail e senha.");
+        } else {
+          setMessage("Seus dados foram recebidos. Confira seu e-mail para confirmar a conta (em desenvolvimento local, consulte %TEMP%\\echoa-dev-mail).");
+        }
       } else if (mode === "reset") {
         setMode("setPassword");
         setMessage("Se houver uma conta confirmada, o código foi enviado por e-mail (em desenvolvimento local, consulte %TEMP%\\echoa-dev-mail).");

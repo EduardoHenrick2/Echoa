@@ -113,3 +113,40 @@ test("real network failure reports a connection error distinct from disabled aut
 
   await expect(page.getByRole("status")).toHaveText("Não foi possível conectar à Echoa. Verifique sua conexão e tente novamente.");
 });
+
+test("direct registration without email confirmation returns to sign-in with confirmation message", async ({ page }) => {
+  await mockCsrf(page);
+  await page.route("**/api/echoa/auth/register", route => route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    body: JSON.stringify({ emailConfirmationRequired: false }),
+  }));
+
+  await page.goto("/entrar");
+  await page.getByRole("button", { name: "Criar conta", exact: true }).click();
+  await page.getByLabel("E-mail").fill("direct@example.test");
+  await page.getByLabel("Como podemos chamar você?").fill("Direto");
+  await page.getByLabel("Senha").fill("Direct-Test-Pass-42");
+  await page.getByRole("button", { name: "Criar conta", exact: true }).click();
+
+  await expect(page.getByRole("heading", { name: "Que bom ter você de volta" })).toBeVisible();
+  await expect(page.getByLabel("E-mail")).toHaveValue("direct@example.test");
+  await expect(page.getByLabel("Senha")).toHaveValue("");
+  await expect(page.getByRole("status")).toHaveText("Conta criada com sucesso! Entre com seu e-mail e senha.");
+});
+
+test("password recovery without SMTP explains that email recovery is not configured", async ({ page }) => {
+  await mockCsrf(page);
+  await page.route("**/api/echoa/auth/forgotPassword", route => route.fulfill({
+    status: 503,
+    contentType: "application/json",
+    body: JSON.stringify({ error: "email_delivery_not_configured" }),
+  }));
+
+  await page.goto("/entrar");
+  await page.getByRole("button", { name: "Esqueci minha senha" }).click();
+  await page.getByLabel("E-mail").fill("student@example.test");
+  await page.getByRole("button", { name: "Enviar instruções" }).click();
+
+  await expect(page.getByRole("status")).toHaveText("A recuperação de senha por e-mail ainda não está configurada neste ambiente.");
+});
