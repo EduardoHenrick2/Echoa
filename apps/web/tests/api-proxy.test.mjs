@@ -139,3 +139,74 @@ test("the preview gateway uses only the server secret and does not send it to an
   const [, options] = upstream.mock.calls[0].arguments;
   assert.equal(options.headers.get("X-Echoa-Gateway"), "synthetic-server-only-value-for-test");
 });
+
+test("the gateway forwards a validated client IP with priority and discards spoofed/invalid headers", async (t) => {
+  const oldUrl = process.env.ECHOA_API_URL;
+  const oldSecret = process.env.ECHOA_GATEWAY_SECRET;
+  process.env.ECHOA_API_URL = "https://echoa-api.example";
+  process.env.ECHOA_GATEWAY_SECRET = "synthetic-server-only-value-for-test";
+  t.after(() => {
+    if (oldUrl === undefined) delete process.env.ECHOA_API_URL;
+    else process.env.ECHOA_API_URL = oldUrl;
+    if (oldSecret === undefined) delete process.env.ECHOA_GATEWAY_SECRET;
+    else process.env.ECHOA_GATEWAY_SECRET = oldSecret;
+  });
+
+  const upstream = t.mock.method(globalThis, "fetch", async () => new Response("{}", { status: 200 }));
+  const context = { params: Promise.resolve({ path: ["auth", "csrf"] }) };
+
+  // Prefers x-vercel-forwarded-for and discards client-supplied X-Echoa-Client-IP.
+  const vercelRequest = new NextRequest("https://echoa.example/api/echoa/auth/csrf", {
+    headers: {
+      "X-Echoa-Client-IP": "192.0.2.99",
+      "x-vercel-forwarded-for": "198.51.100.10",
+      "x-forwarded-for": "203.0.113.5, 203.0.113.6",
+      "x-real-ip": "203.0.113.7",
+    },
+  });
+  assert.equal((await GET(vercelRequest, context)).status, 200);
+  assert.equal(upstream.mock.calls[0].arguments[1].headers.get("X-Echoa-Client-IP"), "198.51.100.10");
+
+  // Falls back to the first valid IP in x-forwarded-for, skipping garbage.
+  const xffRequest = new NextRequest("https://echoa.example/api/echoa/auth/csrf", {
+    headers: {
+      "X-Echoa-Client-IP": "192.0.2.99",
+      "x-forwarded-for": "not-an-ip, 203.0.113.5, 203.0.113.6",
+      "x-real-ip": "203.0.113.7",
+    },
+  });
+  assert.equal((await GET(xffRequest, context)).status, 200);
+  assert.equal(upstream.mock.calls[1].arguments[1].headers.get("X-Echoa-Client-IP"), "203.0.113.5");
+
+  // Falls back to x-real-ip when forwarded lists contain only invalid values.
+  const realIpRequest = new NextRequest("https://echoa.example/api/echoa/auth/csrf", {
+    headers: {
+      "x-vercel-forwarded-for": "garbage",
+      "x-forwarded-for": "also-invalid",
+      "x-real-ip": "2001:db8::42",
+    },
+  });
+  assert.equal((await GET(realIpRequest, context)).status, 200);
+  assert.equal(upstream.mock.calls[2].arguments[1].headers.get("X-Echoa-Client-IP"), "2001:db8::42");
+
+  // Omits X-Echoa-Client-IP when no valid IP is available.
+  const invalidOnlyRequest = new NextRequest("https://echoa.example/api/echoa/auth/csrf", {
+    headers: {
+      "X-Echoa-Client-IP": "192.0.2.99",
+      "x-forwarded-for": "invalid;drop-table",
+    },
+  });
+  assert.equal((await GET(invalidOnlyRequest, context)).status, 200);
+  assert.equal(upstream.mock.calls[3].arguments[1].headers.get("X-Echoa-Client-IP"), null);
+
+  // Never forwards X-Echoa-Client-IP when gateway secret is not configured.
+  delete process.env.ECHOA_GATEWAY_SECRET;
+  const noGatewayRequest = new NextRequest("https://echoa.example/api/echoa/auth/csrf", {
+    headers: {
+      "X-Echoa-Client-IP": "192.0.2.99",
+      "x-vercel-forwarded-for": "198.51.100.10",
+    },
+  });
+  assert.equal((await GET(noGatewayRequest, context)).status, 200);
+  assert.equal(upstream.mock.calls[4].arguments[1].headers.get("X-Echoa-Client-IP"), null);
+});

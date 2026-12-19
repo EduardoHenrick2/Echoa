@@ -169,6 +169,12 @@ if (hostedGatewayDigest is not null)
                 context.Response.StatusCode = StatusCodes.Status404NotFound;
                 return;
             }
+            var suppliedClientIp = context.Request.Headers[IdentityRateLimiting.ClientIpHeaderName];
+            if (suppliedClientIp.Count == 1
+                && IdentityRateLimiting.ParseCanonicalClientIp(suppliedClientIp[0]) is { } clientIp)
+            {
+                context.Items[IdentityRateLimiting.TrustedClientIpItemKey] = clientIp;
+            }
             if (!context.Request.IsHttps)
             {
                 context.Request.Scheme = Uri.UriSchemeHttps;

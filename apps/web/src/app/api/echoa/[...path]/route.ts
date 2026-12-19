@@ -1,3 +1,4 @@
+import { isIP } from "node:net";
 import type { NextRequest } from "next/server";
 import { echoaUpstream } from "../../../../lib/echoa-upstream.server.ts";
 
@@ -37,6 +38,22 @@ function echoaCookies(rawCookie: string | null) {
   ).join("; ");
 }
 
+function extractTrustedClientIp(request: NextRequest) {
+  const candidates = [
+    request.headers.get("x-vercel-forwarded-for"),
+    request.headers.get("x-forwarded-for"),
+    request.headers.get("x-real-ip"),
+  ];
+  for (const raw of candidates) {
+    if (!raw) continue;
+    for (const part of raw.split(",")) {
+      const candidate = part.trim();
+      if (isIP(candidate) !== 0) return candidate;
+    }
+  }
+  return null;
+}
+
 async function proxy(request: NextRequest, context: RouteContext) {
   const { path } = await context.params;
   const route = path.join("/");
@@ -57,6 +74,10 @@ async function proxy(request: NextRequest, context: RouteContext) {
   if (csrfToken) headers.set("X-CSRF-TOKEN", csrfToken);
   if (contentType) headers.set("content-type", contentType);
   if (idempotencyKey) headers.set("Idempotency-Key", idempotencyKey);
+  if (headers.has("X-Echoa-Gateway")) {
+    const clientIp = extractTrustedClientIp(request);
+    if (clientIp) headers.set("X-Echoa-Client-IP", clientIp);
+  }
 
   try {
     const upstream = await fetch(destination, {
