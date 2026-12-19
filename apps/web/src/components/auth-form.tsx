@@ -37,7 +37,8 @@ const ENGLISH: UiDictionary = {
   "Não foi possível atualizar a senha. Confira o código e use uma senha com ao menos 8 caracteres.": "Could not update the password. Check the code and use a password with at least 8 characters.",
   "Se houver uma conta para esse e-mail, as instruções serão enviadas.": "If an account exists for this email address, instructions will be sent.",
   "Seus dados foram recebidos. Confira seu e-mail para confirmar a conta (em desenvolvimento local, consulte %TEMP%\\echoa-dev-mail).": "Your details have been received. Check your email to confirm your account (in local development, check %TEMP%\\echoa-dev-mail).",
-  "Conta criada com sucesso! Entre com seu e-mail e senha.": "Account created! Sign in with your email and password.",
+  "Solicitação recebida. Se este e-mail ainda não tinha conta, você já pode entrar; se já existia cadastro, use sua senha atual ou recupere o acesso.": "Request received. If this email did not have an account yet, you can sign in now; if it was already registered, use your current password or recover access.",
+  "Muitas tentativas incorretas. Por segurança, aguarde 15 minutos e tente novamente.": "Too many failed attempts. For security, please wait 15 minutes and try again.",
   "A recuperação de senha por e-mail ainda não está configurada neste ambiente.": "Password recovery by email is not configured in this environment yet.",
   "Se houver uma conta confirmada, o código foi enviado por e-mail (em desenvolvimento local, consulte %TEMP%\\echoa-dev-mail).": "If a confirmed account exists, the code has been sent by email (in local development, check %TEMP%\\echoa-dev-mail).",
   "Senha atualizada. Entre com sua nova senha.": "Password updated. Sign in with your new password.",
@@ -174,12 +175,17 @@ export default function AuthForm() {
           setMessage("A autenticação está desativada ou indisponível no momento.");
           return;
         }
-        setMessage(mode === "login"
-          ? "Não foi possível entrar. Confira seus dados e se o e-mail está confirmado."
-          : mode === "register"
-            ? "Não foi possível criar a conta. Confira o e-mail e use uma senha com ao menos 8 caracteres, incluindo letras maiúsculas, minúsculas e números."
-            : mode === "setPassword" ? "Não foi possível atualizar a senha. Confira o código e use uma senha com ao menos 8 caracteres."
-              : "Se houver uma conta para esse e-mail, as instruções serão enviadas.");
+        if (mode === "login") {
+          const loginError = (await response.json().catch(() => null)) as { detail?: string } | null;
+          setMessage(loginError?.detail === "LockedOut"
+            ? "Muitas tentativas incorretas. Por segurança, aguarde 15 minutos e tente novamente."
+            : "Não foi possível entrar. Confira seus dados e se o e-mail está confirmado.");
+          return;
+        }
+        setMessage(mode === "register"
+          ? "Não foi possível criar a conta. Confira o e-mail e use uma senha com ao menos 8 caracteres, incluindo letras maiúsculas, minúsculas e números."
+          : mode === "setPassword" ? "Não foi possível atualizar a senha. Confira o código e use uma senha com ao menos 8 caracteres."
+            : "Se houver uma conta para esse e-mail, as instruções serão enviadas.");
         return;
       }
 
@@ -192,7 +198,7 @@ export default function AuthForm() {
         if (payload?.emailConfirmationRequired === false) {
           setMode("login");
           setPassword("");
-          setMessage("Conta criada com sucesso! Entre com seu e-mail e senha.");
+          setMessage("Solicitação recebida. Se este e-mail ainda não tinha conta, você já pode entrar; se já existia cadastro, use sua senha atual ou recupere o acesso.");
         } else {
           setMessage("Seus dados foram recebidos. Confira seu e-mail para confirmar a conta (em desenvolvimento local, consulte %TEMP%\\echoa-dev-mail).");
         }

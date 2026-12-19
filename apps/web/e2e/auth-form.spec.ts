@@ -132,7 +132,23 @@ test("direct registration without email confirmation returns to sign-in with con
   await expect(page.getByRole("heading", { name: "Que bom ter você de volta" })).toBeVisible();
   await expect(page.getByLabel("E-mail")).toHaveValue("direct@example.test");
   await expect(page.getByLabel("Senha")).toHaveValue("");
-  await expect(page.getByRole("status")).toHaveText("Conta criada com sucesso! Entre com seu e-mail e senha.");
+  await expect(page.getByRole("status")).toHaveText("Solicitação recebida. Se este e-mail ainda não tinha conta, você já pode entrar; se já existia cadastro, use sua senha atual ou recupere o acesso.");
+});
+
+test("sign-in reports temporary lockout when Identity returns LockedOut", async ({ page }) => {
+  await mockCsrf(page);
+  await page.route("**/api/echoa/auth/login**", route => route.fulfill({
+    status: 401,
+    contentType: "application/json",
+    body: JSON.stringify({ detail: "LockedOut" }),
+  }));
+
+  await page.goto("/entrar");
+  await page.getByLabel("E-mail").fill("student@example.test");
+  await page.getByLabel("Senha").fill("Wrong-Test-Password-42");
+  await page.getByRole("button", { name: "Entrar" }).click();
+
+  await expect(page.getByRole("status")).toHaveText("Muitas tentativas incorretas. Por segurança, aguarde 15 minutos e tente novamente.");
 });
 
 test("password recovery without SMTP explains that email recovery is not configured", async ({ page }) => {
