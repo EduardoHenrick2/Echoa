@@ -325,6 +325,8 @@ namespace Echoa.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("AttemptId", "LearnerId");
 
+                    b.HasIndex("LearnerId", "LanguageCode", "ObservedAt");
+
                     b.HasIndex("LearnerId", "LanguageCode", "Skill", "ObservedAt");
 
                     b.ToTable("learning_evidence", null, t =>
@@ -530,6 +532,8 @@ namespace Echoa.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("LearnerId", "IdempotencyKey")
                         .IsUnique();
+
+                    b.HasIndex("LearnerId", "ReviewedAt");
 
                     b.ToTable("vocabulary_review_records", null, t =>
                         {
