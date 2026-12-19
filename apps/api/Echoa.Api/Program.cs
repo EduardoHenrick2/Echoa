@@ -32,7 +32,6 @@ builder.Logging.AddJsonConsole(options => options.JsonWriterOptions = new JsonWr
 builder.Logging.AddFilter("Microsoft.AspNetCore.Identity", LogLevel.Warning);
 if (!builder.Environment.IsDevelopment())
     builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.Warning); // avoid confirmation tokens in request logs
-builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 builder.Services.AddOptions<ForwardedHeadersOptions>()
     .Configure(options => ReverseProxyConfiguration.Apply(builder.Configuration, options))
@@ -258,7 +257,6 @@ app.Use(async (context, next) =>
     await next();
 });
 app.UseAuthorization();
-app.MapControllers();
 if (app.Environment.IsDevelopment() || hostedAuth)
 {
     app.MapGet("/api/v1/auth/csrf", (HttpContext context, IAntiforgery antiforgery) =>

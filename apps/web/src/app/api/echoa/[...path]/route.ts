@@ -9,7 +9,6 @@ const POST_ROUTES = new Set([
   "auth/register",
   "auth/login",
   "auth/logout",
-  "auth/refresh",
   "auth/resendConfirmationEmail",
   "auth/forgotPassword",
   "auth/resetPassword",
