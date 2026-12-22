@@ -199,6 +199,6 @@ Consulte [docs/VERCEL_NEON.md](docs/VERCEL_NEON.md) e [docs/HOSTED_PREVIEW.md](d
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — Arquitetura, módulos e limites de integração
 - [docs/DECISIONS.md](docs/DECISIONS.md) — Registro de decisões arquiteturais (ADRs)
 - [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md) — Estado atual e auditorias
-- [docs/IMPLEMENTATION_BACKLOG.md](docs/IMPLEMENTATION_BACKLOG.md) e [docs/EXECUTION_BACKLOG.md](docs/EXECUTION_BACKLOG.md) — Backlog por fase e próximas ações
+- [docs/IMPLEMENTATION_BACKLOG.md](docs/IMPLEMENTATION_BACKLOG.md) e [docs/archive/EXECUTION_BACKLOG.md](docs/archive/EXECUTION_BACKLOG.md) — Backlog por fase e próximas ações
 - [docs/QUALITY_REPORT.md](docs/QUALITY_REPORT.md) — Cobertura de testes, acessibilidade e limitações conhecidas
 - [docs/VERCEL_NEON.md](docs/VERCEL_NEON.md) e [docs/HOSTED_PREVIEW.md](docs/HOSTED_PREVIEW.md) — Guia de deploy e ativação de contas hospedadas
