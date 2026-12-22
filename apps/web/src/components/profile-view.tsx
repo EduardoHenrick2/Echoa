@@ -25,6 +25,9 @@ const ENGLISH: UiDictionary = {
   "Excluir conta e dados": "Delete account and data", "CONTROLE DOS SEUS DADOS": "YOUR DATA CONTROL", "AÇÃO PERMANENTE": "PERMANENT ACTION",
   "A exclusão remove permanentemente seu perfil, histórico de aprendizagem, vocabulário e progresso de jogo.": "Deletion permanently removes your profile, learning history, vocabulary, and game progress.",
   "Confirme sua senha": "Confirm your password", "Entendo que esta ação é permanente.": "I understand this action is permanent.", "Processando…": "Processing…", "Excluir permanentemente": "Delete permanently",
+  "INTEGRAÇÃO": "INTEGRATION", "Seus níveis, XP, sequência, conquistas, atividades e vocabulário vão para o Rastro a cada atividade concluída.": "Your levels, XP, streak, achievements, activities, and vocabulary go to Rastro after each completed activity.",
+  "Enviar ao Rastro agora": "Send to Rastro now", "Enviando…": "Sending…", "Progresso enviado ao Rastro.": "Progress sent to Rastro.", "O Rastro não recebeu o progresso. Tente novamente mais tarde.": "Rastro did not receive your progress. Try again later.",
+  "O endereço e o segredo do Rastro ainda não foram configurados no servidor.": "The Rastro address and secret are not configured on the server yet.",
 };
 
 type Profile = { displayName: string; preferredUiLanguage: string; learningLanguage: string };
@@ -200,6 +203,8 @@ export default function ProfileView() {
             </form>
           </PixelPanel>
 
+          <RastroPanel />
+
           <PixelPanel className={styles.deletePanel}>
             <PixelSectionHeader title={t("Excluir conta e dados")} eyebrow={t("CONTROLE DOS SEUS DADOS")} icon={<ShieldAlert />}
               action={<PixelBadge tone="warning">{t("AÇÃO PERMANENTE")}</PixelBadge>} />
@@ -221,4 +226,40 @@ export default function ProfileView() {
         </>}
     </div>
   </main>;
+}
+
+/** Shown only to the configured owner: the API answers 404 to every other account. */
+function RastroPanel() {
+  const t = useUiText(ENGLISH);
+  const [configured, setConfigured] = useState<boolean | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
+  useEffect(() => {
+    let active = true;
+    void fetch("/api/echoa/rastro/status", { cache: "no-store" }).then(async response => {
+      if (!response.ok) return;
+      const status = await response.json() as { configured?: boolean };
+      if (active && typeof status.configured === "boolean") setConfigured(status.configured);
+    }).catch(() => undefined);
+    return () => { active = false; };
+  }, []);
+
+  async function send() {
+    setBusy(true); setNotice("");
+    try {
+      const response = await fetch("/api/echoa/rastro/sync", { method: "POST", headers: { "Content-Type": "application/json", "X-CSRF-TOKEN": await csrfToken() }, body: "{}" });
+      setNotice(response.ok ? "Progresso enviado ao Rastro." : "O Rastro não recebeu o progresso. Tente novamente mais tarde.");
+    } catch { setNotice("O Rastro não recebeu o progresso. Tente novamente mais tarde."); }
+    setBusy(false);
+  }
+
+  if (configured === null) return null;
+  return <PixelPanel className={styles.profilePanel}>
+    <PixelSectionHeader title="Rastro de Carreira" eyebrow={t("INTEGRAÇÃO")} icon={<ArrowRight />} />
+    <p className={styles.deleteDescription}>{t(configured
+      ? "Seus níveis, XP, sequência, conquistas, atividades e vocabulário vão para o Rastro a cada atividade concluída."
+      : "O endereço e o segredo do Rastro ainda não foram configurados no servidor.")}</p>
+    {configured && <PixelButton disabled={busy} onClick={() => void send()}>{t(busy ? "Enviando…" : "Enviar ao Rastro agora")}</PixelButton>}
+    {notice && <p role="status">{t(notice)}</p>}
+  </PixelPanel>;
 }

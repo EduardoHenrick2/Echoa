@@ -18,6 +18,7 @@ const EN: UiDictionary = {
   "Entre para acessar Música": "Sign in to access Music", "O catálogo não carregou": "The catalog could not be loaded", "Entrar": "Sign in", "Tentar novamente": "Try again",
   "Ainda não há faixas disponíveis": "No tracks available yet", "Novas faixas originais aparecerão aqui quando estiverem prontas.": "New original tracks will appear here when they are ready.",
   "Direitos identificados": "Rights identified", "Estudar faixa": "Study track", "Este catálogo inicial contém somente material original da Echoa. Nenhum serviço externo de mídia é chamado.": "This initial catalog contains only original Echoa material. No external media service is used.",
+  "Digite uma música do YouTube": "Type a YouTube song", "O vídeo pausa até você acertar o verso. Usa o YouTube e busca a letra no LRCLIB.": "The video pauses until you get the line right. Uses YouTube and finds the lyrics on LRCLIB.", "Escolher música": "Choose a song",
 };
 
 export default function MusicCatalogView() {
@@ -28,6 +29,14 @@ export default function MusicCatalogView() {
   const [needsLogin, setNeedsLogin] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadAttempt, setLoadAttempt] = useState(0);
+  const [ownSongs, setOwnSongs] = useState(false);
+  useEffect(() => {
+    let active = true;
+    // Only the configured owner receives 200; for everyone else the card stays hidden.
+    void fetch("/api/echoa/rastro/status", { cache: "no-store" })
+      .then(response => { if (active) setOwnSongs(response.ok); }).catch(() => undefined);
+    return () => { active = false; };
+  }, []);
   useEffect(() => {
     let active = true;
     void fetch("/api/echoa/music/catalog", { cache: "no-store" }).then(async response => {
@@ -55,6 +64,11 @@ export default function MusicCatalogView() {
     <div className={`lesson-content music-content ${styles.content}`}>
       <PixelSectionHeader headingLevel="h1" eyebrow={t("CONTEÚDO ORIGINAL · DIREITOS IDENTIFICADOS")} title={t("Música")}
         description={t("Ouça, acompanhe o verso e pratique vocabulário no contexto.")} icon={<Music2 />} />
+      {ownSongs && <PixelPanel as="article" className={styles.trackCopy} aria-labelledby="own-songs">
+        <h2 id="own-songs">{t("Digite uma música do YouTube")}</h2>
+        <p className={styles.description}>{t("O vídeo pausa até você acertar o verso. Usa o YouTube e busca a letra no LRCLIB.")}</p>
+        <PixelButton href="/musicas/youtube" className={styles.trackAction}>{t("Escolher música")} <ArrowRight size={16} /></PixelButton>
+      </PixelPanel>}
       {loading ? <PixelLoadingState label={t("Carregando catálogo…")} /> : error ?
         <PixelErrorState title={t(needsLogin ? "Entre para acessar Música" : "O catálogo não carregou")}>{t(error)}
           {needsLogin ? <PixelButton href="/entrar">{t("Entrar")} <ArrowRight size={16} /></PixelButton>

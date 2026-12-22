@@ -28,3 +28,15 @@ Set `ECHOA_API_URL` and the matching `ECHOA_GATEWAY_SECRET` on the **web server 
 Before sharing a link: use a synthetic invited mailbox; verify registration, blocked sign-in before confirmation, confirmation delivered to the configured website, HTTPS cookies, failed/missing CSRF, login and logout, unknown-account recovery behavior, bad and replayed codes, cross-account protection, export and test-account deletion. In-app cancellation/export/deletion and the two learner isolation constraints remain tested on disposable databases.
 
 Monitor the generic Identity mail-delivery warning. If SMTP fails, signup/resend/recovery keep neutral responses: confirm delivery in the synthetic mailbox rather than treating HTTP 200 as delivery.
+
+## Optional: Rastro de Carreira and YouTube songs
+
+Both features stay hidden until these server-only API variables exist.
+
+| Variable | Value |
+|---|---|
+| `Echoa__Rastro__OwnerEmail` | Email of the one existing Echoa account allowed to use them. Create the account first. |
+| `Echoa__Rastro__Url` | Full HTTPS address ending in `/api/integracoes/echoa`. |
+| `Echoa__Rastro__Secret` | Random secret, at least 32 characters, equal to `ECHOA_INTEGRATION_SECRET` in Rastro. |
+
+With only the email set, YouTube songs work and nothing is sent to Rastro.

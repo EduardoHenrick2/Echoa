@@ -192,3 +192,17 @@ Record durable choices with date, status, context, decision, and consequences. P
 - **Context:** Role claims in an authenticated cookie can outlive a server-side role revocation. Trusting only `RequireRole("Admin")` would leave a stale privileged claim usable until cookie revalidation.
 - **Decision:** Keep the authenticated admin role claim requirement and add an authorization handler that resolves the user and checks current membership through `UserManager` for every `EchoaAdmin` authorization decision. Fail closed when the account or membership is absent.
 - **Consequences:** Forged/stale claims are denied at the protected policy boundary; this adds an Identity store read to any future admin request. A database-backed regression now checks the same pre-revocation principal before and after revocation, but remains unrun without the isolated PostgreSQL service. Provisioning, audit retention and admin workflows remain gated by `ADMINISTRATION_DESIGN.md`.
+
+## 2026-12-22 — Push the owner's progress to Rastro de Carreira
+
+- **Status:** Implemented; disabled until configured.
+- **Context:** The only current user wants Echoa levels and progress visible in Rastro, a single-user application. The earlier proposal described a read-only `GET` with consent and per-client credentials, built for many learners.
+- **Decision:** After each completed activity, and on demand from Profile, the API posts a full snapshot (skill estimates, XP, streak, achievements, last 100 activities, up to 200 vocabulary cards) to one configured HTTPS address with a shared secret. Only the account in `Echoa__Rastro__OwnerEmail` is ever sent; every other account receives 404. The JSON is fixed by a test in both repositories.
+- **Consequences:** No queue or migration: a failed send never affects the activity and the next one carries the whole state. A completed activity can wait up to 8 seconds when Rastro is down. Levels remain Echoa's provisional 0–10 estimate, not CEFR. The payload has no email, answers or lyrics. The owner's account must exist before its address is configured, because hosted registration currently does not confirm email ownership.
+
+## 2026-12-22 — Allow third-party songs for the owner only
+
+- **Status:** Implemented for the configured owner. This is an exception to the original-content-only rule, which still applies to the catalog.
+- **Context:** The owner wants to practise typing with YouTube songs. Embedding a video grants no rights over lyrics, and LRCLIB states no licence for them.
+- **Decision:** The page embeds the official YouTube player and the browser reads synced lyrics directly from LRCLIB. Lyrics stay in the page's memory: they are never sent to Echoa's API, stored, logged, sent to AI or to Rastro. Only artist, title, mode, word counts and time are saved. The native player is never covered or altered, and XP rewards typing, not watching.
+- **Consequences:** Songs grant XP and streak but no proficiency evidence, because accuracy is measured in the browser. Opening this to other people requires a licensed lyrics source first.

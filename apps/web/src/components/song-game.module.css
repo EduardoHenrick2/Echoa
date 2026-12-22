@@ -1,0 +1,51 @@
+.shell { background: var(--bg); }
+.topbar { position: sticky; top: 0; z-index: 2; height: 64px; padding: 0 clamp(16px, 4vw, 40px); border-bottom-color: var(--line-bright); background: var(--bg); }
+.content { display: grid; gap: var(--space-5); width: min(920px, 100%); padding: clamp(24px, 4vw, 44px) clamp(14px, 4vw, 36px) 40px; }
+.content label { display: grid; gap: var(--space-2); min-width: 0; color: var(--muted); font-size: var(--text-sm); }
+.content input:not([type="radio"]), .content select { width: 100%; min-height: 46px; padding: 0 var(--space-3); border: 2px solid var(--line-bright); background: var(--surface-2); color: var(--text); font: inherit; font-size: 16px; }
+.linkForm, .search { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--space-3); }
+.search { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
+.search > p { grid-column: 1 / -1; }
+.player { width: 100%; aspect-ratio: 16 / 9; min-height: 200px; background: var(--surface-2); }
+.player[hidden] { display: none; }
+.player iframe { display: block; width: 100%; height: 100%; border: 0; }
+/* Video and typing field must fit on the screen together. 356px keeps the player at a size YouTube accepts. */
+.playing { gap: var(--space-3); padding-top: var(--space-4); }
+.playing > header { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.playing .player { width: min(100%, max(356px, 72vh)); justify-self: center; }
+.setup, .game, .result { display: grid; gap: var(--space-4); padding: clamp(16px, 3vw, 28px); }
+.setup > button, .result > button { justify-self: start; }
+.modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); margin: 0; padding: 0; border: 0; }
+.modes legend { margin-bottom: var(--space-2); color: var(--muted); font-size: var(--text-sm); }
+.modes label { display: flex; align-items: flex-start; gap: var(--space-2); padding: var(--space-3); border: 2px solid var(--line); color: var(--text); cursor: pointer; }
+.modes label:has(input:checked) { border-color: var(--cyan); }
+.modes small { display: block; color: var(--muted); }
+.status { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-3); }
+.line { margin: 0; color: var(--text); font-size: clamp(22px, 4vw, 32px); line-height: 1.6; overflow-wrap: anywhere; }
+.word { white-space: pre-wrap; }
+.pending { color: var(--muted); }
+.current { border-bottom: 3px solid var(--cyan); color: var(--cyan); }
+.right { color: var(--cyan); }
+.corrected, .skipped { color: var(--muted); text-decoration: underline dotted; }
+.hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.typing input[aria-invalid="true"] { border-color: #ff8a8a; }
+.options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+.options button { min-height: 52px; border: 2px solid var(--line-bright); background: var(--surface-2); color: var(--text); font: inherit; font-size: 18px; cursor: pointer; overflow-wrap: anywhere; }
+.options button:hover { border-color: var(--cyan); }
+.complete { display: flex; align-items: center; gap: var(--space-2); min-height: 46px; margin: 0; color: var(--cyan); }
+.feedback { min-height: 1.5em; margin: 0; color: var(--text); font-size: var(--text-sm); }
+.controls, .delay { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.delay { color: var(--muted); font-size: var(--text-sm); }
+.delay button { min-height: 44px; padding: 0 var(--space-2); border: 0; background: none; color: var(--text); font: inherit; text-decoration: underline; cursor: pointer; }
+.error { margin: 0; padding: var(--space-3); border: 2px solid #ff8a8a; color: var(--text); }
+.numbers { display: flex; flex-wrap: wrap; gap: var(--space-5); margin: 0; }
+.numbers dt { color: var(--muted); font-size: var(--text-sm); }
+.numbers dd { margin: 0; color: var(--text); font-size: var(--text-xl); }
+.numbers small { color: var(--muted); font-size: var(--text-sm); }
+.result h3 { margin: 0 0 var(--space-2); color: var(--text); font-size: var(--text-sm); }
+.footnote { color: var(--muted); font-size: var(--text-xs); text-align: center; }
+.footnote a { color: inherit; }
+@media (max-width: 700px) {
+  .topbar { height: 58px; }
+  .linkForm, .search, .modes { grid-template-columns: 1fr; }
+}

@@ -50,6 +50,11 @@ builder.Services.AddSingleton<OriginalMusicCatalog>();
 builder.Services.AddSingleton<AdaptiveSkillEstimator>();
 builder.Services.AddSingleton<DailyPlanPlanner>();
 builder.Services.AddScoped<DevelopmentDemoSeeder>();
+builder.Services.AddOptions<RastroOptions>().BindConfiguration("Echoa:Rastro");
+builder.Services.AddScoped<RastroSync>();
+builder.Services.AddHttpClient(RastroSync.ClientName, client => client.Timeout = TimeSpan.FromSeconds(8))
+    // A redirect could carry the shared secret to another host.
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 var initialHosted = !builder.Environment.IsDevelopment()
     ? builder.Configuration.GetSection("Echoa:HostedAuth").Get<HostedAuthOptions>() ?? new()
     : null;
@@ -1142,7 +1147,7 @@ app.MapPut("/api/v1/attempts/{attemptId:guid}/answer", async (
 app.MapPost("/api/v1/attempts/{attemptId:guid}/complete", async (
     Guid attemptId, ClaimsPrincipal principal, UserManager<EchoaUser> users,
     EchoaDbContext db, AdaptiveSkillEstimator estimator, LearningActivityCatalog catalog,
-    CancellationToken cancellationToken) =>
+    RastroSync rastro, CancellationToken cancellationToken) =>
 {
     var user = await users.GetUserAsync(principal);
     if (user is null) return Results.NotFound();
@@ -1214,22 +1219,7 @@ app.MapPost("/api/v1/attempts/{attemptId:guid}/complete", async (
             }
         }
     }
-    var xpAward = ExperienceLedgerEntry.ForCompletedAttempt(attempt);
-    db.ExperienceLedger.Add(xpAward);
-    var previousExperience = await db.ExperienceLedger.AsNoTracking()
-        .Where(entry => entry.LearnerId == user.Id)
-        .Select(entry => new { entry.EarnedAt, entry.Points }).ToListAsync(cancellationToken);
-    var streakDays = GamificationProgress.CurrentStreakDays(
-        previousExperience.Select(entry => entry.EarnedAt).Append(xpAward.EarnedAt)
-            .Select(timestamp => DateOnly.FromDateTime(timestamp.UtcDateTime)),
-        DateOnly.FromDateTime(xpAward.EarnedAt.UtcDateTime));
-    var currentXp = previousExperience.Sum(entry => (long)entry.Points);
-    var completedActivities = previousExperience.Count + 1;
-    var existingAchievementCodes = await db.AchievementAwards.AsNoTracking()
-        .Where(award => award.LearnerId == user.Id).Select(award => award.AchievementCode).ToListAsync(cancellationToken);
-    foreach (var code in AchievementCatalog.NewlyEarned(
-        completedActivities, currentXp + xpAward.Points, streakDays).Except(existingAchievementCodes))
-        db.AchievementAwards.Add(AchievementAward.Create(user.Id, code, completedAt));
+    var xpAward = await ActivityRewards.GrantAsync(db, attempt, cancellationToken);
     if (attempt.DailyPlanItemId is Guid planItemId)
     {
         var planItem = await db.DailyPlanItems.SingleAsync(
@@ -1266,8 +1256,11 @@ app.MapPost("/api/v1/attempts/{attemptId:guid}/complete", async (
             .Select(entry => (int?)entry.Points).SingleOrDefaultAsync(cancellationToken);
         return Results.Ok(new { attemptId, status = ActivityAttemptStatus.Completed.ToString(), score = concurrent.Score, xpAwarded = concurrentXp, replayed = true });
     }
+    await rastro.SendAsync(user, cancellationToken); // Owner only; a failure never affects the completed activity.
     return Results.Ok(new { attemptId, status = attempt.Status.ToString(), score, xpAwarded = xpAward.Points, replayed = false, practiceOnly = activity.PracticeOnly });
 }).RequireAuthorization().WithName("CompleteActivityAttempt").WithTags("Activities");
+
+app.MapOwnerEndpoints();
 
 if (app.Environment.IsDevelopment() && app.Configuration.GetValue<bool>("Echoa:SeedDemoData"))
 {

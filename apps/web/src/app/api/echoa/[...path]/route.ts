@@ -5,7 +5,7 @@ import { echoaUpstream } from "../../../../lib/echoa-upstream.server.ts";
 type RouteContext = { params: Promise<{ path: string[] }> };
 const PRIVATE_NO_STORE = "private, no-store";
 
-const GET_ROUTES = new Set(["auth/csrf", "auth/confirmEmail", "me", "me/export", "dashboard", "progress", "goals", "achievements", "speaking/history", "vocabulary/reviews", "music/catalog"]);
+const GET_ROUTES = new Set(["auth/csrf", "auth/confirmEmail", "me", "me/export", "dashboard", "progress", "goals", "achievements", "speaking/history", "vocabulary/reviews", "music/catalog", "rastro/status"]);
 const POST_ROUTES = new Set([
   "auth/register",
   "auth/login",
@@ -14,6 +14,8 @@ const POST_ROUTES = new Set([
   "auth/forgotPassword",
   "auth/resetPassword",
   "tutor/reply",
+  "rastro/sync",
+  "music/youtube/sessions",
 ]);
 
 function isAllowed(path: string, method: string) {
