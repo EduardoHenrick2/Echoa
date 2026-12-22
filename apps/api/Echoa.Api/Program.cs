@@ -32,7 +32,6 @@ builder.Logging.AddJsonConsole(options => options.JsonWriterOptions = new JsonWr
 builder.Logging.AddFilter("Microsoft.AspNetCore.Identity", LogLevel.Warning);
 if (!builder.Environment.IsDevelopment())
     builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.Warning); // avoid confirmation tokens in request logs
-builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 builder.Services.AddOptions<ForwardedHeadersOptions>()
     .Configure(options => ReverseProxyConfiguration.Apply(builder.Configuration, options))
@@ -170,6 +169,12 @@ if (hostedGatewayDigest is not null)
                 context.Response.StatusCode = StatusCodes.Status404NotFound;
                 return;
             }
+            var suppliedClientIp = context.Request.Headers[IdentityRateLimiting.ClientIpHeaderName];
+            if (suppliedClientIp.Count == 1
+                && IdentityRateLimiting.ParseCanonicalClientIp(suppliedClientIp[0]) is { } clientIp)
+            {
+                context.Items[IdentityRateLimiting.TrustedClientIpItemKey] = clientIp;
+            }
             if (!context.Request.IsHttps)
             {
                 context.Request.Scheme = Uri.UriSchemeHttps;
@@ -258,7 +263,6 @@ app.Use(async (context, next) =>
     await next();
 });
 app.UseAuthorization();
-app.MapControllers();
 if (app.Environment.IsDevelopment() || hostedAuth)
 {
     app.MapGet("/api/v1/auth/csrf", (HttpContext context, IAntiforgery antiforgery) =>
@@ -1212,16 +1216,15 @@ app.MapPost("/api/v1/attempts/{attemptId:guid}/complete", async (
     }
     var xpAward = ExperienceLedgerEntry.ForCompletedAttempt(attempt);
     db.ExperienceLedger.Add(xpAward);
-    var previousActivityDays = await db.ExperienceLedger.AsNoTracking()
+    var previousExperience = await db.ExperienceLedger.AsNoTracking()
         .Where(entry => entry.LearnerId == user.Id)
-        .Select(entry => entry.EarnedAt).ToListAsync(cancellationToken);
+        .Select(entry => new { entry.EarnedAt, entry.Points }).ToListAsync(cancellationToken);
     var streakDays = GamificationProgress.CurrentStreakDays(
-        previousActivityDays.Append(xpAward.EarnedAt)
+        previousExperience.Select(entry => entry.EarnedAt).Append(xpAward.EarnedAt)
             .Select(timestamp => DateOnly.FromDateTime(timestamp.UtcDateTime)),
         DateOnly.FromDateTime(xpAward.EarnedAt.UtcDateTime));
-    var currentXp = previousActivityDays.Count == 0 ? 0L : await db.ExperienceLedger.AsNoTracking()
-        .Where(entry => entry.LearnerId == user.Id).SumAsync(entry => (long)entry.Points, cancellationToken);
-    var completedActivities = previousActivityDays.Count + 1;
+    var currentXp = previousExperience.Sum(entry => (long)entry.Points);
+    var completedActivities = previousExperience.Count + 1;
     var existingAchievementCodes = await db.AchievementAwards.AsNoTracking()
         .Where(award => award.LearnerId == user.Id).Select(award => award.AchievementCode).ToListAsync(cancellationToken);
     foreach (var code in AchievementCatalog.NewlyEarned(

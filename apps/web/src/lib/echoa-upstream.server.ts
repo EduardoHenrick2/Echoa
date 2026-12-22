@@ -13,6 +13,7 @@ export function echoaUpstream(path: string, initialHeaders?: HeadersInit) {
 
     const headers = new Headers(initialHeaders);
     headers.delete("X-Echoa-Gateway");
+    headers.delete("X-Echoa-Client-IP");
     const gatewaySecret = process.env.ECHOA_GATEWAY_SECRET;
     if (gatewaySecret) {
       if (url.protocol !== "https:") return null;

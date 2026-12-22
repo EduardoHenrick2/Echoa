@@ -117,6 +117,7 @@ public sealed class EchoaDbContext(DbContextOptions<EchoaDbContext> options)
             entity.HasKey(record => record.Id);
             entity.Property(record => record.IdempotencyKey).HasMaxLength(100).IsRequired();
             entity.HasIndex(record => new { record.LearnerId, record.IdempotencyKey }).IsUnique();
+            entity.HasIndex(record => new { record.LearnerId, record.ReviewedAt });
             entity.HasOne<EchoaUser>().WithMany().HasForeignKey(record => record.LearnerId).OnDelete(DeleteBehavior.Restrict);
             entity.HasOne<VocabularyReviewCard>().WithMany()
                 .HasForeignKey(record => new { record.CardId, record.LearnerId })
@@ -173,6 +174,7 @@ public sealed class EchoaDbContext(DbContextOptions<EchoaDbContext> options)
             entity.Property(evidence => evidence.Score).HasPrecision(4, 3);
             entity.HasIndex(evidence => evidence.AttemptId).IsUnique();
             entity.HasIndex(evidence => new { evidence.LearnerId, evidence.LanguageCode, evidence.Skill, evidence.ObservedAt });
+            entity.HasIndex(evidence => new { evidence.LearnerId, evidence.LanguageCode, evidence.ObservedAt });
             entity.HasOne<EchoaUser>().WithMany().HasForeignKey(evidence => evidence.LearnerId).OnDelete(DeleteBehavior.Restrict);
             entity.HasOne<LearningActivityAttempt>().WithMany()
                 .HasForeignKey(evidence => new { evidence.AttemptId, evidence.LearnerId })
