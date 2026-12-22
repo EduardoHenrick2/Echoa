@@ -592,6 +592,86 @@ public sealed class LearningApiOwnershipTests
     }
 
     [Fact]
+    public async Task YouTubeSong_IsOwnerOnlyIdempotentAndSendsTheProgressSnapshotToRastro()
+    {
+        await using var baseFactory = new EchoaApiFactory(RequiredIsolatedTestConnectionString());
+        string ownerEmail, otherEmail;
+        await using (var setup = baseFactory.Services.CreateAsyncScope())
+        {
+            var setupDb = setup.ServiceProvider.GetRequiredService<EchoaDbContext>();
+            await setupDb.Database.EnsureDeletedAsync();
+            await setupDb.Database.MigrateAsync();
+            ownerEmail = await CreateConfirmedLearnerAsync(setup.ServiceProvider, "song-owner");
+            otherEmail = await CreateConfirmedLearnerAsync(setup.ServiceProvider, "song-other");
+        }
+        var stub = new RastroStub();
+        await using var factory = baseFactory.WithWebHostBuilder(builder =>
+        {
+            builder.UseSetting("Echoa:Rastro:OwnerEmail", ownerEmail.ToUpperInvariant());
+            builder.UseSetting("Echoa:Rastro:Url", "https://rastro.example/api/integracoes/echoa");
+            builder.UseSetting("Echoa:Rastro:Secret", RastroStub.Secret);
+            builder.ConfigureTestServices(services => services.AddHttpClient(Echoa.Api.RastroSync.ClientName)
+                .ConfigurePrimaryHttpMessageHandler(() => stub));
+        });
+        using var owner = factory.CreateClient();
+        using var other = factory.CreateClient();
+        await LoginAsync(owner, ownerEmail);
+        await LoginAsync(other, otherEmail);
+        const string path = "/api/v1/music/youtube/sessions";
+        var song = new { artist = "The Example Band", title = "Morning Steps", mode = "fill", correctWords = 24, totalWords = 25, durationSeconds = 262 };
+
+        using var denied = await SendJsonAsync(other, HttpMethod.Post, path, song, Guid.NewGuid().ToString());
+        Assert.Equal(HttpStatusCode.NotFound, denied.StatusCode);
+        using var deniedStatus = await other.GetAsync("/api/v1/rastro/status");
+        Assert.Equal(HttpStatusCode.NotFound, deniedStatus.StatusCode);
+        using var invalid = await SendJsonAsync(owner, HttpMethod.Post, path, song with { correctWords = 26 }, Guid.NewGuid().ToString());
+        Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+        Assert.Empty(stub.Bodies);
+
+        var key = Guid.NewGuid().ToString();
+        using var completed = await SendJsonAsync(owner, HttpMethod.Post, path, song, key);
+        Assert.Equal(HttpStatusCode.OK, completed.StatusCode);
+        var result = await completed.Content.ReadFromJsonAsync<SongSessionResponse>();
+        Assert.Equal("sent", result!.RastroStatus);
+        Assert.Equal(0.96m, result.Score);
+        using var replay = await SendJsonAsync(owner, HttpMethod.Post, path, song, key);
+        var replayed = await replay.Content.ReadFromJsonAsync<SongSessionResponse>();
+        Assert.True(replayed!.Replayed);
+        Assert.Equal(result.AttemptId, replayed.AttemptId);
+
+        using var sent = System.Text.Json.JsonDocument.Parse(Assert.Single(stub.Bodies));
+        var session = Assert.Single(sent.RootElement.GetProperty("sessions").EnumerateArray());
+        Assert.Equal("listening_exercise", session.GetProperty("type").GetString());
+        Assert.Equal("en-US", session.GetProperty("language").GetString());
+        Assert.Equal(96, session.GetProperty("score").GetInt32());
+        Assert.Equal(262, session.GetProperty("durationSeconds").GetInt32());
+        Assert.Equal("Música: The Example Band – Morning Steps", session.GetProperty("topic").GetString());
+        var progress = sent.RootElement.GetProperty("progress");
+        Assert.Equal(result.XpAwarded, progress.GetProperty("totalXp").GetInt32());
+        Assert.Equal(1, progress.GetProperty("streakDays").GetInt32());
+        Assert.Equal(6, progress.GetProperty("skills").GetArrayLength());
+        Assert.Single(progress.GetProperty("achievements").EnumerateArray());
+        Assert.DoesNotContain(ownerEmail, stub.Bodies.Single(), StringComparison.OrdinalIgnoreCase);
+
+        // Rastro being down must not lose or fail the practice; a later sync carries everything.
+        stub.Status = HttpStatusCode.InternalServerError;
+        using var offline = await SendJsonAsync(owner, HttpMethod.Post, path, song with { title = "Second Song" }, Guid.NewGuid().ToString());
+        Assert.Equal(HttpStatusCode.OK, offline.StatusCode);
+        Assert.Equal("rejected", (await offline.Content.ReadFromJsonAsync<SongSessionResponse>())!.RastroStatus);
+        stub.Status = HttpStatusCode.OK;
+        using var resync = await SendJsonAsync(owner, HttpMethod.Post, "/api/v1/rastro/sync", new { });
+        Assert.Equal(HttpStatusCode.OK, resync.StatusCode);
+        using var latest = System.Text.Json.JsonDocument.Parse(stub.Bodies.Last());
+        Assert.Equal(2, latest.RootElement.GetProperty("sessions").GetArrayLength());
+
+        await using var check = factory.Services.CreateAsyncScope();
+        var db = check.ServiceProvider.GetRequiredService<EchoaDbContext>();
+        Assert.Equal(2, await db.ActivityAttempts.CountAsync());
+        Assert.Equal(2, await db.ExperienceLedger.CountAsync());
+        Assert.False(await db.LearningEvidence.AnyAsync());
+    }
+
+    [Fact]
     public async Task StudyWeek_IsReadOnlyBoundedAndOwnedByTheAuthenticatedLearner()
     {
         await using var factory = new EchoaApiFactory(RequiredIsolatedTestConnectionString());
@@ -1078,6 +1158,22 @@ public sealed class LearningApiOwnershipTests
         return await client.SendAsync(request);
     }
 
+    private sealed class RastroStub : HttpMessageHandler
+    {
+        public const string Secret = "synthetic-rastro-key-for-test-not-a-real-secret";
+        public HttpStatusCode Status { get; set; } = HttpStatusCode.OK;
+        public List<string> Bodies { get; } = [];
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Assert.Equal("https://rastro.example/api/integracoes/echoa", request.RequestUri!.ToString());
+            Assert.Equal($"Bearer {Secret}", request.Headers.Authorization!.ToString());
+            Bodies.Add(await request.Content!.ReadAsStringAsync(cancellationToken));
+            return new HttpResponseMessage(Status) { Content = JsonContent.Create(new { ok = true, sessionsCreated = 1, cardsCreated = 0 }) };
+        }
+    }
+
+    private sealed record SongSessionResponse(Guid AttemptId, decimal? Score, int XpAwarded, bool Replayed, string? RastroStatus);
     private sealed record CsrfResponse(string RequestToken);
     private sealed record ProfileResponse(Guid Id, string DisplayName, string PreferredUiLanguage);
     private sealed record CardResponse(Guid Id);
