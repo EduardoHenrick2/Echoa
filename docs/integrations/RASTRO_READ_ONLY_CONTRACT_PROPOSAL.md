@@ -1,6 +1,6 @@
 # Rastro read-only integration contract proposal
 
-**Status:** proposal only. No endpoint, credential, client registration, consent flow, publisher, or background sync is implemented.
+**Status:** superseded on 2026-12-22 by the owner-only progress push recorded in [DECISIONS.md](../DECISIONS.md). Original status: proposal only. No endpoint, credential, client registration, consent flow, publisher, or background sync is implemented.
 
 ## Purpose and boundary
 

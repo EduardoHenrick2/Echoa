@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { NextRequest } from "next/server.js";
-import { DELETE, GET } from "../src/app/api/echoa/[...path]/route.ts";
+import { DELETE, GET, POST } from "../src/app/api/echoa/[...path]/route.ts";
 
 function configureApiUrl(t) {
   const previous = process.env.ECHOA_API_URL;
@@ -209,4 +209,20 @@ test("the gateway forwards a validated client IP with priority and discards spoo
   });
   assert.equal((await GET(noGatewayRequest, context)).status, 200);
   assert.equal(upstream.mock.calls[4].arguments[1].headers.get("X-Echoa-Client-IP"), null);
+});
+
+test("Rastro and YouTube song routes are allowlisted only with their own methods", async (t) => {
+  configureApiUrl(t);
+  const fetch = t.mock.method(globalThis, "fetch", async () => new Response("{}", { status: 200 }));
+  const send = (handler, method, path) => handler(
+    new NextRequest(`http://localhost/api/echoa/${path}`, method === "GET" ? {} : { method, body: "{}" }),
+    { params: Promise.resolve({ path: path.split("/") }) });
+
+  assert.equal((await send(GET, "GET", "rastro/status")).status, 200);
+  assert.equal((await send(POST, "POST", "rastro/sync")).status, 200);
+  assert.equal((await send(POST, "POST", "music/youtube/sessions")).status, 200);
+  assert.equal(fetch.mock.callCount(), 3);
+  assert.notEqual((await send(GET, "GET", "rastro/sync")).status, 200);
+  assert.notEqual((await send(POST, "POST", "rastro/status")).status, 200);
+  assert.equal(fetch.mock.callCount(), 3);
 });
