@@ -111,7 +111,7 @@ export default function TutorView() {
       const { requestToken } = await csrf.json() as { requestToken: string };
       const response = await fetch("/api/echoa/tutor/reply", {
         method: "POST", headers: { "Content-Type": "application/json", "X-CSRF-TOKEN": requestToken },
-        body: JSON.stringify({ message, scenarioId, turn, stateToken }),
+        body: JSON.stringify({ message, scenarioId, turn, stateToken, includeMyProgress: useRecentHistory }),
       });
       if (response.status === 401) throw new Error("Entre na sua conta para usar o tutor.");
       if (!response.ok) throw new Error(response.status === 400 ? "Esta etapa não está disponível. Reinicie a simulação." : "Não foi possível responder agora. Tente novamente.");
@@ -135,13 +135,13 @@ export default function TutorView() {
       <div className="tutor-content">
         <div className="tutor-heading"><span className="title-icon cyan"><Bot size={22}/></span><div><p className="eyebrow">PRÁTICA DE INGLÊS</p><h1>Tutor IA <span className="local-demo-badge">MODO LOCAL</span></h1><p>Simulações curtas com retorno sobre cada resposta.</p></div></div>
         <section className="panel tutor-panel" aria-label="Conversa com o tutor">
-          <div className="tutor-privacy"><ShieldCheck size={17}/><span>Mensagens ficam nesta sessão. Se ativado, a sugestão consulta resultados recentes; nada é enviado a serviços externos.</span></div>
+          <div className="tutor-privacy"><ShieldCheck size={17}/><span>Mensagens ficam apenas nesta sessão. Se ativado, resultados seus podem sugerir o cenário e adaptar o retorno; nada é enviado a serviços externos nem muda sua proficiência.</span></div>
           <div className="tutor-scenario-bar">
             {scenarioId ? <><span>Simulação: {scenarios.find(item => item.id === scenarioId)?.title}</span><button type="button" className="tutor-reset" onClick={resetConversation} disabled={busy}><RotateCcw size={14}/> Trocar cenário</button></> : <span>Escolha como quer praticar</span>}
           </div>
           {!scenarioId && <div className="tutor-context-choice">
-            <label><input type="checkbox" checked={useRecentHistory} onChange={event => void updateHistoryPreference(event.target.checked)} disabled={contextLoading}/><span>Usar meu histórico recente para sugerir uma simulação</span></label>
-            <p id="tutor-context-status" role="status">{contextLoading ? "Consultando seu progresso…" : contextNotice || "Opcional. Usa apenas resultados pontuados; não altera notas nem salva mensagens."}</p>
+            <label><input type="checkbox" checked={useRecentHistory} onChange={event => void updateHistoryPreference(event.target.checked)} disabled={contextLoading || busy}/><span>Usar meu progresso salvo para sugerir cenário e personalizar o retorno</span></label>
+            <p id="tutor-context-status" role="status">{contextLoading ? "Consultando seu progresso…" : contextNotice || "Opcional. Usa resultados pontuados e sinais desta conta; não salva conversas, altera notas ou envia dados a modelos externos."}</p>
           </div>}
           {!scenarioId && <div className="tutor-scenarios" aria-label="Cenários de prática">{scenarios.map(scenario => {
             const suggested = recommendation?.scenarioId === scenario.id;
@@ -152,7 +152,7 @@ export default function TutorView() {
           {completed && <div className="tutor-finished"><span role="status">Simulação concluída. Nenhuma nota ou competência foi alterada.</span><button type="button" className="tutor-reset" onClick={resetConversation} disabled={busy}><RotateCcw size={14}/> Praticar novamente</button></div>}
           {error && <p className="tutor-error" role="alert">{error}</p>}
         </section>
-        <p className="tutor-note">As duas simulações usam exemplos originais e critérios simples de demonstração. A sugestão opcional usa somente respostas pontuadas recentes do seu histórico; o feedback não mede fluência nem altera sua proficiência.</p>
+        <p className="tutor-note">As simulações usam exemplos originais e regras locais simples. O histórico e as estimativas são sinais de prática, não uma avaliação calibrada de fluência.</p>
       </div>
     </main>
   );

@@ -52,7 +52,7 @@ The product prompt authorizes the full build and orders work in phases. Keep thi
 
 ## Phase 9 — AI tutor; Phase 10 — adaptive proficiency
 
-- [ ] Implement tutor contract and synthetic fake, history context minimization, safety rules and telemetry redaction. (Local deterministic contract supports two original three-turn dialogues with stage-specific feedback, a 1,000-character input bound, stateless protected turn tokens, and fixed redirection for synthetic prompt-extraction, personal-detail and harmful-request cases. No conversation persistence/provider or scored learning evidence. Broader safety/privacy evaluation, personalization from authorized learner context and telemetry review remain.)
+- [ ] Implement tutor contract and synthetic fake, history context minimization, safety rules and telemetry redaction. (Local deterministic contract supports two original three-turn dialogues with stage-specific feedback, a 1,000-character input bound, stateless protected turn tokens, opt-in use of the caller's summarized progress, and fixed redirection for synthetic prompt-extraction/personal-detail/harmful-request cases. No conversation persistence/provider or scored learning evidence. Broader safety/privacy evaluation and telemetry review remain.)
 - [x] Implement evidence aggregation, uncertainty/confidence, bounded decimal updates and independently test them. (`adaptive-v1` requires three independent activity versions, down-weights repeats/old evidence, stores confidence/count, caps updates and leaves overall proficiency unchanged; heuristic is not psychometrically calibrated.)
 - [ ] Approve age/minor, privacy, retention, international transfer and provider/cost policy before external LLM or speech data flow.
 
@@ -74,8 +74,6 @@ The product prompt authorizes the full build and orders work in phases. Keep thi
 
 ## Immediate next task
 
-The repository was clean on `codex/echoa-autonomous-development` at handoff, and all application and QA commits had been pushed. The latest quality report documents the authenticated browser-to-API flow, accessibility and responsive checks, Music/Progress error-state fixes, and visual inspections.
+The latest handoff requests a more 2D/pixelated design iteration, but any newer visual references mentioned there were not present in this checkout. The approved Dashboard screenshots supplied in this chat remain the current visual baseline; inspect any new references before changing the design. Preserve keyboard access, contrast, reduced motion, responsive layouts, and the rule against music/artist imagery on the Dashboard.
 
-On the other machine, fetch this branch and add or locate the new 2D/pixelated design references. Review them and write a concrete visual specification before changing the UI. Preserve keyboard access, contrast, reduced motion, responsive layouts, and the rule against music/artist imagery on the Dashboard.
-
-External services and licensed media, production email/AI, Rastro integration, production deployment, and merge to `main` remain gated as already recorded above.
+For implementation, expand tutor synthetic safety coverage for paraphrases, off-topic requests and privacy leakage, review safe telemetry redaction, then continue with Phase 12's separated Admin permissions/audit design. Keep conversational practice separate from scored pronunciation and keep learner data local. Audio playback and microphone permission also need dedicated checks. Local PostgreSQL may be stopped after machine shutdown; CI's PostgreSQL service is the integration-test path when it is unavailable. Only use database `echoa_integration_test` for test resets. The pinned local .NET 10 SDK is under ignored `work/.tools`.
