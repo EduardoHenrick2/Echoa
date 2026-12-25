@@ -77,3 +77,8 @@ The product prompt authorizes the full build and orders work in phases. Keep thi
 The latest handoff requests a more 2D/pixelated design iteration, but any newer visual references mentioned there were not present in this checkout. The approved Dashboard screenshots supplied in this chat remain the current visual baseline; inspect any new references before changing the design. Preserve keyboard access, contrast, reduced motion, responsive layouts, and the rule against music/artist imagery on the Dashboard.
 
 For implementation, expand tutor synthetic safety coverage for paraphrases, off-topic requests and privacy leakage, review safe telemetry redaction, then continue with Phase 12's separated Admin permissions/audit design. Keep conversational practice separate from scored pronunciation and keep learner data local. Audio playback and microphone permission also need dedicated checks. Local PostgreSQL may be stopped after machine shutdown; CI's PostgreSQL service is the integration-test path when it is unavailable. Only use database `echoa_integration_test` for test resets. The pinned local .NET 10 SDK is under ignored `work/.tools`.
+
+## Pixel redesign progression
+
+- [x] Integrate `/tutor` visually with the shared pixel system, preserve its local deterministic conversation flow, and reuse the Echoa mascot. No external model/provider or database change was introduced. See `docs/QUALITY_REPORT.md` for responsive and behavior validation.
+- [ ] Continue the visual review with `/evolucao`, then `/metas`, `/agenda`, `/perfil` and `/conquistas`.

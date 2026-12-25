@@ -133,4 +133,13 @@ public sealed class SyntheticTutorTextProviderTests
         Assert.Equal("synthetic-local-safety", reply.Mode);
         Assert.DoesNotContain("Based on your saved progress", reply.Text, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void TutorLearnerContext_DoesNotClaimPersonalizationForOneRecentMiss()
+    {
+        var context = new TutorLearnerContext(null, LearningSkill.Grammar, 1, null, null, 0);
+
+        Assert.False(context.HasPersonalizableSignal);
+        Assert.True((context with { RecentMissCount = 2 }).HasPersonalizableSignal);
+    }
 }

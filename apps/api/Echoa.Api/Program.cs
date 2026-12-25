@@ -788,9 +788,7 @@ app.MapPost("/api/v1/tutor/reply", async (
             reply = tutor.Reply(user.LearningLanguage, request.Message, request.ScenarioId, request.Turn, learnerContext);
         }
 
-        var personalized = learnerContext is not null && reply.Mode != "synthetic-local-safety"
-            && (learnerContext.FocusSkill is not null || learnerContext.RecurrentDifficulty is not null
-                || learnerContext.DailyMinutesTarget is not null || learnerContext.RepeatedlyRecalledVocabularyCount > 0);
+        var personalized = learnerContext?.HasPersonalizableSignal == true && reply.Mode != "synthetic-local-safety";
         var stateToken = reply.ScenarioId is not null && reply.NextTurn is not null
             ? stateProtector.Protect($"{reply.ScenarioId}|{reply.NextTurn}", TimeSpan.FromMinutes(20))
             : null;

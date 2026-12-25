@@ -1,8 +1,9 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { cookies } from "next/headers";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, CalendarDays, Check } from "lucide-react";
 import { EchoaBrand } from "@/components/echoa-brand";
+import { PixelBadge, PixelButton, PixelErrorState, PixelLoadingState, PixelPanel, PixelSectionHeader } from "@/components/pixel-ui";
 import { planActivityHref, planStatusLabel, type DashboardPlanItem } from "@/lib/dashboard";
 import styles from "./agenda.module.css";
 
@@ -40,6 +41,7 @@ async function getStudyWeek(): Promise<StudyWeekResult> {
 function ActivityRow({ activity, isToday }: { activity: AgendaActivity; isToday: boolean }) {
   const href = isToday ? planActivityHref(activity) : null;
   const action = activity.status === "InProgress" ? "Retomar" : "Iniciar";
+  const tone = activity.status === "Completed" ? "success" : activity.status === "Available" ? "cyan" : "neutral";
 
   return (
     <li className={styles.activity}>
@@ -49,7 +51,7 @@ function ActivityRow({ activity, isToday }: { activity: AgendaActivity; isToday:
       </div>
       <div className={styles.activityMeta}>
         <span>{activity.durationMinutes} min</span>
-        <span className={styles.status} data-status={activity.status}>{planStatusLabel(activity.status)}</span>
+        <PixelBadge tone={tone}>{planStatusLabel(activity.status)}</PixelBadge>
       </div>
       {href && (
         <Link href={href} className={styles.action} aria-label={`${action} ${activity.title}`}>
@@ -64,35 +66,32 @@ async function AgendaContent() {
   const result = await getStudyWeek();
   if (result.state !== "ready") {
     const signedOut = result.state === "signed-out";
-    return (
-      <section className="panel lesson-state">
-        <p role={signedOut ? undefined : "alert"}>
-          {signedOut ? "Entre na sua conta para ver seus planos de estudo." : "Não foi possível carregar a agenda agora."}
-        </p>
-        {signedOut
-          ? <Link className="primary-button" href="/entrar">Entrar</Link>
-          : <form action="/agenda"><button type="submit" className="primary-button">Tentar novamente</button></form>}
-      </section>
-    );
+    const message = signedOut ? "Entre na sua conta para ver seus planos de estudo." : "Não foi possível carregar a agenda agora.";
+    return <PixelErrorState title={signedOut ? "Acesse sua agenda" : "Agenda temporariamente indisponível"} action={signedOut
+      ? <PixelButton href="/entrar">Entrar <ArrowRight size={16} /></PixelButton>
+      : <form action="/agenda"><PixelButton type="submit">Tentar novamente <ArrowRight size={16} /></PixelButton></form>}>
+      {message}
+    </PixelErrorState>;
   }
 
   const { today, days } = result.week;
   return (
     <>
-      <p className={styles.weekRange}>
+      <div className={styles.weekRange}>
+        <PixelBadge tone="cyan">PLANO SEMANAL · UTC</PixelBadge>
         {rangeFormat.formatRange(new Date(days[0].date), new Date(days[6].date))} (UTC)
-      </p>
+      </div>
       <div className={styles.days}>
         {days.map(({ date, activities }) => {
           const isToday = date === today;
           const headingId = `study-day-${date}`;
           const completed = activities.filter(activity => activity.status === "Completed").length;
           return (
-            <section className={`panel ${styles.day}`} data-today={isToday || undefined} key={date} aria-labelledby={headingId}>
+            <PixelPanel className={styles.day} data-today={isToday || undefined} key={date} aria-labelledby={headingId}>
               <div className={styles.dayHeading}>
-                {isToday && <span className={styles.today}>Hoje</span>}
+                {isToday && <PixelBadge tone="cyan">HOJE</PixelBadge>}
                 <h2 id={headingId}><time dateTime={date} aria-current={isToday ? "date" : undefined}>{dayFormat.format(new Date(date))}</time></h2>
-                {activities.length > 0 && <p>{completed} de {activities.length} concluídas</p>}
+                {activities.length > 0 && <p><Check size={13} aria-hidden="true" /> {completed} de {activities.length} concluídas</p>}
               </div>
               {activities.length > 0 ? (
                 <ol className={styles.activities}>
@@ -100,11 +99,11 @@ async function AgendaContent() {
                 </ol>
               ) : (
                 <div className={styles.empty}>
-                  <p>Sem plano de estudo.</p>
+                  <p>{isToday ? "Seu plano de hoje ainda não tem atividades." : "Nenhuma atividade foi planejada para este dia."}</p>
                   {isToday && <Link className={styles.action} href="/" prefetch={false}>Abrir plano de hoje <ArrowRight size={16} aria-hidden="true" /></Link>}
                 </div>
               )}
-            </section>
+            </PixelPanel>
           );
         })}
       </div>
@@ -114,14 +113,18 @@ async function AgendaContent() {
 
 export default function AgendaPage() {
   return (
-    <main className="lesson-shell">
-      <header className="vocabulary-topbar">
+    <main className={`app-shell ${styles.shell}`}>
+      <header className={`vocabulary-topbar ${styles.topbar}`}>
         <EchoaBrand />
-        <Link className="vocabulary-back" href="/"><ArrowLeft size={17} aria-hidden="true" /> Voltar ao início</Link>
+        <PixelButton href="/" variant="secondary"><ArrowLeft size={17} aria-hidden="true" /> Início</PixelButton>
       </header>
-      <div className={`lesson-content ${styles.content}`}>
-        <h1>Agenda de estudos</h1>
-        <Suspense fallback={<p className="lesson-loading" role="status">Carregando sua agenda…</p>}>
+      <div className={styles.content}>
+        <PixelPanel className={styles.intro}>
+          <PixelSectionHeader headingLevel="h1" eyebrow="SEU PLANO EM UTC" title="Agenda de estudos"
+            description="Acompanhe as atividades planejadas para cada dia e continue o que já começou."
+            icon={<CalendarDays />} />
+        </PixelPanel>
+        <Suspense fallback={<PixelLoadingState label="Carregando sua agenda…" />}>
           <AgendaContent />
         </Suspense>
       </div>
